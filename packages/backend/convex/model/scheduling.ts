@@ -130,18 +130,29 @@ export function planNextSchedule(
           turnId: before.turnId,
         },
   );
-  const nextActionAt = nextScheduledActionAt(actor, state.settings, now, {
-    previousHumanDeadline:
-      before?.actor && !before.actor.isBot && before.nextActionAt !== undefined
-        ? {
-            actorPlayerId: before.actor.playerId,
-            deadlineAt: before.nextActionAt,
-            turnId: before.turnId,
-          }
-        : undefined,
-    turnDeadlineAt,
-    turnId,
-  });
+  const humanIsDiscarding =
+    actor?.isBot === false && state.phase.kind === "discard" && state.settings.turnTimerSeconds > 0;
+  const sharedDiscardDeadlineAt =
+    before?.state.phase.kind === "discard" &&
+    before.actor?.isBot === false &&
+    before.nextActionAt !== undefined
+      ? before.nextActionAt
+      : now + state.settings.turnTimerSeconds * 1_000;
+  const discardDeadlineAt = humanIsDiscarding ? sharedDiscardDeadlineAt : undefined;
+  const nextActionAt =
+    discardDeadlineAt ??
+    nextScheduledActionAt(actor, state.settings, now, {
+      previousHumanDeadline:
+        before?.actor && !before.actor.isBot && before.nextActionAt !== undefined
+          ? {
+              actorPlayerId: before.actor.playerId,
+              deadlineAt: before.nextActionAt,
+              turnId: before.turnId,
+            }
+          : undefined,
+      turnDeadlineAt,
+      turnId,
+    });
   const keepsPendingJob =
     before !== undefined &&
     !before.jobConsumed &&
