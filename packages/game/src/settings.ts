@@ -1,5 +1,5 @@
 import { getGameMapDefinition, mapSupportsPlayerCount } from "./maps";
-import type { BaseGameSettings } from "./types";
+import { TURN_TIMER_OPTIONS, type BaseGameSettings } from "./types";
 
 export const GAME_SETTINGS_LIMITS = {
   discardLimit: { max: 20, min: 5 },
@@ -30,6 +30,16 @@ export function getGameSettingsProblem(settings: BaseGameSettings): string | nul
   }
   if (!isIntegerWithin(settings.discardLimit, discardLimit)) {
     return `Discard limit must be an integer from ${discardLimit.min} to ${discardLimit.max}.`;
+  }
+  if (!TURN_TIMER_OPTIONS.some((seconds) => seconds === settings.turnTimerSeconds)) {
+    return `Turn timer must be one of ${TURN_TIMER_OPTIONS.join(", ")} seconds.`;
+  }
+  if (
+    typeof settings.balancedDice !== "boolean" ||
+    typeof settings.friendlyRobber !== "boolean" ||
+    typeof settings.hideBankCards !== "boolean"
+  ) {
+    return "Game options must be on or off.";
   }
   if (!mapSupportsPlayerCount(settings.map, settings.maxPlayers)) {
     const { label } = getGameMapDefinition(settings.map);

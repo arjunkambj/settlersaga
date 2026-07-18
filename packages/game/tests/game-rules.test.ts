@@ -16,6 +16,7 @@ import {
   getLegalActions,
   getRequiredPlayerIds,
   toPlayerView,
+  type BaseGameSettings,
   type GameCommand,
   type GamePlayerInput,
   type GameState,
@@ -118,7 +119,11 @@ describe("game creation", () => {
       { victoryPoints: victoryPoints.max + 1 },
       { discardLimit: discardLimit.min - 1 },
       { discardLimit: discardLimit.max + 1 },
-    ]) {
+      { turnTimerSeconds: 45 },
+      { balancedDice: "yes" },
+      { friendlyRobber: 1 },
+      { hideBankCards: "no" },
+    ] as Partial<BaseGameSettings>[]) {
       expect(() => createGame("invalid-settings", settings)).toThrow(ruleError("INVALID_SETTINGS"));
     }
     expect(() => createGame("crowded-map", { map: "base" }, makePlayers(5))).toThrow(
