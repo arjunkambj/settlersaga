@@ -20,6 +20,7 @@ import {
   type GamePlayerInput,
   type GameState,
   type ResourceInventory,
+  type ResourceType,
 } from "../src/index";
 import { reconcileLargestArmyAward } from "../src/largest-army";
 import { subtractResources } from "../src/resources";
@@ -497,6 +498,21 @@ describe("bank trades", () => {
     assertGameState(traded);
   });
 
+  test("rejects a resource that does not exist instead of paying it out", () => {
+    const played = createPlayedGame("unknown-bank-resource");
+    const player = played.activePlayerId;
+    const state = withHand(played, player, {});
+    const bankTrade = (give: string, receive: string) =>
+      applyCommand(state, player, {
+        give: give as ResourceType,
+        kind: "trade_bank",
+        receive: receive as ResourceType,
+      });
+
+    expect(() => bankTrade("gold", "brick")).toThrow(ruleError("INVALID_COMMAND"));
+    expect(() => bankTrade("brick", "gold")).toThrow(ruleError("INVALID_COMMAND"));
+  });
+
   test("a hidden bank does not reveal an exhausted resource through legal actions", () => {
     const played = createPlayedGame("hidden-bank", { hideBankCards: true });
     const trader = played.activePlayerId;
@@ -785,6 +801,16 @@ describe("development cards", () => {
     }
     expect(playerById(next, first!).resources.wheat).toBe(1);
     assertGameState(next);
+  });
+
+  test("Monopoly on a resource that does not exist keeps the card", () => {
+    const played = createPlayedGame("unknown-monopoly-resource");
+    const player = played.activePlayerId;
+    const state = withDevelopmentCard(played, player, "monopoly");
+
+    expect(() =>
+      applyCommand(state, player, { kind: "play_monopoly", resource: "gold" as ResourceType }),
+    ).toThrow(ruleError("INVALID_COMMAND"));
   });
 
   test("Year of Plenty takes two chosen cards, if the bank has them", () => {

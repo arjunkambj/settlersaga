@@ -514,7 +514,14 @@ function playKnight(state: GameState, playerId: PlayerId): GameState {
   };
 }
 
+function requireResourceType(resource: unknown): asserts resource is ResourceType {
+  if (!RESOURCE_TYPES.includes(resource as ResourceType)) {
+    fail("INVALID_COMMAND", `Unknown resource: ${String(resource)}`);
+  }
+}
+
 function playMonopoly(state: GameState, playerId: PlayerId, resource: ResourceType): GameState {
+  requireResourceType(resource);
   const consumed = consumeDevelopmentCard(state, playerId, "monopoly");
   const collected = consumed.players.reduce(
     (total, player) => total + (player.id === playerId ? 0 : player.resources[resource]),
@@ -868,6 +875,8 @@ function tradeWithBank(
   if (state.phase.kind !== "build_and_trade") {
     fail("INVALID_PHASE", "Bank trades are only allowed after rolling");
   }
+  requireResourceType(give);
+  requireResourceType(receive);
   if (give === receive) {
     fail("INVALID_TRADE", "Trade resources must be different");
   }
