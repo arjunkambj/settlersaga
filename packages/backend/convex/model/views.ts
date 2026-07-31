@@ -45,7 +45,9 @@ async function listGameEvents(ctx: ReadCtx, gameId: GameId): Promise<GameEventVi
 
 function pausedClockMs(game: GameDoc, state: GameState): number | undefined {
   const { nextActionMs, turnDeadlineMs } = resumedRemainingMs(game, state);
-  return nextActionMs ?? turnDeadlineMs;
+  return requiredAutomatedActor(state)?.isBot
+    ? (turnDeadlineMs ?? nextActionMs)
+    : (nextActionMs ?? turnDeadlineMs);
 }
 
 export async function toRoomView(
