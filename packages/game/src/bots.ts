@@ -410,7 +410,11 @@ function chooseDevelopmentCardCommand(
     return { kind: "play_knight" };
   }
   if (playableCards.includes("monopoly")) {
-    return { kind: "play_monopoly", resource: chooseMonopolyResource(state, player.id) };
+    const resource = chooseMonopolyResource(state, player.id);
+    // Keep the card for later rather than naming a resource nobody is likely to hold.
+    if (estimateOpponentResources(state, player.id)[resource] >= 1) {
+      return { kind: "play_monopoly", resource };
+    }
   }
   if (playableCards.includes("road-building")) {
     return { kind: "play_road_building" };

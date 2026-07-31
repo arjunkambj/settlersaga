@@ -1197,6 +1197,20 @@ describe("automated decisions", () => {
     }
   });
 
+  test("bots keep Monopoly while opponents hold no cards to take", () => {
+    const played: GameState = {
+      ...createPlayedGame("monopoly-empty-hands"),
+      phase: { kind: "roll" },
+    };
+    const bot = played.activePlayerId;
+    const state = opponentsOf(played, bot).reduce(
+      (next, opponentId) => withHand(next, opponentId, {}),
+      withDevelopmentCard(played, bot, "monopoly"),
+    );
+
+    expect(chooseAutomatedCommand(state, bot)).toEqual({ kind: "roll" });
+  });
+
   test("bots take the Year of Plenty cards their next build is missing", () => {
     const played: GameState = {
       ...createPlayedGame("year-of-plenty-need"),
