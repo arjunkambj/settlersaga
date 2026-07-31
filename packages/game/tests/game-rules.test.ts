@@ -1176,6 +1176,27 @@ describe("automated decisions", () => {
     );
   });
 
+  test("bots saving for a city keep their stone and wheat instead of buying a card", () => {
+    const played = createPlayedGame("bot-saves-for-city");
+    const bot = played.activePlayerId;
+    expect(boardPieces(played)[bot]!.settlements.length).toBeGreaterThan(0);
+
+    for (const botDifficulty of ["medium", "hard"] as const) {
+      const state = withHand(
+        {
+          ...played,
+          players: played.players.map((player) =>
+            player.id === bot ? { ...player, botDifficulty } : player,
+          ),
+        },
+        bot,
+        { sheep: 1, stone: 2, wheat: 2 },
+      );
+
+      expect(chooseAutomatedCommand(state, bot).kind).not.toBe("buy_development_card");
+    }
+  });
+
   test("bots take the Year of Plenty cards their next build is missing", () => {
     const played: GameState = {
       ...createPlayedGame("year-of-plenty-need"),

@@ -256,11 +256,17 @@ function chooseBuildCommand(
     return { kind: "place_settlement", vertexKey: settlementVertex };
   }
 
-  if (legal.canBuyDevelopmentCard) {
+  const targetCost = chooseTargetBuildCost(state, player);
+  // A card bought with the cards the next build needs only pushes that build further away.
+  if (
+    legal.canBuyDevelopmentCard &&
+    (targetCost === DEVELOPMENT_CARD_COST ||
+      costDeficit(subtractResources(player.resources, DEVELOPMENT_CARD_COST), targetCost) <=
+        costDeficit(player.resources, targetCost))
+  ) {
     return { kind: "buy_development_card" };
   }
 
-  const targetCost = chooseTargetBuildCost(state, player);
   const trade = targetCost
     ? chooseTradeTowardCost(player.resources, legal.bankTrades, targetCost)
     : undefined;
