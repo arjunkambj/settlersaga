@@ -424,6 +424,12 @@ function parseBoard(
     },
   );
   expectUniqueBy(buildings, (building) => building.vertexKey, `${path}.buildings`);
+  const occupiedVertexKeys = new Set(buildings.map((building) => building.vertexKey));
+  buildings.forEach((building, index) => {
+    if (topology.vertexNeighbors[building.vertexKey]!.some((key) => occupiedVertexKeys.has(key))) {
+      invalid(`${path}.buildings[${index}]`, "breaks the distance rule");
+    }
+  });
 
   const roads = expectArray(board.roads, `${path}.roads`).map((candidate, index): RoadState => {
     const roadPath = `${path}.roads[${index}]`;

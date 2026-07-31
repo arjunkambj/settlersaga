@@ -14,10 +14,12 @@ import {
   type PlayerGameView,
 } from "../src/index";
 import {
+  boardPieces,
   createGame,
   createPlayedGame,
   makePlayers,
   opponentsOf,
+  withBoardPieces,
   withDevelopmentCard,
   withHand,
 } from "./helpers";
@@ -142,6 +144,31 @@ describe("serialized game-state validation", () => {
     ]) {
       expectInvalidState(withBuildings(buildings));
     }
+  });
+
+  test("rejects buildings on neighbouring corners", () => {
+    const played = createPlayedGame("distance-rule", {}, PLAYERS);
+    const topology = getBoardTopology(played.board.tiles);
+    const active = played.activePlayerId;
+    const opponent = opponentsOf(played, active)[0]!;
+    const pieces = boardPieces(played);
+    const occupied = new Set(played.board.buildings.map(({ vertexKey }) => vertexKey));
+    const roaded = new Set(played.board.roads.map(({ edgeKey }) => edgeKey));
+    const neighbour = topology.vertexNeighbors[pieces[active]!.settlements[0]!]!.find(
+      (vertexKey) => !occupied.has(vertexKey),
+    )!;
+    const road = topology.vertexEdges[neighbour]!.find((edgeKey) => !roaded.has(edgeKey))!;
+
+    expectInvalidState(
+      withBoardPieces(played, {
+        ...pieces,
+        [opponent]: {
+          ...pieces[opponent],
+          roads: [...pieces[opponent]!.roads, road],
+          settlements: [...pieces[opponent]!.settlements, neighbour],
+        },
+      }),
+    );
   });
 
   test("rejects negative resources, fractional pieces, and players without a valid seat type", () => {
