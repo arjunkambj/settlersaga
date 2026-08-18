@@ -20,6 +20,7 @@ import {
   createPlayedGame,
   makePlayers,
   opponentsOf,
+  surroundings,
   withBoardPieces,
   withDevelopmentCard,
   withHand,
@@ -168,6 +169,27 @@ describe("serialized game-state validation", () => {
           roads: [...pieces[opponent]!.roads, road],
           settlements: [...pieces[opponent]!.settlements, neighbour],
         },
+      }),
+    );
+  });
+
+  test("rejects a road that does not connect to its owner's buildings", () => {
+    const played = createPlayedGame("floating-road", {}, PLAYERS);
+    const topology = getBoardTopology(played.board.tiles);
+    const active = played.activePlayerId;
+    const pieces = boardPieces(played);
+    const nearPieces = surroundings(topology, [
+      ...played.board.buildings.map(({ vertexKey }) => vertexKey),
+      ...played.board.roads.flatMap(({ edgeKey }) => topology.edgeVertices[edgeKey]!),
+    ]);
+    const farRoad = topology.edgeKeys.find((edgeKey) =>
+      topology.edgeVertices[edgeKey]!.every((vertexKey) => !nearPieces.has(vertexKey)),
+    )!;
+
+    expectInvalidState(
+      withBoardPieces(played, {
+        ...pieces,
+        [active]: { ...pieces[active], roads: [...pieces[active]!.roads, farRoad] },
       }),
     );
   });

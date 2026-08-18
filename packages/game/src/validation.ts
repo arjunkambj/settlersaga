@@ -676,6 +676,36 @@ function checkPiecesAndScores(game: GameState): void {
   }
 }
 
+/** Every road must reach one of its owner's buildings along the owner's own roads. */
+function checkRoadNetworks(game: GameState): void {
+  const topology = getBoardTopology(game.board.tiles);
+  for (const player of game.players) {
+    const roadEdgeKeys = new Set(
+      game.board.roads.filter((road) => road.playerId === player.id).map((road) => road.edgeKey),
+    );
+    const frontier = game.board.buildings
+      .filter((building) => building.playerId === player.id)
+      .map((building) => building.vertexKey);
+    const visited = new Set(frontier);
+    const reached = new Set<string>();
+    for (let vertexKey = frontier.pop(); vertexKey; vertexKey = frontier.pop()) {
+      for (const edgeKey of topology.vertexEdges[vertexKey]!) {
+        if (!roadEdgeKeys.has(edgeKey) || reached.has(edgeKey)) continue;
+        reached.add(edgeKey);
+        for (const next of topology.edgeVertices[edgeKey]!) {
+          if (!visited.has(next)) {
+            visited.add(next);
+            frontier.push(next);
+          }
+        }
+      }
+    }
+    if (reached.size !== roadEdgeKeys.size) {
+      invalid(`game.players.${player.id}`, "has a road that does not connect to its buildings");
+    }
+  }
+}
+
 function checkCardConservation(game: GameState): void {
   const map = getGameMapDefinition(game.settings.map);
 
@@ -900,6 +930,7 @@ function checkGameInvariants(game: GameState): void {
     invalid("game.developmentCardsBoughtThisTurn", "exceeds the active player's hand");
   }
   checkPiecesAndScores(game);
+  checkRoadNetworks(game);
   checkCardConservation(game);
   checkBalancedDiceBag(game);
   checkPhase(game, activePlayer);

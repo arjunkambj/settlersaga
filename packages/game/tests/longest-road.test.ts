@@ -159,8 +159,9 @@ function fillerPieces(path: RoadPath) {
 }
 
 /**
- * The third player holds Longest Road with a six-road trail. The first player can settle on the
- * trail's middle vertex, cutting it into two three-road halves.
+ * The third player holds Longest Road with a six-road trail. The first player owns a short spur,
+ * joined to their own settlement, that reaches the trail's middle vertex, so they can settle there
+ * and cut the trail into two three-road halves.
  */
 function brokenTrailScenario(seed: string, victoryPoints: number) {
   const game = createDefaultGame(PLAYERS, seed, { victoryPoints });
@@ -175,14 +176,33 @@ function brokenTrailScenario(seed: string, victoryPoints: number) {
   const spurEdgeKey = topology.vertexEdges[breakVertexKey]!.find(
     (edgeKey) => !trail.edgeKeys.includes(edgeKey),
   )!;
-  const blocked = surroundings(topology, trail.vertexKeys);
+  const spurVertexKey = topology.edgeVertices[spurEdgeKey]!.find(
+    (vertexKey) => vertexKey !== breakVertexKey,
+  )!;
+  const trailSurroundings = surroundings(topology, trail.vertexKeys);
+  const spurEnd = topology.vertexEdges[spurVertexKey]!.map((edgeKey) => ({
+    edgeKey,
+    vertexKey: topology.edgeVertices[edgeKey]!.find((vertexKey) => vertexKey !== spurVertexKey)!,
+  })).find(({ vertexKey }) => !trailSurroundings.has(vertexKey))!;
+  const spur = {
+    roads: [spurEnd.edgeKey, spurEdgeKey],
+    settlement: spurEnd.vertexKey,
+  };
+  const blocked = new Set([
+    ...trailSurroundings,
+    ...surroundings(topology, [spurVertexKey, spurEnd.vertexKey]),
+  ]);
 
-  return { blocked, breakVertexKey, game, spurEdgeKey, topology, trail };
+  // A five-road path can wrap around one tile, leaving its two end settlements side by side.
+  const endsApart = ({ vertexKeys }: RoadPath) =>
+    !topology.vertexNeighbors[vertexKeys[0]!]!.includes(vertexKeys.at(-1)!);
+
+  return { blocked, breakVertexKey, endsApart, game, spur, topology, trail };
 }
 
 describe("longest road changing hands", () => {
   test("a player handed Longest Road on an opponent's turn wins when their turn starts", () => {
-    const { blocked, breakVertexKey, game, spurEdgeKey, topology, trail } = brokenTrailScenario(
+    const { blocked, breakVertexKey, endsApart, game, spur, topology, trail } = brokenTrailScenario(
       "passive-longest-road",
       5,
     );
@@ -191,13 +211,14 @@ describe("longest road changing hands", () => {
       topology,
       5,
       new Set([...blocked, ...surroundings(topology, breakerRoad.vertexKeys)]),
+      endsApart,
     );
     const ready: GameState = {
       ...withHand(
         withBoardPieces(game, {
           [FIRST_ID]: {
-            roads: [...breakerRoad.edgeKeys.slice(0, 2), spurEdgeKey],
-            settlements: [breakerRoad.vertexKeys[0]!, breakerRoad.vertexKeys[2]!],
+            roads: [...breakerRoad.edgeKeys.slice(0, 2), ...spur.roads],
+            settlements: [breakerRoad.vertexKeys[0]!, spur.settlement],
           },
           [SECOND_ID]: {
             cities: [challengerRoad.vertexKeys[5]!],
@@ -238,22 +259,23 @@ describe("longest road changing hands", () => {
   });
 
   test("breaking the holder's trail sets the award aside when the others tie", () => {
-    const { blocked, breakVertexKey, game, spurEdgeKey, topology, trail } = brokenTrailScenario(
+    const { blocked, breakVertexKey, endsApart, game, spur, topology, trail } = brokenTrailScenario(
       "longest-road-tie-after-break",
       10,
     );
-    const firstRoad = findRoadPath(topology, 5, blocked);
+    const firstRoad = findRoadPath(topology, 5, blocked, endsApart);
     const secondRoad = findRoadPath(
       topology,
       5,
       new Set([...blocked, ...surroundings(topology, firstRoad.vertexKeys)]),
+      endsApart,
     );
     const ready: GameState = {
       ...withHand(
         withBoardPieces(game, {
           [FIRST_ID]: {
-            roads: [...firstRoad.edgeKeys, spurEdgeKey],
-            settlements: [firstRoad.vertexKeys[0]!, firstRoad.vertexKeys[5]!],
+            roads: [...firstRoad.edgeKeys, ...spur.roads],
+            settlements: [firstRoad.vertexKeys[0]!, spur.settlement],
           },
           [SECOND_ID]: fillerPieces(secondRoad),
           [THIRD_ID]: fillerPieces(trail),
