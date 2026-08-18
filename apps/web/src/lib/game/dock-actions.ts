@@ -203,6 +203,18 @@ function withoutFinalStop(text: string): string {
   return text.replace(/\.$/, "");
 }
 
+function replaceViewerName(
+  text: string,
+  players: PlayerGameView["players"],
+  viewerName: string,
+): string {
+  const names = [...new Set(players.map((player) => player.displayName))]
+    .sort((left, right) => right.length - left.length)
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.join("|")})(?![\\p{L}\\p{N}])`, "gu");
+  return text.replace(pattern, (name) => (name === viewerName ? "you" : name));
+}
+
 export function summarizeLatestMove(
   event: Pick<RoomEventView, "actorPlayerId" | "text"> | undefined,
   players: PlayerGameView["players"],
@@ -234,7 +246,9 @@ export function summarizeLatestMove(
     return gains ? `${who} rolled ${sum}: you got ${gains}` : `${who} rolled ${sum}`;
   }
 
-  const rest = withoutFinalStop(viewer ? label.replaceAll(viewer.displayName, "you") : label);
+  const rest = withoutFinalStop(
+    viewer ? replaceViewerName(label, players, viewer.displayName) : label,
+  );
   return `${who} ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
 }
 
