@@ -744,6 +744,17 @@ function checkPhase(game: GameState, activePlayer: PlayerState): void {
   if ((game.winnerPlayerId !== null) !== (phase.kind === "finished")) {
     invalid("game.winnerPlayerId", "must be set exactly when the game is finished");
   }
+  const totalVictoryPoints = (player: PlayerState) =>
+    player.victoryPoints +
+    player.developmentCards.filter((card) => card === "victory-point").length;
+  if (phase.kind === "finished") {
+    const winner = game.players.find((player) => player.id === game.winnerPlayerId)!;
+    if (winner.id !== activePlayer.id || totalVictoryPoints(winner) < game.settings.victoryPoints) {
+      invalid("game.winnerPlayerId", "must be the active player with enough victory points");
+    }
+  } else if (totalVictoryPoints(activePlayer) >= game.settings.victoryPoints) {
+    invalid("game.phase", "must be finished once the active player reaches the target");
+  }
 
   switch (phase.kind) {
     case "setup_settlement":

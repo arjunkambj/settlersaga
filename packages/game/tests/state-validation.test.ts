@@ -11,6 +11,7 @@ import {
   getBoardTopology,
   toPlayerView,
   type GamePlayerInput,
+  type GameState,
   type PlayerGameView,
 } from "../src/index";
 import {
@@ -297,6 +298,27 @@ describe("serialized game-state validation", () => {
     ]) {
       expectInvalidState(contradiction);
     }
+  });
+
+  test("rejects a winner short of the target and a game left running past it", () => {
+    const played = createPlayedGame("winner-check", {}, PLAYERS);
+    const active = played.activePlayerId;
+    const opponent = opponentsOf(played, active)[0]!;
+    let reachedTarget = played;
+    for (let card = 0; card < 5; card += 1) {
+      reachedTarget = withDevelopmentCard(reachedTarget, active, "victory-point");
+    }
+    reachedTarget = { ...reachedTarget, settings: { ...reachedTarget.settings, victoryPoints: 7 } };
+    const finished = (state: GameState, winnerPlayerId: string): GameState => ({
+      ...state,
+      phase: { kind: "finished" },
+      winnerPlayerId,
+    });
+
+    expect(() => assertGameState(finished(reachedTarget, active))).not.toThrow();
+    expectInvalidState(reachedTarget);
+    expectInvalidState(finished(played, active));
+    expectInvalidState(finished(reachedTarget, opponent));
   });
 
   test("rejects views that misidentify the viewer or leak private data", () => {
