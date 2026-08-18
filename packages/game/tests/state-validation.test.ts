@@ -321,6 +321,28 @@ describe("serialized game-state validation", () => {
     expectInvalidState(finished(reachedTarget, opponent));
   });
 
+  test("lists only players beside the robber as steal victims", () => {
+    const played = createPlayedGame("steal-victims", {}, PLAYERS);
+    const active = played.activePlayerId;
+    const robberVertexKeys = new Set(
+      getBoardTopology(played.board.tiles).tileById[played.board.robberTileId]!.vertexKeys,
+    );
+    const besideRobber = (playerId: string) =>
+      played.board.buildings.some(
+        (building) => building.playerId === playerId && robberVertexKeys.has(building.vertexKey),
+      );
+    const holding = opponentsOf(played, active).reduce(
+      (state, opponentId) => withHand(state, opponentId, { brick: 1 }),
+      played,
+    );
+    const farVictim = opponentsOf(played, active).find((opponentId) => !besideRobber(opponentId))!;
+
+    expectInvalidState({
+      ...holding,
+      phase: { eligibleVictimIds: [farVictim], kind: "steal", resumePhase: "build_and_trade" },
+    });
+  });
+
   test("rejects views that misidentify the viewer or leak private data", () => {
     const state = createPlayedGame("view-privacy", { hideBankCards: true }, PLAYERS);
     const viewer = state.players[0]!.id;

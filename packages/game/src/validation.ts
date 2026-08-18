@@ -789,14 +789,26 @@ function checkPhase(game: GameState, activePlayer: PlayerState): void {
         }
       }
       return;
-    case "steal":
+    case "steal": {
+      const robberVertexKeys = new Set(
+        getBoardTopology(game.board.tiles).tileById[game.board.robberTileId]!.vertexKeys,
+      );
       for (const victimId of phase.eligibleVictimIds) {
         const victim = game.players.find(({ id }) => id === victimId)!;
         if (victim.id === activePlayer.id || totalResources(victim.resources) === 0) {
           invalid("game.phase.eligibleVictimIds", "must list opponents holding resources");
         }
+        if (
+          !game.board.buildings.some(
+            (building) =>
+              building.playerId === victimId && robberVertexKeys.has(building.vertexKey),
+          )
+        ) {
+          invalid("game.phase.eligibleVictimIds", "must list players beside the robber");
+        }
       }
       return;
+    }
     case "road_building":
       if (phase.remainingRoads > activePlayer.piecesRemaining.roads) {
         invalid("game.phase.remainingRoads", "exceeds the active player's remaining roads");
