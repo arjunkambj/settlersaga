@@ -780,6 +780,18 @@ function checkPhase(game: GameState, activePlayer: PlayerState): void {
     }
   }
 
+  // A discard only follows a rolled 7; a robber move before the roll, or free roads, only a card.
+  if (phase.kind === "discard" && game.lastDiceRoll?.sum !== 7) {
+    invalid("game.phase", "a discard must follow a rolled 7");
+  }
+  if (
+    (phase.kind === "road_building" ||
+      ((phase.kind === "move_robber" || phase.kind === "steal") && phase.resumePhase === "roll")) &&
+    !game.developmentCardPlayedThisTurn
+  ) {
+    invalid("game.phase", "must follow a development card played this turn");
+  }
+
   switch (phase.kind) {
     case "discard":
       for (const { count, playerId } of phase.pending) {

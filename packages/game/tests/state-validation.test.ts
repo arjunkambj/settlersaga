@@ -343,6 +343,32 @@ describe("serialized game-state validation", () => {
     });
   });
 
+  test("ties discards to a rolled 7 and free roads or an early robber to a played card", () => {
+    const played = createPlayedGame("phase-causes", {}, PLAYERS);
+    const active = played.activePlayerId;
+    const oversized = withHand(played, active, { brick: 4, wheat: 4 });
+    const discard = { kind: "discard", pending: [{ count: 4, playerId: active }] } as const;
+    const noCard = { ...played, developmentCardPlayedThisTurn: false };
+
+    expect(() =>
+      assertGameState({
+        ...oversized,
+        lastDiceRoll: { first: 3, second: 4, sum: 7 },
+        phase: discard,
+      }),
+    ).not.toThrow();
+    expectInvalidState({
+      ...oversized,
+      lastDiceRoll: { first: 2, second: 3, sum: 5 },
+      phase: discard,
+    });
+    expectInvalidState({ ...noCard, phase: { kind: "move_robber", resumePhase: "roll" } });
+    expectInvalidState({
+      ...noCard,
+      phase: { kind: "road_building", remainingRoads: 2, resumePhase: "build_and_trade" },
+    });
+  });
+
   test("rejects views that misidentify the viewer or leak private data", () => {
     const state = createPlayedGame("view-privacy", { hideBankCards: true }, PLAYERS);
     const viewer = state.players[0]!.id;
