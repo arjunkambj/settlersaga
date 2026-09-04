@@ -405,7 +405,9 @@ export function LobbyScreen({
               error={error}
               humanCount={humanCount}
               occupiedSeatCount={occupiedSeatCount}
-              onStart={(option) => void onStart(option)}
+              onStart={(option) =>
+                void onStart({ ...option, value: fitToRoom(option.value, humanCount) })
+              }
               starting={pendingAction === "start"}
               value={value}
             />
