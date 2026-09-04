@@ -705,6 +705,13 @@ describe("player trades", () => {
       }),
     ).toThrow(ruleError("INVALID_TRADE"));
   });
+
+  test("an offer goes to unique opponents only", () => {
+    const { first, propose, proposer } = tradeTable("trade-recipients");
+
+    expect(() => propose([proposer])).toThrow(ruleError("INVALID_TRADE"));
+    expect(() => propose([first, first])).toThrow(ruleError("INVALID_TRADE"));
+  });
 });
 
 describe("development cards", () => {
@@ -947,6 +954,31 @@ describe("development cards", () => {
     expect(ended.developmentCardPlayedThisTurn).toBe(false);
     expect(ended.developmentCardsBoughtThisTurn).toBe(0);
   });
+
+  test("an older Knight stays playable after buying another Knight this turn", () => {
+    const played = createPlayedGame("older-knight");
+    const player = played.activePlayerId;
+    const holding = withDevelopmentCard(played, player, "knight");
+    const knightIndex = holding.developmentDeck.indexOf("knight");
+    const bought = applyCommand(
+      withHand(
+        {
+          ...holding,
+          developmentDeck: ["knight", ...holding.developmentDeck.toSpliced(knightIndex, 1)],
+        },
+        player,
+        DEVELOPMENT_CARD_COST,
+      ),
+      player,
+      { kind: "buy_development_card" },
+    );
+    expect(playerById(bought, player).developmentCards).toEqual(["knight", "knight"]);
+
+    const afterKnight = applyCommand(bought, player, { kind: "play_knight" });
+
+    expect(playerById(afterKnight, player).developmentCards).toEqual(["knight"]);
+    expect(afterKnight.phase.kind).toBe("move_robber");
+  });
 });
 
 describe("robber", () => {
@@ -957,6 +989,22 @@ describe("robber", () => {
       settings: { ...state.settings, friendlyRobber: false },
     };
   }
+
+  test("the robber must leave its tile, and only the active player moves it", () => {
+    const state = robberTurn(createPlayedGame("robber-guards"));
+    const player = state.activePlayerId;
+    const otherTile = state.board.tiles.find((tile) => tile.id !== state.board.robberTileId)!;
+
+    expect(() =>
+      applyCommand(state, player, { kind: "move_robber", tileId: state.board.robberTileId }),
+    ).toThrow(ruleError("ROBBER_TILE_UNCHANGED"));
+    expect(() =>
+      applyCommand(state, opponentsOf(state, player)[0]!, {
+        kind: "move_robber",
+        tileId: otherTile.id,
+      }),
+    ).toThrow(ruleError("NOT_REQUIRED_ACTOR"));
+  });
 
   test("standard games may target any tile next to a player", () => {
     const state = robberTurn(createPlayedGame("standard-robber"));
