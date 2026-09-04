@@ -627,6 +627,49 @@ describe("player trades", () => {
     assertGameState(traded);
   });
 
+  test("a counter-offer must change the terms, be payable, and trades on its own terms", () => {
+    const { first, propose, proposer, second } = tradeTable("counter-offer");
+    const proposed = propose([first, second]);
+    const offerActionNumber = proposed.tradeOffer!.offerActionNumber;
+    const counter = (
+      playerId: string,
+      give: Partial<ResourceInventory>,
+      want: Partial<ResourceInventory>,
+    ) =>
+      applyCommand(proposed, playerId, {
+        give: { ...emptyInventory(), ...give },
+        kind: "counter_trade",
+        offerActionNumber,
+        want: { ...emptyInventory(), ...want },
+      });
+
+    expect(() => counter(second, { stone: 1 }, { wheat: 1 })).toThrow(ruleError("INVALID_TRADE"));
+    expect(() => counter(first, { stone: 1 }, { wheat: 2 })).toThrow(
+      ruleError("INSUFFICIENT_RESOURCES"),
+    );
+
+    const countered = counter(second, { stone: 2 }, { wheat: 2 });
+    expect(getLegalActions(countered, proposer).tradePartnerPlayerIds).toEqual([second]);
+
+    const traded = applyCommand(countered, proposer, {
+      kind: "confirm_trade",
+      offerActionNumber,
+      partnerPlayerId: second,
+    });
+    expect(traded.tradeOffer).toBeNull();
+    expect(handChange(countered, traded, proposer)).toEqual({
+      ...emptyInventory(),
+      stone: -2,
+      wheat: 2,
+    });
+    expect(handChange(countered, traded, second)).toEqual({
+      ...emptyInventory(),
+      stone: 2,
+      wheat: -2,
+    });
+    assertGameState(traded);
+  });
+
   test("an offer closes when everyone declines, it is cancelled, the turn ends, or the proposer spends the cards", () => {
     const { first, propose, proposer, second } = tradeTable("closed-trade");
     const proposed = propose([first, second]);
