@@ -20,6 +20,7 @@ import { getDisplayedVictoryPoints, getPlayerColor, getPlayerHudOrder } from "@/
 import { useShownCount } from "./card-flight-context";
 import { PlayerAvatar } from "./player-avatar";
 import { getPointsLead } from "./player-panel";
+import { PointsPop } from "./points-pop";
 
 /**
  * The crew at a glance below the rail breakpoint, in the same order as the drawer's rows:
@@ -130,7 +131,7 @@ export function PlayerStrip({
             </span>
             <span aria-hidden="true" className="game-strip-end">
               <span className="game-strip-points">
-                {points}
+                <PointsPop points={points} />
                 <span className="game-strip-vp">VP</span>
               </span>
               {awards.length > 0 || player.isViewer ? (

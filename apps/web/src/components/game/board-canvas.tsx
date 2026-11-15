@@ -8,7 +8,15 @@ import {
   type ResourceType,
   type TerrainType,
 } from "@settersaga/game";
-import { memo, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { preload } from "react-dom";
 
 import { getPlayerPieceArt } from "@/components/game/board-piece-art";
@@ -63,6 +71,8 @@ interface StaticScene {
 }
 
 interface DynamicScene {
+  /** When each piece that is still landing appeared (performance.now()), by its arrival key. */
+  arrivals: ReadonlyMap<string, number>;
   boardLayout: BoardLayout;
   buildings: Board["buildings"];
   playerThemes: ReadonlyMap<string, PlayerColor>;
@@ -108,6 +118,11 @@ const ROBBER_OFFSET_Y = -0.4;
 /** On a tile without a number (the desert) it stands in the middle. */
 const ROBBER_OFFSET_Y_NO_NUMBER = 0.05;
 const PORT_WALKWAY_WIDTH = 0.2;
+
+/** How long a newly built piece takes to land: a house drops in and bounces, a road lays down. */
+const PIECE_ARRIVAL_MS = 520;
+/** How far above its corner a new house starts its drop. */
+const PIECE_ARRIVAL_DROP = 0.6;
 
 /** Placement targets: a small ring (or an edge slot) at rest, the real piece on hover. */
 const VERTEX_MARKER_RADIUS = 0.14;
@@ -165,7 +180,10 @@ export const BoardCanvas = memo(function BoardCanvas({
     renderScale,
     tiles: board.tiles,
   };
+  // Mutated by usePieceArrivals and read when the layer draws; the same map for the board's life.
+  const [arrivals] = useState(() => new Map<string, number>());
   const dynamicScene: DynamicScene = {
+    arrivals,
     boardLayout,
     buildings: board.buildings,
     playerThemes,
@@ -182,12 +200,13 @@ export const BoardCanvas = memo(function BoardCanvas({
     createStaticSceneKey(staticScene),
     renderStaticScene,
   );
-  useCanvasLayer(
+  const redrawDynamic = useCanvasLayer(
     dynamicCanvasRef,
     dynamicScene,
     createDynamicSceneKey(dynamicScene),
     renderDynamicScene,
   );
+  usePieceArrivals(board, arrivals, redrawDynamic);
 
   return (
     <div aria-hidden="true" className="board-canvas">
@@ -271,6 +290,76 @@ function useCanvasLayer<Scene>(
     drawRevisionRef.current += 1;
     scheduleDrawRef.current();
   }, [sceneKey]);
+
+  /** Redraws the layer on the next frame with its current scene, for animation. */
+  return useCallback(() => scheduleDrawRef.current(), []);
+}
+
+const buildingArrivalKey = ({ kind, vertexKey }: Board["buildings"][number]) =>
+  `building:${kind}:${vertexKey}`;
+const roadArrivalKey = ({ edgeKey }: Board["roads"][number]) => `road:${edgeKey}`;
+
+/**
+ * Notices pieces that appear after the board first draws (a new road, a house, a city in place
+ * of a house) and keeps redrawing until they have landed. Pieces already on the board when it
+ * loads, and every piece for players who prefer reduced motion, appear without moving.
+ */
+function usePieceArrivals(board: Board, arrivals: Map<string, number>, redraw: () => void) {
+  const knownRef = useRef<ReadonlySet<string> | null>(null);
+  const pieceKeys = [
+    ...board.buildings.map(buildingArrivalKey),
+    ...board.roads.map(roadArrivalKey),
+  ].join("\n");
+
+  // A layout effect, so a new piece is marked before the frame that first draws it.
+  useLayoutEffect(() => {
+    const current = new Set(pieceKeys.split("\n").filter(Boolean));
+    const known = knownRef.current;
+    knownRef.current = current;
+    if (!known || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const now = performance.now();
+    for (const key of current) {
+      if (!known.has(key)) {
+        arrivals.set(key, now);
+      }
+    }
+  }, [arrivals, pieceKeys]);
+
+  useEffect(() => {
+    if (arrivals.size === 0) {
+      return;
+    }
+
+    let frameId = requestAnimationFrame(function tick(now) {
+      for (const [key, start] of arrivals) {
+        if (now - start >= PIECE_ARRIVAL_MS) {
+          arrivals.delete(key);
+        }
+      }
+      redraw();
+      if (arrivals.size > 0) {
+        frameId = requestAnimationFrame(tick);
+      }
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [arrivals, pieceKeys, redraw]);
+}
+
+/** How far a piece is through its landing, from 0 (just appeared) to 1 (landed or never moving). */
+function getArrivalProgress(scene: DynamicScene, key: string, now: number): number {
+  const start = scene.arrivals.get(key);
+  return start === undefined ? 1 : Math.min(1, Math.max(0, (now - start) / PIECE_ARRIVAL_MS));
+}
+
+const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3;
+
+/** Overshoots past 1 and settles back, for a landing bounce. */
+function easeOutBack(progress: number): number {
+  const overshoot = 1.9;
+  return 1 + (overshoot + 1) * (progress - 1) ** 3 + overshoot * (progress - 1) ** 2;
 }
 
 async function renderStaticScene(
@@ -302,8 +391,9 @@ async function renderDynamicScene(
     }
 
     const palette = getBoardPalette(canvas);
-    drawRoads(context, scene, images, palette);
-    drawBuildings(context, scene, images, palette);
+    const now = performance.now();
+    drawRoads(context, scene, images, palette, now);
+    drawBuildings(context, scene, images, palette, now);
     drawRobber(context, scene, images.get(ROBBER_ASSET_PATH) ?? null, palette);
     drawTargets(context, scene, images, palette);
   });
@@ -727,6 +817,7 @@ function drawRoads(
   scene: DynamicScene,
   images: ReadonlyMap<string, HTMLImageElement | null>,
   palette: BoardPalette,
+  now: number,
 ) {
   const { tileRadius, topology } = scene.boardLayout;
   const roadsAtCorner = new Map<string, number>();
@@ -747,10 +838,23 @@ function drawRoads(
 
     const joins = (vertexKey: string) =>
       (roadsAtCorner.get(`${road.playerId}:${vertexKey}`) ?? 0) > 1;
+    const ends = trimRoadEnds(
+      start,
+      end,
+      tileRadius * ROAD_END_GAP,
+      joins(startKey),
+      joins(endKey),
+    );
+    // A new road lays down from one corner to the other.
+    const laid = easeOutCubic(getArrivalProgress(scene, roadArrivalKey(road), now));
     return [
       {
         color: getPlayerTint(scene, road.playerId, palette),
-        ...trimRoadEnds(start, end, tileRadius * ROAD_END_GAP, joins(startKey), joins(endKey)),
+        end: {
+          x: ends.start.x + (ends.end.x - ends.start.x) * laid,
+          y: ends.start.y + (ends.end.y - ends.start.y) * laid,
+        },
+        start: ends.start,
       },
     ];
   });
@@ -924,7 +1028,9 @@ function drawBuildings(
   scene: DynamicScene,
   images: ReadonlyMap<string, HTMLImageElement | null>,
   palette: BoardPalette,
+  now: number,
 ) {
+  const { tileRadius } = scene.boardLayout;
   for (const building of scene.buildings) {
     const point = getVertexPoint(scene.boardLayout, building.vertexKey);
     const path = BOARD_PIECE_ART_PATHS[building.kind];
@@ -933,8 +1039,14 @@ function drawBuildings(
       continue;
     }
 
+    // A new house or city drops onto its corner, grows past its size and settles.
+    const progress = getArrivalProgress(scene, buildingArrivalKey(building), now);
+    const drop = (1 - easeOutCubic(progress)) * tileRadius * PIECE_ARRIVAL_DROP;
+    const scale = 0.55 + 0.45 * easeOutBack(progress);
     context.save();
-    context.translate(point.x, point.y);
+    context.globalAlpha = Math.min(1, progress * 4);
+    context.translate(point.x, point.y - drop);
+    context.scale(scale, scale);
     drawBuildingArt(
       context,
       getPlayerPieceArt(art, path, getPlayerTint(scene, building.playerId, palette)),

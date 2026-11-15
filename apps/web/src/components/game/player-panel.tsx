@@ -34,6 +34,7 @@ import {
 
 import { useShownCount } from "./card-flight-context";
 import { PlayerAvatar } from "./player-avatar";
+import { PointsPop } from "./points-pop";
 
 /**
  * Who leads on points: the players tied for the most, unless everyone is tied (then nobody leads).
@@ -265,7 +266,9 @@ export function PlayerPanel({
 
             <Tooltip label={scoreLabel} side="left">
               <p aria-label={scoreLabel} className="game-player-score" role="img">
-                <span className="game-vp-number">{points}</span>
+                <span className="game-vp-number">
+                  <PointsPop points={points} />
+                </span>
                 <span className="game-vp-label">VP</span>
               </p>
             </Tooltip>
