@@ -17,3 +17,5 @@ SetterSaga is a colonist.io-style multiplayer board game. Build deterministic ru
 ## Must
 
 Dont use Custum class in components for colors, always Follow COlor from global css
+
+Do not write tests or add a test setup. Do not write comments in code; name things so the code reads on its own. Lint directives such as `oxlint-disable-next-line` are the only exception.
