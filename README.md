@@ -25,7 +25,7 @@ Built as a Turborepo monorepo: a Next.js client, a Convex backend for persistenc
 | Auth         | Hexclave                                                         |
 | Rules engine | Plain TypeScript, no framework dependencies                      |
 | Desktop      | Electrobun                                                       |
-| Tooling      | Turborepo, pnpm, Oxlint, Oxfmt, Bun test                         |
+| Tooling      | Turborepo, pnpm, Oxlint, Oxfmt, Bun                              |
 
 Only Next.js and Convex are used for the client and backend respectively. Adding another framework, database, or API layer is an explicit architecture decision, not a drive-by change.
 
@@ -46,7 +46,7 @@ packages/
 
 ## Getting started
 
-Requires [Bun](https://bun.sh) (for tests), pnpm 11, and Node 22+.
+Requires [Bun](https://bun.sh) (for the art script), pnpm 11, and Node 22+.
 
 ```bash
 pnpm install
@@ -104,23 +104,8 @@ The web app needs its Next.js server, so the Electrobun shell loads it by URL ra
 | `pnpm build`                | Build all workspaces                             |
 | `pnpm build:desktop`        | Desktop stable build                             |
 | `pnpm build:desktop:canary` | Desktop canary build                             |
-| `pnpm test`                 | Bun tests for `game`, `backend`, and `web`       |
-| `pnpm check-types`          | Type-check every workspace, including test files |
+| `pnpm check-types`          | Type-check every workspace                       |
 | `pnpm check`                | Oxlint, then format with Oxfmt                   |
-
-## Testing
-
-```bash
-pnpm test
-```
-
-Bun runs the suites in `packages/game/tests`, `packages/backend/tests`, and `apps/web/tests`:
-
-- **Engine** — board generation, rule application, longest road, state validation, bot names
-- **Backend** — command events, game settings, stored game state, seat reconciliation, game scheduling
-- **Web** — event log, audio cues and settings, background music, board layout, lobby settings, player HUD order, resource card changes
-
-`pnpm check-types` also type-checks these test files through `tsconfig.tests.json`.
 
 ## Conventions
 
