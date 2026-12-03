@@ -33,7 +33,6 @@ export type ServerErrorCode =
   | "TOO_MANY_PLAYERS"
   | "UNAUTHENTICATED";
 
-/** Every code a Convex function rejects with. Rejected game commands reuse the engine's codes. */
 export type ErrorCode = GameRuleErrorCode | ServerErrorCode;
 
 export type ErrorData = { code: ErrorCode; message: string };

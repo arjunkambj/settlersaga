@@ -63,7 +63,6 @@ type GameConfirmation =
 
 const ERROR_TOAST_DURATION_MS = 6_000;
 const PAUSED_NOTICE_DURATION_MS = 3_000;
-/** Matches the rail breakpoint in styles/game-layout.css; below it the sidebar is a drawer. */
 const RAIL_LAYOUT_QUERY = "(min-width: 80rem)";
 
 export function GameScreen({
@@ -88,33 +87,27 @@ export function GameScreen({
   viewerProfileImageUrl,
 }: {
   audioSettings: AudioSettings;
-  /** Every bot at the table plays at the room's difficulty, and wears its art. */
   botDifficulty: BotDifficulty;
   botThinking: boolean;
   chat: RoomChat;
   events: RoomEventView[];
   game: PlayerGameView;
-  /** Seat of the room's host, or null while the role is changing hands. */
   hostSeatIndex: number | null;
-  /** False while the connection to the server is down; its catch-up then flies no cards. */
   isConnected?: boolean;
   isHost: boolean;
   isPaused: boolean;
   nextActionAt?: number;
-  /** Human seats whose presence heartbeat has gone stale; bots are never listed. */
   offlineSeatIndexes: ReadonlySet<number>;
   onCommand(command: GameCommand): Promise<void>;
   onLeave(): Promise<void>;
   onPauseChange(shouldPause: boolean): Promise<void>;
   onRematch(): Promise<void>;
   onReplacePlayer(playerId: string): Promise<void>;
-  /** While paused: how long the next move will have once play resumes. */
   pausedRemainingMs?: number;
   viewerProfileImageUrl: string | null;
 }) {
   const { activePlayer, me } = getViewerAndActivePlayer(game);
   const rollOutcome = useRollOutcome(game, me);
-  // A chosen build mode belongs to the action it was picked in; any new action clears it.
   const [buildSelection, setBuildSelection] = useState<{
     actionNumber: number;
     mode: BoardBuildMode;
@@ -156,7 +149,6 @@ export function GameScreen({
   const showResults = isGameOver && !resultsHidden;
   const drawerIsModal = drawerOpen && !hasRail;
   const chatVisible = feedTab === "chat" && (hasRail || drawerOpen);
-  // Server times only: chat counts as read up to the newest message shown while it was on screen.
   const latestChatAt = chat.messages.at(-1)?.sentAt ?? 0;
   const [chatSeenAt, setChatSeenAt] = useState(latestChatAt);
   if (chatVisible && chatSeenAt < latestChatAt) {
@@ -209,7 +201,6 @@ export function GameScreen({
   }, [error]);
 
   const closeDrawer = () => {
-    // Commit first: the toggle sits in the part of the screen that is inert while the drawer is open.
     flushSync(() => setDrawerOpen(false));
     drawerToggleRef.current?.focus();
   };
@@ -313,8 +304,6 @@ export function GameScreen({
   useAttentionTitle(getAttentionRequest(game, isViewerTurn));
   const phaseCopy = getDockPhaseCopy(game, getPhaseCopy(game), rollOutcome);
   const latestEvent = events.at(-1)?.text;
-  // The phone turn card also says what just happened (unless it is already reporting the roll):
-  // the log is in the drawer there, and a glance at the card should answer it.
   const latestMove = rollOutcome ? null : summarizeLatestMove(events.at(-1), game.players);
   const phaseLiveMessage = [
     phaseTitleText(phaseCopy.title),
@@ -324,8 +313,6 @@ export function GameScreen({
     .filter((part) => part !== null)
     .map((part) => (/[.!?…]$/.test(part) ? part : `${part}.`))
     .join(" ");
-  // Placements the phase asks for (setup, the robber, free roads) are already the turn card's
-  // detail line; a build the player picked takes that line instead, beside a Cancel.
   const boardTargetMode = resolveBoardTargetMode(game, buildMode);
   const placementLabel =
     buildMode !== null && boardTargetMode === buildMode && !PHASE_PLACEMENTS.has(game.phase.kind)
@@ -364,7 +351,6 @@ export function GameScreen({
     }
   };
 
-  // The counts that cards fly to or from wait for them (card-flight-context.tsx).
   const screen = (
     <main className="game-shell" id="main-content">
       <GameAudio
@@ -378,7 +364,6 @@ export function GameScreen({
         viewerResources={me.resources}
         winnerPlayerId={game.winnerPlayerId}
       />
-      {/* The results overlay and the table drawer are modal; what they cover leaves the tab order. */}
       <div className="contents" inert={showResults}>
         <HandDockProvider sheetRoot={sheetRoot}>
           <div className="contents" inert={drawerIsModal}>
@@ -422,9 +407,6 @@ export function GameScreen({
               screenPointsRef={boardScreenPointsRef}
             />
 
-            {/* Toasts and the trade and discard sheets share the bottom of the board area, just
-                above the dock: the toasts stack over any open sheet, and the top center of the
-                board stays clear. */}
             <div className="game-board-overlay">
               <div className="game-board-notices">
                 {pausedNoticeVisible && isPaused ? (
@@ -632,7 +614,6 @@ function acquireSingleFlight(lock: { current: boolean }): boolean {
   return true;
 }
 
-/** Phases whose board placement the turn card already prompts for. */
 const PHASE_PLACEMENTS: ReadonlySet<PlayerGameView["phase"]["kind"]> = new Set([
   "move_robber",
   "road_building",
@@ -640,7 +621,6 @@ const PHASE_PLACEMENTS: ReadonlySet<PlayerGameView["phase"]["kind"]> = new Set([
   "setup_settlement",
 ]);
 
-/** The turn card's line while the viewer is choosing a spot for a piece they picked. */
 function getPlacementLabel(piece: NonNullable<BoardBuildMode>): string {
   switch (piece) {
     case "city":
@@ -652,7 +632,6 @@ function getPlacementLabel(piece: NonNullable<BoardBuildMode>): string {
   }
 }
 
-/** What should flash in a background tab's title: an offer to answer, cards to drop, or a turn. */
 function getAttentionRequest(game: PlayerGameView, isViewerTurn: boolean): AttentionRequest | null {
   const legal = game.legalActions;
   if (game.phase.kind === "finished") {

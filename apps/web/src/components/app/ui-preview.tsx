@@ -59,7 +59,6 @@ type GamePreviewMode = Extract<UiPreviewMode, `game${string}`>;
 type LobbyPreviewMode = Extract<UiPreviewMode, `lobby${string}`>;
 
 const VIEWER_NAME = "Captain Rowan";
-/** Another player's message lands this long after a preview opens, so the unread badge shows. */
 const INCOMING_CHAT_DELAY_MS = 4_000;
 
 const PREVIEW_SESSION: AppSessionContextValue = {
@@ -88,7 +87,7 @@ export function UiPreview({ mode, seed }: { mode: UiPreviewMode; seed?: string }
 
   useEffect(() => {
     if (!mode.startsWith("game")) {
-      // oxlint-disable-next-line react/set-state-in-effect -- the deadline reads the clock, so it is set after hydration
+      // oxlint-disable-next-line react/set-state-in-effect
       setPreviewDeadline(undefined);
       return;
     }
@@ -98,7 +97,7 @@ export function UiPreview({ mode, seed }: { mode: UiPreviewMode; seed?: string }
 
   useEffect(() => {
     if (mode !== "game" || seed) {
-      // oxlint-disable-next-line react/set-state-in-effect -- the seed is random, so it is set after hydration
+      // oxlint-disable-next-line react/set-state-in-effect
       setRandomGameSeed(undefined);
       return;
     }
@@ -163,13 +162,8 @@ export function UiPreview({ mode, seed }: { mode: UiPreviewMode; seed?: string }
   );
 }
 
-/* ---------------------------------------------------------------------------------------------
-   Chat
-   ------------------------------------------------------------------------------------------ */
-
 type PreviewChatLine = Omit<ChatMessage, "sentAt">;
 
-/** Fixture chat that keeps what the viewer sends, plus one message from the crew after a beat. */
 function usePreviewChat({
   incoming,
   messages: initialMessages,
@@ -209,7 +203,6 @@ function usePreviewChat({
   };
 }
 
-// Fixed timestamps, so the server render and hydration agree.
 const CHAT_ANCHOR = Date.UTC(2026, 6, 19, 22, 20);
 
 function chatLine(
@@ -229,10 +222,6 @@ function chatLine(
   };
 }
 
-/* ---------------------------------------------------------------------------------------------
-   Harbor (lobby)
-   ------------------------------------------------------------------------------------------ */
-
 interface PreviewSeat {
   controller: "bot" | "player";
   displayName: string;
@@ -241,7 +230,6 @@ interface PreviewSeat {
 }
 
 interface LobbyPreviewFixture {
-  /** Away by member, as presence is, so the flag leaves with a removed player. */
   awayMemberIds: ReadonlySet<string>;
   chat: readonly ChatMessage[];
   incomingChat?: PreviewChatLine;
@@ -284,7 +272,6 @@ function createLobbyRoom({
 }
 
 const LOBBY_PREVIEWS: Record<LobbyPreviewMode, LobbyPreviewFixture> = {
-  // The host's view: an away guest, a bot and one open seat.
   lobby: {
     awayMemberIds: new Set([previewSeatId(1)]),
     chat: [
@@ -300,7 +287,6 @@ const LOBBY_PREVIEWS: Record<LobbyPreviewMode, LobbyPreviewFixture> = {
       ],
     }),
   },
-  // Everything set by someone else, under a long host name.
   "lobby-guest": {
     awayMemberIds: new Set(),
     chat: [
@@ -323,7 +309,6 @@ const LOBBY_PREVIEWS: Record<LobbyPreviewMode, LobbyPreviewFixture> = {
       ],
     }),
   },
-  // A full six-seat table: three humans (one away) and three bots.
   "lobby-full": {
     awayMemberIds: new Set([previewSeatId(1)]),
     chat: [
@@ -372,7 +357,6 @@ function LobbyPreview({ fixture }: { fixture: LobbyPreviewFixture }) {
       .map((member) => member.seatIndex),
   );
 
-  // Saves land the way the server applies them, so edits stick.
   const saveSettings = async ({ botCount, botDifficulty, settings }: LobbySettingsValue) =>
     setRoom((current) => ({
       ...current,
@@ -386,7 +370,6 @@ function LobbyPreview({ fixture }: { fixture: LobbyPreviewFixture }) {
       settings,
     }));
 
-  // A removed crew member's seat goes to a bot.
   const removeMember = async (memberId: string) =>
     setRoom((current) => {
       const members = current.members.filter((member) => member.id !== memberId);
@@ -419,11 +402,6 @@ function LobbyPreview({ fixture }: { fixture: LobbyPreviewFixture }) {
   );
 }
 
-/* ---------------------------------------------------------------------------------------------
-   Game
-   ------------------------------------------------------------------------------------------ */
-
-// Mira (seat 1) is away; Bartholomew is the crew member who chats.
 const PREVIEW_PLAYERS: GamePlayerInput[] = [
   { displayName: VIEWER_NAME, id: "player-1", isBot: false },
   { displayName: "Mira", id: "player-2", isBot: false },
@@ -446,7 +424,6 @@ const PREVIEW_INCOMING_GAME_CHAT: PreviewChatLine = {
   playerColor: "orange",
 };
 
-/** In the live preview, the crew's moves come this far apart, so each one's cards can land. */
 const LIVE_CREW_MOVE_MS = 1_600;
 
 function GamePreview({
@@ -468,7 +445,6 @@ function GamePreview({
     viewerColor: "red",
   });
 
-  // Every move is logged as the server would log it, so the screen reacts as in a real game.
   const applyPreviewCommand = (actorPlayerId: string, command: GameCommand) => {
     const state = previewStateRef.current;
     const nextState = applyCommand(state, actorPlayerId, command);
@@ -491,7 +467,6 @@ function GamePreview({
     applyPreviewCommand("player-1", command);
   };
 
-  // The live table: whenever someone else is required, they move as a hard bot would.
   const crewPlayerId =
     mode === "game-live" && !isPaused
       ? getRequiredPlayerIds(previewState).find((playerId) => playerId !== "player-1")
@@ -563,7 +538,6 @@ function createGamePreviewState(mode: GamePreviewMode, seed?: string): GameState
     case "game-trade-watch":
       return createTradeWatchPreviewGame();
     case "game-waiting":
-      // Another player's turn after their roll: the viewer's hand and dock while they wait.
       return givePreviewPlayerEveryDevelopmentCard(
         createPreviewState({ activePlayerId: "player-3", showActions: true }),
       );
@@ -644,7 +618,6 @@ function givePreviewPlayerEveryDevelopmentCard(state: GameState): GameState {
   };
 }
 
-/** A short game to 3 points that the winner closed out with a victory point card. */
 function createResultsPreviewGame(winnerPlayerId: string): GameState {
   const state = createPreviewState({ activePlayerId: winnerPlayerId, showActions: false });
   const victoryPointIndex = state.developmentDeck.indexOf("victory-point");
@@ -695,7 +668,6 @@ function answerPreviewTrade(state: GameState, playerId: string, accept: boolean)
   });
 }
 
-/** The viewer is asked for a card by Bartholomew. */
 function createTradeOfferPreviewGame(): GameState {
   const state = replacePreviewPlayerResources(
     createPreviewState({ activePlayerId: "player-3", showActions: true }),
@@ -705,10 +677,6 @@ function createTradeOfferPreviewGame(): GameState {
   return proposePreviewTrade(state, "player-3", ["player-1"]);
 }
 
-/**
- * The viewer's own offer: Bartholomew accepted, Peter Bot declined and Mira came back with a
- * counter-offer (two Sheep for her Wood).
- */
 function createTradeConfirmPreviewGame(): GameState {
   let state = createPreviewState({ showActions: true });
   for (const playerId of ["player-2", "player-3", "player-4"]) {
@@ -728,10 +696,6 @@ function createTradeConfirmPreviewGame(): GameState {
   });
 }
 
-/**
- * The viewer's build-and-trade turn with a city for Bartholomew and one for the viewer, built
- * through the rules so pieces and scores stay consistent; both hands end as they started.
- */
 function createCitiesPreviewGame(): GameState {
   const state = upgradePreviewSettlement(
     createPreviewState({ activePlayerId: "player-3", showActions: true }),
@@ -756,7 +720,6 @@ function upgradePreviewSettlement(state: GameState, playerId: string): GameState
   return applyCommand(funded, playerId, { kind: "build_city", vertexKey: settlement.vertexKey });
 }
 
-/** Someone else's trade, which the viewer only watches. */
 function createTradeWatchPreviewGame(): GameState {
   let state = createPreviewState({ activePlayerId: "player-3", showActions: true });
   state = replacePreviewPlayerResources(state, "player-3", PREVIEW_TRADE_GIVE);
@@ -851,7 +814,6 @@ const PREVIEW_GAME_STARTED: PreviewEventRow = [
   "game_started",
 ];
 
-// The table up to the viewer's fifth turn, in the backend's words: setup, then one round.
 const PREVIEW_HISTORY: readonly PreviewEventRow[] = [
   PREVIEW_GAME_STARTED,
   ["player-1", `${VIEWER_NAME} placed a settlement.`, "place_settlement"],
@@ -889,11 +851,6 @@ const PREVIEW_HISTORY: readonly PreviewEventRow[] = [
 
 const PREVIEW_OFFER_TEXT = "offered 1 Sheep for 1 Wood.";
 
-/**
- * The log that goes with a preview state, so it never contradicts the table: nothing but the
- * start during the opening placements; otherwise the history, then this turn's roll (the dice on
- * the phase line) and the trade moves that led to the state.
- */
 function createPreviewEvents(mode: GamePreviewMode, state: GameState): RoomEventView[] {
   const nameOf = (playerId: string) =>
     PREVIEW_PLAYERS.find((player) => player.id === playerId)?.displayName ?? "Crew";
@@ -905,7 +862,6 @@ function createPreviewEvents(mode: GamePreviewMode, state: GameState): RoomEvent
     const roll = state.lastDiceRoll;
     if (roll && state.phase.kind !== "roll" && state.phase.kind !== "finished") {
       const actor = state.activePlayerId;
-      // The fixture's hand holds one more Wood once the dice are in (createPreviewState).
       const production = roll.sum === 7 ? "" : ` ${VIEWER_NAME} +1 Wood.`;
       rows.push([
         actor,
@@ -954,7 +910,6 @@ function createPreviewEvent(
   return {
     actorPlayerId,
     createdAt: PREVIEW_EVENT_ANCHOR + index * 45_000,
-    // Fixture ids never reach Convex.
     id: `preview-event-${index + 1}` as Id<"gameActions">,
     kind,
     ...(targetPlayerId ? { targetPlayerId } : {}),
@@ -963,10 +918,6 @@ function createPreviewEvent(
 }
 
 const PREVIEW_EVENT_ANCHOR = Date.UTC(2026, 6, 19, 22, 30);
-
-/* ---------------------------------------------------------------------------------------------
-   Action card poster
-   ------------------------------------------------------------------------------------------ */
 
 function ActionPresetPreview() {
   return (

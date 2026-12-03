@@ -11,16 +11,13 @@ export const BOARD_CANVAS = {
   width: 1200,
 } as const;
 
-/** The island is fitted inside this box so the harbor boats around it stay on the canvas. */
 const BOARD_FIT = {
   height: 1_060,
   width: 960,
 } as const;
 
-/** Room around the island's corners for a city built on the coast. */
 const BOARD_FRAME_PIECE_MARGIN = 48;
 
-/** A box in canvas units. */
 export interface BoardFrame {
   height: number;
   width: number;
@@ -157,10 +154,6 @@ export function getPortPlacement(layout: BoardLayout, edgeKey: string): PortPlac
   };
 }
 
-/**
- * The part of the canvas the island, its coastal pieces and its harbors cover. Maps differ in
- * shape (the wide isle is much wider than tall), so the view frames this box, not the canvas.
- */
 export function getBoardFrame(layout: BoardLayout, portEdgeKeys: readonly string[]): BoardFrame {
   const boxes: BoardBox[] = [
     ...layout.topology.vertexKeys.flatMap((vertexKey) => {
@@ -189,7 +182,6 @@ export function getBoardFrame(layout: BoardLayout, portEdgeKeys: readonly string
   return { height: bottom - top, width: right - left, x: left, y: top };
 }
 
-/** Where the whole canvas sits, in percent, inside a box that shows only `frame`. */
 export function getBoardPlaneStyle(frame: BoardFrame) {
   return {
     height: `${(BOARD_CANVAS.height / frame.height) * 100}%`,
@@ -199,7 +191,6 @@ export function getBoardPlaneStyle(frame: BoardFrame) {
   };
 }
 
-/** The harbor ship; its trade is printed on the sail. */
 export function getPortBox(port: PixelCoordinate): BoardBox {
   return {
     bottom: port.y + PORT_BOAT_RENDER_SIZE.height / 2,

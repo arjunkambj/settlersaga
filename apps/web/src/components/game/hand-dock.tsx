@@ -29,7 +29,6 @@ interface HandDockContextValue {
 
 const HandDockContext = createContext<HandDockContextValue | null>(null);
 
-/** `sheetRoot` is the slot above the dock that trade and discard sheets render into. */
 export function HandDockProvider({
   children,
   sheetRoot,
@@ -71,7 +70,6 @@ export function useHandDock(): HandDockContextValue {
   return context;
 }
 
-/** Renders a sheet (trade, discard) into the sheet slot above the dock. */
 export function HandDockPortal({ children }: { children: ReactNode }) {
   const { sheetRoot } = useHandDock();
   return sheetRoot ? createPortal(children, sheetRoot) : null;

@@ -60,7 +60,5 @@ export function writeAudioSettings(
 ): void {
   try {
     storage.setItem(AUDIO_SETTINGS_STORAGE_KEY, JSON.stringify(normalizeAudioSettings(settings)));
-  } catch {
-    // The selected audio settings still apply for this visit when storage is unavailable.
-  }
+  } catch {}
 }

@@ -103,9 +103,6 @@ export function withBotCount(
   return { ...value, botCount: Math.min(Math.max(0, botCount), capacity) };
 }
 
-/** Refits an edit made for an earlier crew to the humans seated now, so a guest who joined
- * mid-edit takes a bot's seat, or grows the table, instead of making the save fail. An island
- * too small for the whole crew is left for the server to refuse. */
 export function fitToRoom(value: LobbySettingsValue, humanCount: number): LobbySettingsValue {
   const { map, maxPlayers } = value.settings;
   const fittedPlayerCount = getCompatiblePlayerCount(map, humanCount, maxPlayers);
@@ -114,9 +111,6 @@ export function fitToRoom(value: LobbySettingsValue, humanCount: number): LobbyS
     : withTableSize(value, { map, maxPlayers: fittedPlayerCount }, humanCount);
 }
 
-/** The ways the host can start: as-is when every seat is taken, otherwise by having the server
- * fill the open seats with bots or, when the taken seats make a valid table on their own, by
- * shrinking the table to them. */
 export function getLobbyStartOptions(
   value: LobbySettingsValue,
   occupiedSeatCount: number,
@@ -163,8 +157,6 @@ export function createLobbySeatPreview({
   return Array.from({ length: maxPlayers }, (_, seatIndex) => membersBySeat.get(seatIndex));
 }
 
-// Mirrors the server's fitWaitingSeatsToSettings: the host sits first, then the other humans,
-// then as many bots (lowest seats first) as the smaller table still has room for.
 function fitMembersToPlayerLimit(
   members: readonly LobbySeatMember[],
   maxPlayers: PlayerCount,

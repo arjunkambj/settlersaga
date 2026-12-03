@@ -31,11 +31,6 @@ function ResourceArt({
   );
 }
 
-/**
- * A price as one resource icon per card it takes, in hand order (a city is two Wheat and three
- * Stone). The cards the player holds are lit and the ones still missing are faint, so the price
- * and what is short read in one line; the tile's label and tooltip say it in words.
- */
 export function CostPips({
   cost,
   have,
@@ -65,7 +60,6 @@ export function CostPips({
   );
 }
 
-/** The cards of one side of a trade, as small cards with a count chip. */
 export function ResourceCardRow({
   inventory,
   label,
@@ -73,7 +67,6 @@ export function ResourceCardRow({
 }: {
   inventory: Readonly<ResourceInventory>;
   label: string;
-  /** Cards the player would still need to pay this side, flagged on their card. */
   shortOf?: Readonly<ResourceInventory>;
 }) {
   return (
@@ -97,12 +90,6 @@ export function ResourceCardRow({
   );
 }
 
-/**
- * Five resource cards to pick from: each tap adds one (the count chip shows how many), and the
- * round button on a picked card's corner takes one back. In "choose" mode one card is picked at a
- * time. With `held`, each card also shows how many the player holds: the corner chip is the hand
- * count and the picks move to a chip on the card's lower edge.
- */
 export function ResourcePicker({
   canAdd,
   disabled,
@@ -177,10 +164,6 @@ export function ResourcePicker({
   );
 }
 
-/**
- * The cards put on one side of a trade so far: one small card per resource with its count. A tap
- * takes one back. While it is empty it says how to add cards.
- */
 export function ResourceTray({
   cards,
   disabled,
@@ -221,7 +204,6 @@ export function ResourceTray({
   );
 }
 
-/** Five small cards to ask for: a tap adds one to the tray above them. */
 export function ResourcePalette({
   canAdd,
   disabled,

@@ -31,13 +31,10 @@ async function getCurrentHexclaveUser(ctx: AuthCtx): Promise<HexclaveUser | null
   return parsedUser.success ? parsedUser.data : null;
 }
 
-/** The one way Convex functions read the caller, so none can skip the restricted-account rule. */
 export async function requireCurrentHexclaveUser(ctx: AuthCtx): Promise<HexclaveUser> {
   const user = await getCurrentHexclaveUser(ctx);
   if (!user) fail("UNAUTHENTICATED", "Sign in or play as a guest to continue.");
 
-  // Guests (anonymous users) can play. Hexclave always flags them restricted, so only non-guest
-  // restricted accounts (e.g. an unverified email) are turned away.
   if (user.isRestricted && !user.isAnonymous) {
     fail("ACCOUNT_RESTRICTED", "Finish setting up your account to play.");
   }

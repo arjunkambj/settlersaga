@@ -145,7 +145,6 @@ const gameEventViewValidator = v.object({
   createdAt: v.number(),
   id: v.id("gameActions"),
   kind: gameEventKindValidator,
-  /** The other player the move names, where its text already does: a trade's partner. */
   targetPlayerId: v.optional(v.string()),
   text: v.string(),
 });
@@ -163,7 +162,6 @@ const roomMemberViewValidator = v.object({
 export const roomViewValidator = v.object({
   botDifficulty: botDifficultyValidator,
   botThinking: v.boolean(),
-  /** The viewer is the host and may remove the room (see canHostRemoveRoom). */
   canRemove: v.boolean(),
   code: v.string(),
   events: v.array(gameEventViewValidator),

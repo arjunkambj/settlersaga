@@ -7,7 +7,6 @@ import { scheduleNextAutomatedAction } from "./scheduling";
 import { parseGameState, serializeGameState } from "./storage";
 import type { RoomDoc, SeatDoc, WriteCtx } from "./types";
 
-/** Gives a human's seat to a bot and returns the bot's name. */
 export async function releaseSeatToBot(
   ctx: WriteCtx,
   room: RoomDoc,
@@ -22,7 +21,6 @@ export async function releaseSeatToBot(
   return displayName;
 }
 
-/** Hands a running game's seat to a bot, which takes the player's next required action. */
 export async function convertGameSeatToBot(
   ctx: WriteCtx,
   room: RoomDoc,
@@ -41,7 +39,6 @@ export async function convertGameSeatToBot(
         : player,
     ),
   };
-  // A paused game keeps no clocks; resumeGame schedules the bot once play continues.
   const schedule =
     game.status === "paused"
       ? {}

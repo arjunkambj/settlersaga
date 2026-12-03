@@ -17,14 +17,12 @@ interface GameDialogProps {
   footer: ReactNode;
   footerClassName?: string;
   id?: string;
-  /** A short line under the title. */
   kicker: string;
   onClose(): void;
   title: string;
   toolbar?: ReactNode;
 }
 
-/** A kit dialog with the title first (level with the close button), then the kicker. */
 export function GameDialog({
   children,
   dialogClassName,

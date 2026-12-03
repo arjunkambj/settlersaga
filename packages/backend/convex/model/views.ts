@@ -28,7 +28,6 @@ async function listGameEvents(ctx: ReadCtx, gameId: GameId): Promise<GameEventVi
     .order("desc")
     .take(EVENT_LIMIT);
   return events.reverse().map((event) => {
-    // Only a trade's partner is read back from the command: its text already names them.
     const targetPlayerId =
       event.eventKind === "confirm_trade" && event.commandJson
         ? commandTargetPlayerId(JSON.parse(event.commandJson) as GameCommand)
@@ -44,7 +43,6 @@ async function listGameEvents(ctx: ReadCtx, gameId: GameId): Promise<GameEventVi
   });
 }
 
-/** What the paused clock shows: the time left for the next move once play resumes. */
 function pausedClockMs(game: GameDoc, state: GameState): number | undefined {
   const { nextActionMs, turnDeadlineMs } = resumedRemainingMs(game, state);
   return nextActionMs ?? turnDeadlineMs;

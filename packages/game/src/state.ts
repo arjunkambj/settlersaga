@@ -69,7 +69,6 @@ export function createDefaultGame(
   const developmentCards = DEVELOPMENT_CARD_TYPES.flatMap((card) =>
     Array.from({ length: map.developmentCardCounts[card] }, () => card),
   );
-  // Seats keep their colours; only the order of play is drawn.
   const turnOrder = deterministicShuffle(
     players.map((player) => player.id),
     `${seed}:turn-order`,

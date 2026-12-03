@@ -676,7 +676,6 @@ function checkPiecesAndScores(game: GameState): void {
   }
 }
 
-/** Every road must reach one of its owner's buildings along the owner's own roads. */
 function checkRoadNetworks(game: GameState): void {
   const topology = getBoardTopology(game.board.tiles);
   for (const player of game.players) {
@@ -810,7 +809,6 @@ function checkPhase(game: GameState, activePlayer: PlayerState): void {
     }
   }
 
-  // A discard only follows a rolled 7; a robber move before the roll, or free roads, only a card.
   if (phase.kind === "discard" && game.lastDiceRoll?.sum !== 7) {
     invalid("game.phase", "a discard must follow a rolled 7");
   }
@@ -998,10 +996,6 @@ function parseLegalActions(value: unknown, path: string): LegalActions {
   };
 }
 
-/**
- * Checks a view's shape and that it hides other players' private data. Game-rule invariants are
- * enforced on the server's state by assertGameState, so they are not re-derived here.
- */
 export function assertPlayerGameView(value: unknown): asserts value is PlayerGameView {
   const view = expectRecord(value, "view");
 

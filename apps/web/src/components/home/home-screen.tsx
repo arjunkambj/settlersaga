@@ -37,14 +37,11 @@ import type { PendingAction } from "@/lib/app/pending-action";
 import { isRoomCode, normalizeRoomCode } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-// Imported rather than referenced by URL so each card gets a blurred placeholder while it loads.
 import hostIslandArt from "../../../public/home-assets/menu/host-island.png";
 import joinCrewArt from "../../../public/home-assets/menu/join-crew.png";
 import quickMatchArt from "../../../public/home-assets/menu/quick-match.png";
 
-/** A room this player is still seated in, offered as a one-tap rejoin. */
 export interface RejoinRoom {
-  /** The viewer is the host and may remove it: a lobby, or a game only bots are left playing. */
   canRemove: boolean;
   code: string;
   status: "active" | "waiting";
@@ -58,7 +55,6 @@ export interface HomeScreenProps {
   onDismissError(): void;
   onJoinRoom(code: string): Promise<void>;
   onQuickPlay(botDifficulty: BotDifficulty): Promise<void>;
-  /** Rejects when the server refuses, so the confirmation can say why and offer a retry. */
   onRemoveRoom(code: string): Promise<void>;
   pendingAction: PendingAction;
   rejoinRoom: RejoinRoom | null;
@@ -83,7 +79,6 @@ export function HomeScreen({
   const [botDifficulty, setBotDifficulty] = useState<BotDifficulty>("medium");
   const isPending = pendingAction !== null;
 
-  // Each dialog shows only its own action's error, so opening or closing one clears it.
   const setDialogOpen = (setOpen: (value: boolean) => void, open: boolean) => {
     onDismissError();
     setOpen(open);
@@ -93,9 +88,6 @@ export function HomeScreen({
     <main className="home-screen relative" id="main-content">
       <SceneBackdrop />
 
-      {/* Three rows: the header and lead, the cards, and an equal row below. The outer rows
-          share the leftover height, so the cards sit on the screen's center line whether or not
-          the rejoin bar is showing. */}
       <div className="home-stage">
         <div className="home-top">
           <header className="home-header relative z-20">
@@ -187,7 +179,6 @@ export function HomeScreen({
                 autoCapitalize="characters"
                 autoComplete="off"
                 autoFocus
-                // The indent balances the letter spacing that trails the last character.
                 className="h-14 indent-[0.3em] text-center text-3xl font-extrabold tracking-[0.3em] tabular-nums uppercase"
                 id="room-code"
                 maxLength={ROOM_CODE_LENGTH}
@@ -269,7 +260,6 @@ function RejoinBar({
   const [removeError, setRemoveError] = useState("");
   const isLobby = room.status === "waiting";
 
-  // The dialog closes as soon as the server agrees, without waiting for the bar to go away.
   const remove = async () => {
     setRemoving(true);
     setRemoveError("");
@@ -365,7 +355,6 @@ function PlayModeCard({
   buttonLabel: string;
   description: string;
   disabled: boolean;
-  /** The screen's one gold action; only when no rejoin bar is showing its own. */
   featured?: boolean;
   onClick(): void;
   pending: boolean;
@@ -392,7 +381,6 @@ function PlayModeCard({
         <span className="game-title home-mode-title">{title}</span>
         <span className="home-mode-description">{description}</span>
       </span>
-      {/* A span, not a Button: the whole card is already the button. */}
       <span
         className={cn(
           buttonVariants({ size: "game-md", variant: featured ? "game-gold" : "game" }),

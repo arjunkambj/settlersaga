@@ -6,7 +6,6 @@ import { getPlayerColor } from "@/lib/game/view";
 
 import { DockPortrait } from "./dock-portrait";
 
-/** Each player the robber can rob, as a portrait plaque with how many cards they hold. */
 export function StealChooser({
   game,
   onCommand,

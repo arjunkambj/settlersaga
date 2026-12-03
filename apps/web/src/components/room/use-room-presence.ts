@@ -9,10 +9,6 @@ import type { RoomView } from "@/lib/game/types";
 
 const HEARTBEAT_INTERVAL_MS = 15_000;
 
-/**
- * Tells the room this player is here (every 15s while the tab is visible, and at once when it
- * becomes visible again) and returns the other human seats whose players have gone quiet.
- */
 export function useRoomPresence(
   room: Pick<RoomView, "code" | "members"> | null | undefined,
 ): ReadonlySet<number> {
@@ -24,7 +20,6 @@ export function useRoomPresence(
     if (!code) return;
     const beat = () => {
       if (document.visibilityState !== "visible") return;
-      // A missed beat only matters if every later one fails too, so failures stay silent.
       heartbeat({ code }).catch(() => undefined);
     };
     beat();
@@ -36,8 +31,6 @@ export function useRoomPresence(
     };
   }, [code, heartbeat]);
 
-  // Measured against the freshest heartbeat (this player's own, 15s at most behind the server)
-  // rather than the device clock, which may be off by minutes.
   const latestSeenAt = Math.max(0, ...(presence ?? []).map(({ lastSeenAt }) => lastSeenAt));
   const otherHumanSeats = new Set(
     room?.members
@@ -53,7 +46,5 @@ export function useRoomPresence(
     .sort((a, b) => a - b)
     .join(",");
 
-  // Every heartbeat changes the presence rows, so the set keeps its identity until someone
-  // actually goes away or comes back.
   return useMemo(() => new Set(awayKey ? awayKey.split(",").map(Number) : []), [awayKey]);
 }

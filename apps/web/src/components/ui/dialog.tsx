@@ -53,7 +53,6 @@ function DialogContent({
   );
 }
 
-// A bare, heavy X. The Solar set only has circled or squared close icons, hence the inline SVG.
 function CloseMark() {
   return (
     <svg
@@ -90,7 +89,6 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      // Side margins keep the centered title clear of the 40px close button in the top-right corner.
       className={cn("game-heading mx-12", className)}
       {...props}
     />

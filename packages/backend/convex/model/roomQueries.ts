@@ -32,7 +32,6 @@ export async function requireRoom(ctx: ReadCtx, rawCode: string): Promise<RoomDo
   return room;
 }
 
-/** The caller's human seat in an open room, or null when they cannot see the room. */
 export async function findHumanMembership(
   ctx: ReadCtx,
   rawCode: string,
@@ -113,14 +112,6 @@ export async function requireWaitingHost(
   return { room, seats };
 }
 
-/**
- * The other humans in the order of `seats`; with listSeats' seat order, the first one inherits
- * the host role.
- */
-/**
- * Whether the host may remove the room for good: always before the game starts, and after that
- * only while no other person holds a seat, so a host never ends a game others are playing.
- */
 export function canHostRemoveRoom(
   room: Pick<RoomDoc, "status">,
   seats: readonly SeatRecord[],

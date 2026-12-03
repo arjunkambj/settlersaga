@@ -1,4 +1,3 @@
-// Kept apart from ui-preview.tsx so the app can check `?preview=` without loading the previews.
 export const UI_PREVIEW_MODES = [
   "action-preset",
   "auth",

@@ -8,7 +8,6 @@ export default {
   },
   runtime: {
     exitOnLastWindowClosed: true,
-    // The web app needs its Next.js server, so the shell loads it by URL instead of bundling files.
     webUrl: process.env.SETTERSAGA_WEB_URL || "http://localhost:3000",
   },
   build: {

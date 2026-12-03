@@ -31,11 +31,6 @@ import {
   commandValidator,
 } from "./model/validators";
 
-/**
- * Answers several players give at once, which do not depend on each other, each with the answers
- * that may land beside it: discards beside discards, and any reply to a trade offer beside any
- * other reply to it.
- */
 const TRADE_ANSWERS: ReadonlySet<string> = new Set(["respond_trade", "counter_trade"]);
 const CONCURRENT_ANSWER_COMMANDS: ReadonlyMap<GameCommand["kind"], ReadonlySet<string>> = new Map([
   ["discard", new Set(["discard"])],
@@ -43,12 +38,6 @@ const CONCURRENT_ANSWER_COMMANDS: ReadonlyMap<GameCommand["kind"], ReadonlySet<s
   ["counter_trade", TRADE_ANSWERS],
 ]);
 
-/**
- * Whether a concurrent answer made at an older revision only missed other answers of the same
- * kind, which leaves it valid; the engine still checks it against the current state. Anything else
- * in between makes it stale, such as a discard replayed from an offline queue into a later
- * discard phase.
- */
 async function missedOnlyConcurrentAnswers(
   ctx: ReadCtx,
   game: GameDoc,
@@ -57,7 +46,6 @@ async function missedOnlyConcurrentAnswers(
 ): Promise<boolean> {
   const answersBeside = CONCURRENT_ANSWER_COMMANDS.get(kind);
   if (!answersBeside || expectedActionNumber > game.revision) return false;
-  // Every other seat answering first is the most that can land in between.
   const missed = await ctx.db
     .query("gameActions")
     .withIndex("by_game_and_after_revision", (index) =>
@@ -187,8 +175,6 @@ export const applyCommand = mutation({
 
     if (game.status === "paused") fail("GAME_PAUSED", "The game is paused.");
     if (game.status === "finished") fail("GAME_ALREADY_FINISHED", "Game has already finished.");
-    // No wall-clock deadline check: a timeout job and a player's command race on the revision,
-    // and the first to commit wins.
     if (
       args.expectedActionNumber !== game.revision &&
       !(await missedOnlyConcurrentAnswers(ctx, game, command.kind, args.expectedActionNumber))

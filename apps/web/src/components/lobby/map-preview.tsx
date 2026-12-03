@@ -8,8 +8,6 @@ const TILE_RADIUS = 100;
 const RIM_WIDTH = 7;
 const TEXTURE_SIZE = TILE_RADIUS * 2;
 
-// Every island is drawn at the same tile size inside one shared frame, so the bigger tables
-// read as bigger islands.
 const PREVIEW_TILES = new Map(
   AVAILABLE_GAME_MAPS.map((map) => [
     map.id,
@@ -67,8 +65,6 @@ export function MapPreview({ className, mapId }: { className?: string; mapId: Ga
   );
 }
 
-// Rounded because Math.cos/sin may differ in the last digit between the server and the
-// browser, which would break hydration.
 function hexagonPoints(radius: number) {
   return Array.from({ length: 6 }, (_, corner) => {
     const angle = (Math.PI / 3) * corner;

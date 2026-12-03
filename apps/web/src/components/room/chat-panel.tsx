@@ -24,7 +24,6 @@ export interface ChatMessage {
   readonly sentAt: number;
 }
 
-/** A room's shared chat: the latest messages, and a send that rejects when the server refuses. */
 export interface RoomChat {
   readonly messages: readonly ChatMessage[];
   onSend(body: string): Promise<void>;
@@ -50,7 +49,6 @@ export function ChatPanel({ className, disabled, messages, onSend }: ChatPanelPr
     setError("");
     try {
       await onSend(body);
-      // Only what was sent leaves the box; anything typed after it while it was on its way stays.
       setDraft((current) =>
         current.startsWith(sent) ? current.slice(sent.length).trimStart() : current,
       );
@@ -63,7 +61,6 @@ export function ChatPanel({ className, disabled, messages, onSend }: ChatPanelPr
 
   return (
     <div className={cn("flex min-h-0 flex-col gap-3", className)}>
-      {/* column-reverse keeps the list pinned to the newest message as messages arrive. */}
       <div
         aria-label="Chat messages"
         className="chat-log game-well flex min-h-0 flex-1 flex-col-reverse overflow-y-auto p-3"

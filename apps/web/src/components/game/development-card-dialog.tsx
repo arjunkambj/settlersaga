@@ -26,10 +26,6 @@ export type DevelopmentCardChoice = "monopoly" | "year-of-plenty";
 const YEAR_OF_PLENTY_CARDS = 2;
 const RESOURCE_LIST_FORMAT = new Intl.ListFormat("en", { type: "conjunction" });
 
-/**
- * Monopoly (name one resource) or Year of Plenty (take two from the bank). It stays open until the
- * card is played; a move the game turns down shows here, above the table's own notices.
- */
 export function DevelopmentCardDialog({
   bank,
   card,
@@ -37,7 +33,6 @@ export function DevelopmentCardDialog({
   onPlay,
   pending,
 }: {
-  /** Null when the table hides the bank; the bank may then turn a pick down. */
   bank: ResourceInventory | null;
   card: DevelopmentCardChoice;
   onClose(): void;

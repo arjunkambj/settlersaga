@@ -6,12 +6,10 @@ import { BOT_DIFFICULTY_DETAILS } from "@/lib/lobby/bot-difficulty";
 import { getPlayerColor } from "./view";
 
 export interface PortraitSources {
-  /** Every bot at the table plays at the room's difficulty. */
   botDifficulty: BotDifficulty;
   viewerProfileImageUrl: string | null;
 }
 
-/** The viewer's profile photo, a bot's difficulty art, or the seat's emblem. */
 export function getPlayerPortraitSrc(
   player: Pick<PlayerViewState, "isBot" | "isViewer" | "seatIndex">,
   { botDifficulty, viewerProfileImageUrl }: PortraitSources,

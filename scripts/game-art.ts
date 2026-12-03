@@ -1,7 +1,4 @@
 #!/usr/bin/env bun
-// Game art generator: makes and edits SetterSaga assets with OpenAI's
-// GPT-Image-2.6 models through the Image API. Run `pnpm art --help`.
-// Docs: https://developers.openai.com/api/docs/guides/image-generation
 import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -25,7 +22,6 @@ const MODERATIONS = ["auto", "low"] as const;
 
 type Format = (typeof FORMATS)[number];
 
-// USD per million tokens, from the GPT-Image-2.6 model pages.
 const PRICE_PER_MILLION = { textInput: 5, imageInput: 8, imageOutput: 30 };
 
 const HELP = `Make or edit game art with GPT-Image-2.6 (Flare or Sunburst).
@@ -138,7 +134,6 @@ function sizeProblem(size: string, format: Format): string | undefined {
   return undefined;
 }
 
-// Reads WIDTHxHEIGHT from a PNG header, or undefined for other formats.
 async function pngSize(file: string): Promise<string | undefined> {
   const header = await Bun.file(file).slice(0, 24).arrayBuffer();
   if (header.byteLength < 24) return undefined;
@@ -147,9 +142,6 @@ async function pngSize(file: string): Promise<string | undefined> {
   return isPng ? `${view.getUint32(16)}x${view.getUint32(20)}` : undefined;
 }
 
-// Generate defaults to 1024x1024; edits keep the first image's size when the API
-// accepts it (the API's own default can resize, e.g. 1024 in, 1254 out);
-// GIFs let the API pick a frame size.
 async function defaultSize(
   command: "generate" | "edit",
   format: Format,
@@ -307,7 +299,6 @@ async function main(): Promise<void> {
   const frameMs = intInRange("--frame-ms", values["frame-ms"], 20, 2000);
   const images = values.image ?? [];
 
-  // Rules from the image generation guide, checked here so a bad request costs nothing.
   if (compression !== undefined && format !== "jpeg" && format !== "webp") {
     fail("--compression works only with jpeg or webp");
   }

@@ -36,10 +36,6 @@ import { useShownCount } from "./card-flight-context";
 import { PlayerAvatar } from "./player-avatar";
 import { PointsPop } from "./points-pop";
 
-/**
- * Who leads on points: the players tied for the most, unless everyone is tied (then nobody leads).
- * Also how far ahead of the next player the lead is.
- */
 export function getPointsLead(points: readonly number[]): { leadBy: number; top: number | null } {
   const sorted = [...points].sort((left, right) => right - left);
   const [top = 0, second = 0] = sorted;
@@ -49,12 +45,6 @@ export function getPointsLead(points: readonly number[]): { leadBy: number; top:
   return { leadBy: top - second, top };
 }
 
-/**
- * One row per player, in turn order after the viewer: portrait, name with its tags, a quiet line
- * of card and award counts, and points. Every row has the same structure and height whatever it
- * shows (styles/game-hud.css). The player on turn gets a sky rim and a "Playing" pill under their
- * points; once the game is won, the winner's row carries a "Winner" pill instead.
- */
 export function PlayerPanel({
   activePlayerId,
   botDifficulty,
@@ -74,13 +64,11 @@ export function PlayerPanel({
 }: {
   activePlayerId: string;
   botDifficulty: BotDifficulty;
-  /** Seat of the room's host, marked with a small crown. */
   hostSeatIndex?: number | null;
   isHost: boolean;
   largestArmyPlayerId: string | null;
   longestRoadByPlayerId: ReadonlyMap<string, number>;
   longestRoadPlayerId: string | null;
-  /** Human seats whose connection has gone quiet. */
   offlineSeatIndexes?: ReadonlySet<number>;
   onReplacePlayer(playerId: string): void;
   pendingReplacementId: string | null;
@@ -199,9 +187,6 @@ export function PlayerPanel({
                 </span>
               ) : null}
               {isWinner ? <span className="sr-only">Winner</span> : null}
-              {/* Only for the host, on another human's seat: the bot button hands the seat to a
-                  bot. It shows on away seats; on the others it waits behind hover or focus, so it
-                  never reads as a bot marker. */}
               {isHost && !isFinished && !player.isViewer && !player.isBot ? (
                 <Tooltip label={replaceLabel}>
                   <Button
@@ -279,12 +264,6 @@ export function PlayerPanel({
   );
 }
 
-/**
- * A quiet count: cards by their card-back icon, the awards by a short word ("Road 5", "Army 2").
- * An award the player holds turns into a gold chip with its points. Cards that fly to or from the
- * player land on their `pile`, whose number changes as they land or leave; its tooltip and
- * accessible name always give the real count.
- */
 function PlayerStat({
   award = null,
   count,
@@ -294,16 +273,12 @@ function PlayerStat({
   shape,
   word,
 }: {
-  /** Points the award is worth, when this player holds it. */
   award?: number | null;
   count: number;
-  /** The card-back icon for a card count. */
   image?: string;
   label: string;
   pile?: Extract<FlightEndpoint, { kind: "player" }>;
-  /** Cards are drawn upright at card proportions; awards are named in words. */
   shape: "award" | "card";
-  /** The award's short name, shown before its count. */
   word?: string;
 }) {
   const shownCount = useShownCount(pile ? getFlightEndpointKey(pile) : null, count);

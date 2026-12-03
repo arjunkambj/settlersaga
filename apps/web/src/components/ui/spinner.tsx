@@ -3,7 +3,6 @@ import { Icon } from "@iconify/react/offline";
 
 import { cn } from "@/lib/utils";
 
-// Decorative: the control or status text next to it says what is loading.
 function Spinner({ className, ...props }: Omit<React.ComponentProps<typeof Icon>, "icon">) {
   return (
     <Icon

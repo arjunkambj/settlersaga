@@ -27,26 +27,15 @@ import { TradeCenter } from "./trade-center";
 import { useMediaQuery } from "./use-media-query";
 
 const BUILD_PIECES_ID = "game-build-pieces";
-/** From md up the tiles are one row in the dock (styles/game-layout.css). */
 const DOCK_ROW_QUERY = "(min-width: 48rem)";
 const CALLOUT_DURATION_MS = 2_400;
-/** What a building tile says while its build mode is on. */
 const PLACING_LABEL = "Pick a spot";
-/** How a tile's label says the game is paused. */
 const PAUSED_WORDS = "Game paused";
 
-/** "There's no open path…" after a colon: "Road: there's no open path…". */
 function lowerFirst(text: string): string {
   return `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
-/**
- * A building or dev card tile's look and words. A panel-wide lock (roll first, not your turn) or
- * a pause puts nothing on the tile: the whole row dims, and the turn card says what to do.
- * Otherwise the tile's own status decides: ready, short of cards (it says which) or locked with
- * its one short line. `lockReason` is what a press explains; `words` is the state in words for
- * the label and the tooltip, after the tile's name and a colon.
- */
 function getTileView(
   panelLock: string | undefined,
   paused: boolean,
@@ -79,7 +68,6 @@ function getTileView(
   }
 }
 
-/** The opening round, in the order it is played: a settlement, its road, then both again. */
 const SETUP_STEPS = [
   { id: "settlement-1", label: "Settlement", piece: "settlement" },
   { id: "road-1", label: "Road", piece: "road" },
@@ -87,10 +75,6 @@ const SETUP_STEPS = [
   { id: "road-2", label: "Road", piece: "road" },
 ] as const;
 
-/**
- * The viewer's opening round as four numbered steps in one row: the ones placed carry a check,
- * the one to place now a sky rim (only on the viewer's turn), the rest wait quietly.
- */
 function SetupSteps({ game }: { game: PlayerGameView }) {
   const viewerId = game.viewerPlayerId;
   const placed =
@@ -141,24 +125,6 @@ function isSetupPhase(game: PlayerGameView): boolean {
   return game.phase.kind === "setup_settlement" || game.phase.kind === "setup_road";
 }
 
-/**
- * Trade, development card and building tiles, all built the same way. From md up each tile reads
- * as three short lines: the card's art and its name, its price as resource icons with their counts
- * ("×2"), then its state: "✓ Ready" when it can be used now (the tile is lit), "Need" with only
- * the missing cards when the player can't pay yet, or a lock and one short line when the board or
- * the supply stops it ("No spot", "None left", "Deck empty"). When something stops the whole
- * panel (not your turn, roll first, discard first, paused) the tiles carry nothing of their own:
- * the row dims evenly, and the turn card says what to do. Phones keep the older tile: the price as
- * mini cards, lit where the player holds them and ghosted where missing, with a check or a lock on
- * the art. Every tile's label and tooltip say its state in words. Locked tiles stay pressable:
- * pressing one says why in a callout above the panel.
- * From md up the five tiles share one row in the order Road, Settlement, City, Dev card, Trade
- * (styles/game-dock.css); phones show Trade, Dev card and a Build tile that opens the three
- * building tiles as a tray, which closes on any tap outside it or when the action moves on. The
- * tiles are rendered in the order they are seen at each size, so the tab order follows the row.
- * During the opening placements the panel shows the viewer's four opening steps in one row
- * instead.
- */
 export function BuildActions({
   buildMode,
   game,
@@ -173,7 +139,6 @@ export function BuildActions({
   buildMode: BoardBuildMode;
   game: PlayerGameView;
   isPaused: boolean;
-  /** Locks every tile at once (not the viewer's turn, roll first…). */
   lockReason: string | undefined;
   me: PrivatePlayerState;
   onBuildMode(mode: BoardBuildMode): void;
@@ -212,9 +177,7 @@ export function BuildActions({
   }, [piecesOpen]);
 
   const setup = isSetupPhase(game);
-  // Something stops every tile at once: the whole row dims.
   const rowLocked = !setup && (lockReason !== undefined || isPaused);
-  // The price: one icon per card, lit where the player holds it and faint where it is missing.
   const price = (cost: Readonly<ResourceInventory>) => <CostPips cost={cost} have={me.resources} />;
   const developmentCard = getTileView(
     lockReason,
@@ -266,7 +229,6 @@ export function BuildActions({
       tooltip={`Dev card: ${developmentCard.words}. ${game.developmentCardSupply} left in the deck`}
     />
   );
-  // Phones only: the Build tile that opens the building tray.
   const buildMenuTile = (
     <div className="game-build-menu-toggle" key="build-menu">
       <ActionTile
@@ -289,7 +251,6 @@ export function BuildActions({
       />
     </div>
   );
-  // Road, Settlement and City: a tray over the phone action bar, tiles in the row from md up.
   const buildingTiles = (
     <div
       className="game-build-pieces"
@@ -350,12 +311,7 @@ export function BuildActions({
       <h2 className="sr-only" id="building-actions-title">
         Build and trade
       </h2>
-      {/* The opening placements: the four steps in place of tiles that don't apply yet. The tiles
-          stay laid out (hidden) under them, so the dock keeps its size. */}
       {setup ? <SetupSteps game={game} /> : null}
-      {/* In the order the tiles are seen: from md up Road, Settlement, City, Dev card, Trade (the
-          Build tile is hidden there); on phones Trade, Dev card, then the Build tile and the tray
-          it opens. The keys keep each tile (and the trade composer's state) across the switch. */}
       <div aria-hidden={setup || undefined} className="game-build-actions" inert={setup}>
         {dockRow
           ? [buildingTiles, developmentCardTile, tradeTile, buildMenuTile]

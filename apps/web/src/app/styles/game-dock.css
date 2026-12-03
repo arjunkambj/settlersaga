@@ -1,48 +1,8 @@
-/* ============================================================================
-   Game dock: the hand, Build & Trade, the clock and the turn control,
-   resource card flights and the dock sheets (trade, trade offer, discard).
-   Where each part sits is in game-layout.css; these rules are the parts' own
-   look and size.
-
-   E1 glass: every panel is game glass with a 1px light hairline and one soft
-   shadow; rows and tiles are wells. From md up the dock is ONE row: the hand
-   (resource cards, a thin divider, then the room kept for development cards,
-   whose last slot the victory point card takes when there is one),
-   then Build & Trade (five tiles: Road, Settlement, City, Dev card, Trade)
-   taking the rest of the row up to the turn column (md, lg) or the rail (xl),
-   so no open sea is left in the dock. The hand keeps one width whatever it
-   holds, and the build panel's width comes from the screen alone, so nothing
-   in the dock moves as cards come and go. The five tiles share the panel's
-   width, up to --dock-tile-max each (then they sit centered in it), and their
-   content grows with them (Build & trade, below). The sizes are set per
-   breakpoint on the shell:
-
-     --turn-card-height      the turn card
-     --turn-row-height       the clock and the Roll or End turn button
-     --dock-row-height       the hand's and the build panel's outer height
-     --dock-hand-card-width  one hand card (set on .game-hand from md up)
-     --dock-hand-gap         between hand cards
-     --dock-hand-pad         the card row's side padding
-     --dock-dev-width        the room kept for development cards: two cards
-                             side by side at md, three from lg up, the victory
-                             point card's slot included
-     --dock-tile-max         the widest a Build & Trade tile gets
-     --dock-tile-gap         between tiles
-     --dock-tile-pad         a tile's side padding (md, lg)
-     --dock-panel-pad        the build panel's padding
-
-   The victory point card's slot takes no room from Build & Trade: the hand
-   makes it up itself, with a step smaller cards below 1440 and tighter gaps
-   below 1600, and the four playable kinds overlap beside it. Every tile is an
-   icon, a name and a price at every size (Build & trade, below).
-   ========================================================================= */
-
 @media (width >= 48rem) {
   .game-shell {
     --turn-card-height: 5.75rem;
     --turn-row-height: 3rem;
     --dock-row-height: calc(var(--turn-card-height) + var(--g-space-2) + var(--turn-row-height));
-    /* md: 35px cards 4.5px apart, so the room's second slot fits beside the narrowest tiles. */
     --dock-hand-card-width: 2.1875rem;
     --dock-hand-gap: var(--g-space-1);
     --dock-hand-pad: var(--g-space-2);
@@ -53,9 +13,6 @@
     --dock-panel-pad: var(--g-space-1);
   }
 }
-
-/* lg: 38px hand cards, and a development room three cards wide, so all four playable kinds fan
-   out beside the victory point card; the tiles are wide enough for their names. */
 @media (width >= 64rem) {
   .game-shell {
     --dock-hand-card-width: 2.375rem;
@@ -65,9 +22,6 @@
     --dock-tile-pad: var(--g-space-1);
   }
 }
-
-/* xl: the turn card leaves the dock for the rail's foot, and the row is its own height (112px).
-   The hand cards are 42px and the gaps small. */
 @media (width >= 80rem) {
   .game-shell {
     --turn-card-height: 5.5rem;
@@ -76,8 +30,6 @@
     --dock-hand-card-width: 2.625rem;
   }
 }
-
-/* 1440 and wider: full-size hand cards (46px), still with small gaps. */
 @media (width >= 90rem) {
   .game-shell {
     --dock-hand-card-width: 2.875rem;
@@ -85,20 +37,12 @@
     --dock-panel-pad: var(--g-space-1);
   }
 }
-
-/* 1600 and wider: full gaps in the hand. */
 @media (width >= 100rem) {
   .game-shell {
     --dock-hand-gap: var(--g-space-2);
     --dock-hand-pad: var(--g-space-2);
   }
 }
-
-/* --------------------------------------------------------------------------
-   Shared pieces
-   ----------------------------------------------------------------------- */
-
-/* Game glass: the panel every dock part sits on. */
 .game-hand,
 .game-build-panel,
 .game-steal-chooser,
@@ -112,9 +56,6 @@
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
   backdrop-filter: var(--ui-glass-blur-game);
 }
-
-/* A count badge that hangs on the top-right corner of its card: a royal pill with a thin navy
-   ring, since it overlaps the card's edge. */
 .game-count-chip {
   position: absolute;
   top: calc(-1 * var(--g-space-1));
@@ -137,8 +78,6 @@
   line-height: 1;
   pointer-events: none;
 }
-
-/* A round portrait in a ring of the player's color. */
 .game-dock-portrait {
   --portrait-size: 2.25rem;
 
@@ -157,8 +96,6 @@
   height: 100%;
   object-fit: cover;
 }
-
-/* A row of small resource cards with counts (one side of a trade). */
 .game-resource-row {
   display: flex;
   flex-wrap: wrap;
@@ -192,8 +129,6 @@
   background: var(--g-accent);
   color: var(--g-surface);
 }
-
-/* Five cards to pick from; the minus button hangs under a picked card. */
 .game-resource-picker {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 3rem));
@@ -232,20 +167,14 @@
   border-radius: inherit;
   object-fit: cover;
 }
-
-/* The picks on a card: a sky chip with navy ink (gold stays for the main actions). */
 .game-picker-card .game-count-chip {
   background: var(--g-text);
   color: var(--g-surface);
 }
-
-/* The hand count, when the picker shows it: the same royal chip as the hand. */
 .game-picker-card .game-count-chip[data-tone="held"] {
   background: var(--g-raised);
   color: var(--g-text);
 }
-
-/* Picks, when the corner shows the hand count: a sky chip just inside the lower edge. */
 .game-picker-picked {
   position: absolute;
   bottom: var(--g-space-1);
@@ -276,8 +205,6 @@
 .game-picker-card:disabled {
   cursor: not-allowed;
 }
-
-/* Can't be picked: it dims and keeps its color. */
 .game-picker-card:disabled:not([data-picked]) {
   opacity: 0.5;
 }
@@ -287,9 +214,6 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--g-surface);
 }
-
-/* Takes one pick back: a small round button on the card's top-left corner (the count sits on the
-   right one). The hit area reaches 44px. */
 .game-picker-minus {
   position: absolute;
   top: calc(-1 * var(--g-space-2));
@@ -306,10 +230,6 @@
   content: "";
 }
 
-/* --------------------------------------------------------------------------
-   Hand: one row of resource cards, a thin divider, then development cards
-   ----------------------------------------------------------------------- */
-
 .game-hand {
   position: relative;
   display: grid;
@@ -325,19 +245,13 @@
   position: relative;
   min-width: 0;
 }
-
-/* Cards start at the left edge of the shelf, whatever the hand holds. From md up the row is
-   always one line (the specificity beats any per-breakpoint grid in game-layout.css). */
 .game-hand .game-hand-cards {
   display: flex;
   flex-wrap: nowrap;
   align-items: start;
   justify-content: flex-start;
-  /* While the row scrolls, the hand widens the gap (--hand-gap) so the cards in view fill it
-     edge to edge and the last one is never cut in half. */
   gap: var(--hand-gap, var(--g-space-2));
   margin: 0;
-  /* Room for the count chips above the cards. */
   padding: var(--g-space-3) var(--g-space-2) var(--g-space-1);
   overflow-x: auto;
   list-style: none;
@@ -356,9 +270,6 @@
   outline: 2px solid var(--g-text);
   outline-offset: -2px;
 }
-
-/* The scroll arrows get a gutter of their own beside the card row, so they never sit on a
-   card. */
 .game-hand-shelf:has(> .game-hand-cards[data-more-after]) {
   padding-inline-end: calc(2.5rem + var(--g-space-1));
 }
@@ -370,8 +281,6 @@
 .game-hand-card {
   position: relative;
   display: grid;
-  /* One column as wide as the card, so a long name (it may overhang into the gaps) never
-     widens the card. */
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1rem;
   flex: none;
@@ -380,8 +289,6 @@
   gap: var(--g-space-0);
   scroll-snap-align: start;
 }
-
-/* The thin rule between resource and development cards. */
 .game-hand-divider {
   flex: none;
   align-self: stretch;
@@ -406,8 +313,6 @@
   height: 100%;
   object-fit: cover;
 }
-
-/* The name under the card: 13px bold. It may reach into the gaps beside a narrow card. */
 .game-hand-card-label {
   max-width: calc(100% + var(--g-space-2));
   overflow: visible;
@@ -418,15 +323,10 @@
   line-height: var(--g-leading-xs);
   white-space: nowrap;
 }
-
-/* Development card names and counts ("Plenty", "Dev ×4", "+2 VP") run a step smaller, so they stay
-   clear of each other. */
 .game-hand-card[data-development] .game-hand-card-label {
   max-width: none;
   font-size: var(--g-font-xs);
 }
-
-/* None of this card: it dims and keeps its color. */
 .game-hand-card[data-empty] .game-hand-card-face {
   opacity: 0.5;
 }
@@ -448,16 +348,9 @@
 .game-hand-card[data-gained] .game-hand-card-face {
   animation: hand-card-gain 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 360ms both;
 }
-
-/* The development cards gathered into one stack: the card back with a second card peeking
-   behind it. */
 .game-hand-card[data-stack] .game-hand-card-face {
   box-shadow: 3px -3px 0 -1px var(--g-raised);
 }
-
-/* The victory point cards, as one card: the trophy art, a gold star where the other cards keep
-   their count, and the points they are worth in gold under it ("+2 VP"). They are never played,
-   so the card has no Play pill and nothing to press. */
 .game-hand-card[data-victory] .game-count-chip {
   padding: 0;
   background: var(--g-accent);
@@ -468,21 +361,13 @@
   width: 0.75rem;
   height: 0.75rem;
 }
-
-/* A little more room between the number and "VP", which otherwise run together at this size. */
 .game-hand-card[data-victory] .game-hand-card-label {
   color: var(--g-accent);
   word-spacing: 0.125em;
 }
-
-/* A bought card still in the air (card-flight-layer.tsx): its slot is kept, so the card lands
-   there, and it shows as it lands. */
 .game-hand-card[data-arriving] > * {
   visibility: hidden;
 }
-
-/* How many of this card are picked for a trade, just inside the card's bottom edge, clear of
-   the label. */
 .game-hand-picked {
   position: absolute;
   bottom: var(--g-space-4);
@@ -505,8 +390,6 @@
   line-height: 1;
   translate: -50% 0;
 }
-
-/* The whole card is the button when it can be picked or played. */
 .game-hand-card-button {
   position: absolute;
   inset: 0;
@@ -527,9 +410,6 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--g-surface);
 }
-
-/* "Play" on a playable development card: a small gold pill on the lower edge of the card face,
-   so the card's name keeps the label slot under it. */
 .game-hand-play {
   position: absolute;
   bottom: calc(1rem + var(--g-space-0) + var(--g-space-1));
@@ -550,8 +430,6 @@
   line-height: 1;
   translate: -50% 0;
 }
-
-/* The stack's popover: the development cards in a small glass row above the hand's right end. */
 .game-hand-dev-popover {
   position: absolute;
   inset-inline-end: 0;
@@ -565,9 +443,6 @@
 .game-hand-dev-popover[hidden] {
   display: none;
 }
-
-/* A solid back under the panel colour, for the same reason as the phone build tray: the turn
-   card under it would show through the glass. */
 .game-hand-dev-popover {
   background: var(--g-raised);
 }
@@ -580,8 +455,6 @@
   background: var(--g-surface);
   content: "";
 }
-
-/* The open tray reaches up over the turn card and clock, so the hand steps in front of them. */
 .game-hand:has(.game-hand-dev-popover:not([hidden])) {
   z-index: 1;
 }
@@ -595,8 +468,6 @@
   list-style: none;
   scrollbar-width: none;
 }
-
-/* Sizes the kit's round icon button for the ends of the card row. */
 .game-hand-scroll {
   position: absolute;
   top: calc(var(--g-space-2) + (var(--hand-card-width) * 0.75) - 1.25rem);
@@ -610,8 +481,6 @@
 .game-hand-scroll[data-edge="end"] {
   right: 0;
 }
-
-/* How many cards lie past the arrow: a quiet chip, gold when one of them can be played now. */
 .game-hand-scroll-count {
   position: absolute;
   top: calc(-1 * var(--g-space-2));
@@ -637,19 +506,12 @@
   background: var(--g-accent);
   color: var(--g-surface);
 }
-
-/* A development card too far under the next one for the word shows the pill's play mark alone
-   (the fan, below). */
 .game-hand-play-icon {
   display: none;
   flex: none;
   width: 0.625rem;
   height: 0.625rem;
 }
-
-/* md up: one row as tall as the dock row, of one width whatever the hand holds: the cards are a
-   size and the gaps a width set per breakpoint (never fitted by script), and after the resources
-   comes the room kept for development cards (--dock-dev-width). */
 @media (width >= 48rem) {
   .game-hand {
     --hand-card-width: var(--dock-hand-card-width);
@@ -663,9 +525,6 @@
     padding-inline: var(--dock-hand-pad);
     scroll-padding-inline: var(--dock-hand-pad);
   }
-
-  /* The playable kinds' part of the room (--fan-room): all of it, or all but its last slot when
-     the victory point card follows in that slot. Either way the hand keeps its width. */
   .game-hand-dev {
     --fan-room: var(--dock-dev-width);
 
@@ -677,10 +536,6 @@
   .game-hand-dev[data-beside-vp] {
     --fan-room: calc(var(--dock-dev-width) - var(--hand-card-width) - var(--dock-hand-gap));
   }
-
-  /* The playable kinds sit side by side from the left of their room while they fit, and past that
-     fan out over it, each over the one after it and --fan-step from it, so each shows its right
-     edge with its count and its Play pill. A card with keyboard focus comes to the front. */
   .game-hand-fan {
     --fan-step: min(
       calc(var(--hand-card-width) + var(--dock-hand-gap)),
@@ -704,9 +559,6 @@
   .game-hand-fan > .game-hand-card:focus-within {
     z-index: 6;
   }
-
-  /* Kinds that overlap: the names give way to one "Dev ×N" under the fan, and every card after
-     the first, showing only its right edge, carries a round Play pill there. */
   .game-hand-fan[data-overlap] .game-hand-card-label {
     visibility: hidden;
   }
@@ -733,8 +585,6 @@
     left: 0;
     max-width: none;
   }
-
-  /* No development cards: a dashed card, the card back faint inside it. */
   .game-hand-dev[data-empty] {
     display: grid;
     grid-template-rows: auto 1rem;
@@ -761,17 +611,11 @@
     color: var(--g-muted);
   }
 }
-
-/* md: the row starts a little closer to the panel's edge; its end keeps room for the last card's
-   corner chip. */
 @media (48rem <= width < 64rem) {
   .game-hand .game-hand-cards {
     padding-inline-start: var(--g-space-1);
   }
 }
-
-/* md and lg: the cards are narrow, so their names run a step smaller and a touch tighter (12px, as
-   the development cards' names) to stay clear of each other. */
 @media (48rem <= width < 80rem) {
   .game-hand .game-hand-card-label {
     font-size: var(--g-font-xs);
@@ -796,10 +640,6 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Resource gain/spend flights
-   ----------------------------------------------------------------------- */
-
 .resource-flight-layer {
   position: absolute;
   z-index: 8;
@@ -807,8 +647,6 @@
   overflow: visible;
   pointer-events: none;
 }
-
-/* A zero-width line through the card's center (set inline), as tall as its face. */
 .resource-flight-anchor {
   position: absolute;
   top: var(--g-space-2);
@@ -850,8 +688,6 @@
   border-radius: inherit;
   object-fit: cover;
 }
-
-/* "+2" or "−1" on a flying card: a count badge, green for a gain and red for a spend. */
 .resource-flight-badge {
   position: absolute;
   top: calc(-1 * var(--g-space-1));
@@ -919,10 +755,6 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Turn clock: a glass pill with a ring that empties, and the time left
-   ----------------------------------------------------------------------- */
-
 .game-turn-clock {
   display: flex;
   align-items: center;
@@ -978,9 +810,6 @@
 .game-clock-ring[data-spinning] > svg:first-child {
   animation: clock-spin 1.1s linear infinite;
 }
-
-/* The time: 18px heavy tabular digits in a box as wide as the widest m:ss, so the clock and
-   everything beside it never shift as the seconds tick. */
 .game-turn-clock-time {
   min-inline-size: 2.5em;
   font-family: var(--font-sans);
@@ -990,8 +819,6 @@
   line-height: 1;
   text-align: center;
 }
-
-/* Nearly out of time: the alert colour, navy ink, a slow pulse. */
 .game-turn-clock[data-state="urgent"] {
   background: var(--g-accent);
   color: var(--g-surface);
@@ -1023,10 +850,6 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Build & trade
-   ----------------------------------------------------------------------- */
-
 .game-build-panel {
   position: relative;
   display: flex;
@@ -1044,8 +867,6 @@
   gap: var(--g-space-1);
   padding: 0;
 }
-
-/* The opening placements: the tiles keep their room (hidden), and the steps sit over them. */
 .game-build-panel[data-setup] > .game-build-actions {
   visibility: hidden;
 }
@@ -1088,9 +909,6 @@
   line-height: var(--g-leading-xs);
   text-overflow: ellipsis;
 }
-
-/* The four opening steps (one row from md up): placed ones checked, the one to place now on a
-   sky rim, the rest quiet. */
 .game-setup-steps {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1173,16 +991,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* Why the building tiles are locked, at the top of the phone Build tray. */
 .game-build-tray-note {
   margin: 0;
   font-size: var(--g-font-sm);
   font-weight: var(--g-weight-strong);
   text-align: center;
 }
-
-/* Why a pressed tile is locked, floating just above the panel for a moment. */
 .game-build-callout {
   position: absolute;
   bottom: calc(100% + var(--g-space-2));
@@ -1199,20 +1013,6 @@
   text-align: center;
   translate: -50% 0;
 }
-
-/* Build and trade tiles: the whole tile is the button, and all five are built the same way, at
-   every size: the piece or the action as one bold icon, its name, then its price as one resource
-   icon per card. A card the player holds is lit and one still missing is faint, so the price and
-   what is short are the same line.
-
-   How a tile reads, so what can be done shows at a glance:
-   - ready (usable now): the tile sits on the raised face, with full-color art and a white name;
-   - short (can't pay yet): no face, faded art, a muted name; the faint icons say what is missing;
-   - locked (no spot, none left, deck empty): the same, with a lock and one short line in the
-     price's place;
-   - quiet (not your turn, roll first, paused): no face, faded art, a muted name;
-   - active (the build mode that is on): the raised face in a 2px white ring, and "Pick a spot".
-   Nothing moves on hover: a ready tile gains a thin line, and a press settles it 1px. */
 .game-action-tile {
   --tile-art-size: 2.5rem;
 
@@ -1272,9 +1072,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* The third line: the price, a short caption (Trade's "Bank or crew"), why the tile is locked, or
-   what to do while its build mode is on. */
 .game-action-line {
   display: flex;
   grid-area: line;
@@ -1308,9 +1105,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/* A price: one resource icon per card. The ones the player still lacks are faint. The icons give
-   way together when the tile is narrow, so a city's five always share one line. */
 .game-cost-pips {
   display: flex;
   align-items: center;
@@ -1332,19 +1126,13 @@
 .game-cost-pip[data-missing] {
   opacity: 0.3;
 }
-
-/* Anything that can't be used now: the art steps back with the name. */
 .game-action-tile:not([data-state="ready"], [data-state="active"]) .game-action-art-image {
   opacity: 0.45;
 }
-
-/* Ready: the raised face and a white name. */
 .game-action-tile[data-state="ready"] {
   background: var(--g-raised);
   color: var(--g-text);
 }
-
-/* Chosen (the build mode that is on): the raised face in a 2px white ring. */
 .game-action-tile[data-state="active"] {
   background: var(--g-raised);
   box-shadow: inset 0 0 0 2px var(--g-text);
@@ -1369,11 +1157,6 @@
 .game-action-tile[aria-disabled="true"] {
   cursor: not-allowed;
 }
-
-/* Phones: the action bar is one short row of three tiles (Trade, Dev card, Build), each its art
-   over its name. The lit face says which can be used now; prices and reasons are in the tray, the
-   tooltip and the line a locked tile shows when pressed. The tray above the bar keeps the full
-   tile. */
 @media (width < 48rem) {
   .game-build-panel {
     padding: var(--g-space-1);
@@ -1406,13 +1189,6 @@
     line-height: var(--g-leading-xs);
   }
 }
-
-/* md up: the build panel takes the rest of the dock row after the hand, up to the turn column
-   (md, lg) or the rail (xl), as tall as the row, so no sea is left in the dock. Its five tiles
-   share the panel's width equally, in the order Road, Settlement, City, Dev card, Trade, up to
-   --dock-tile-max each; past that the five sit centered in the panel. The steal chooser stands in
-   at the same size. The selectors carry the panel so they beat the phone action bar's tile
-   rules. */
 @media (width >= 48rem) {
   .game-build-panel,
   .game-steal-chooser {
@@ -1443,10 +1219,6 @@
     min-height: 0;
   }
 }
-
-/* md and lg: the turn card shares the dock row, so the row is tall and the tiles are narrow: a
-   larger icon, and a name that steps down to 12px. A tile narrower than its name (md) keeps its
-   icon and its price; the name is in the tooltip and the label. */
 @media (48rem <= width < 80rem) {
   .game-build-panel .game-build-actions .game-action-tile {
     --tile-art-size: 3rem;
@@ -1475,10 +1247,6 @@
     }
   }
 }
-
-/* The opening round from md up: the lead on one line over the four steps, each a small tile (art,
-   then its number and name). On the widest screens they keep to the width of the tiles under
-   them, centered in the panel. */
 @media (width >= 48rem) {
   .game-build-setup {
     inset: var(--g-space-2)
@@ -1520,9 +1288,6 @@
     justify-self: start;
   }
 }
-
-/* md and lg: the panel holds compact tiles, so the steps are narrow. The number sits in the
-   step's top corner and the name, at 12px, gets the whole width under the art. */
 @media (48rem <= width < 80rem) {
   .game-build-setup-lead > span {
     display: none;
@@ -1552,9 +1317,6 @@
     font-size: var(--g-font-xs);
   }
 }
-
-/* md: the panel is too narrow for four steps side by side, and the dock row is tall, so the steps
-   stand two over two, each a short row of its number and its name (13px, whole), as on phones. */
 @media (48rem <= width < 64rem) {
   .game-setup-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1580,13 +1342,6 @@
     font-size: var(--g-font-xs);
   }
 }
-
-/* --------------------------------------------------------------------------
-   Steal chooser: the players the robber can rob
-   ----------------------------------------------------------------------- */
-
-/* As wide as the build panel it stands in for (from md up, above), so the dock and the board keep
-   their size. */
 .game-steal-chooser {
   display: flex;
   align-items: stretch;
@@ -1646,8 +1401,6 @@
 .game-steal-portrait > .game-dock-portrait {
   --portrait-size: 2.5rem;
 }
-
-/* The victim's card count, on the portrait's corner. */
 .game-steal-cards {
   position: absolute;
   right: calc(-1 * var(--g-space-3));
@@ -1687,19 +1440,12 @@
   white-space: nowrap;
 }
 
-/* --------------------------------------------------------------------------
-   Turn control: Roll, End turn, or what the table is waiting on
-   ----------------------------------------------------------------------- */
-
 .game-turn-control {
   display: grid;
   min-width: 0;
   min-height: 0;
   user-select: none;
 }
-
-/* Sizes the kit's game button to fill the turn slot: a 52px pill at least, 18px heavy label.
-   The button is a size container, so its content never resizes the slot. */
 .game-turn-button {
   width: 100%;
   height: 100%;
@@ -1711,9 +1457,6 @@
   font-weight: var(--g-weight-strong);
   line-height: var(--g-leading-lg);
 }
-
-/* Paused: the button keeps its place and its words but steps back to a quiet slate pill, like
-   the status pill during the opening round. Pressing it says the game is paused. */
 .game-turn-control .game-turn-button.game-button-gold[data-paused] {
   --btn-face: var(--g-raised);
   --btn-ink: var(--g-muted);
@@ -1725,8 +1468,6 @@
 .game-turn-button[data-paused] :is(.game-turn-button-icon, .game-roll-dice) {
   opacity: 0.6;
 }
-
-/* Below xl the slot is narrow, so the label and its icon run a step smaller. */
 @media (width < 80rem) {
   .game-turn-button {
     padding-inline: var(--g-space-2);
@@ -1738,8 +1479,6 @@
     height: 1.5rem;
   }
 }
-
-/* Icon (or dice) and label side by side. */
 .game-turn-face {
   display: flex;
   align-items: center;
@@ -1775,15 +1514,10 @@
   flex: none;
   object-fit: contain;
 }
-
-/* What the viewer owes somewhere else (the board, a sheet) or what the table waits on: a glass
-   status pill, never a button. The turn pill says what the move is; this says where to make it. */
 .game-turn-control[data-kind] {
   min-width: 7.5rem;
   min-height: 3.25rem;
   padding: var(--g-space-2) var(--g-space-3);
-  /* A panel when it fills a tall slot (discarding on a phone); a pill beside the clock
-     (game-layout.css). */
   border-radius: var(--ui-radius-hud);
   container-type: size;
 }
@@ -1794,8 +1528,6 @@
   flex: none;
   object-fit: contain;
 }
-
-/* One short line ("Pick a corner"): a status in the HUD's sans. */
 .game-turn-task {
   min-width: 0;
   overflow: hidden;
@@ -1811,15 +1543,11 @@
 .game-turn-control[data-kind="waiting"] .game-turn-task {
   color: var(--g-muted);
 }
-
-/* The narrow phone and md columns: a step smaller, so the line stays whole. */
 @container (width < 9rem) {
   .game-turn-task {
     font-size: var(--g-font-sm);
   }
 }
-
-/* A tall slot (no clock beside it): the icon over the label. */
 @container (min-height: 5.5rem) {
   .game-turn-face {
     flex-direction: column;
@@ -1848,14 +1576,6 @@
     translate: 0 -2px;
   }
 }
-
-/* --------------------------------------------------------------------------
-   Dock sheets (DockSheet): trade composer, trade offer, discard
-   ----------------------------------------------------------------------- */
-
-/* A sheet is a short strip just above the dock: a head (the title, then Close), the body and a
-   footer. Trading keeps it as small as its cards so the board stays in view. Focused by script
-   when it opens; the transparent outline still shows in forced colors. */
 .game-dock-sheet {
   display: grid;
   gap: var(--g-space-2);
@@ -1884,8 +1604,6 @@
   line-height: var(--g-leading-md);
   text-align: start;
 }
-
-/* The buttons share the footer's width; a group before them (who to ask) keeps its own. */
 .game-dock-sheet-foot {
   display: flex;
   flex-wrap: wrap;
@@ -1897,9 +1615,6 @@
   flex: 1 1 8rem;
   min-width: 0;
 }
-
-/* A sheet's main button while it waits for picks (Discard 4 cards): the kit's slate face, with
-   full white ink so its label stays easy to read beside the live buttons. */
 .game-dock-sheet :is(.game-button, .game-button-gold, .game-button-secondary):disabled {
   --btn-ink: var(--g-text);
 }
@@ -1924,8 +1639,6 @@
   color: var(--g-muted);
   font-weight: var(--g-weight-strong);
 }
-
-/* A well that holds cards. */
 .game-trade-well {
   min-width: 0;
   border: var(--ui-line) solid var(--g-raised);
@@ -1940,19 +1653,12 @@
   gap: var(--g-space-1);
   padding: var(--g-space-2);
 }
-
-/* The composer reads as one sentence, left to right: the cards you give, an arrow, the cards you
-   get. Each side is its label over a tray of what is on it so far. You give by tapping cards in
-   your hand, right under the sheet; under "You get" are five small cards to ask for. On a phone
-   the two sides stack. */
 .game-trade-composer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: start;
   gap: var(--g-space-3);
 }
-
-/* The arrow stands level with the middle of the trays, under the labels' line. */
 .game-trade-composer > .game-trade-arrow {
   margin-top: 2rem;
 }
@@ -1972,8 +1678,6 @@
   font-weight: var(--g-weight-strong);
   line-height: var(--g-leading-xs);
 }
-
-/* What is on one side so far: a raised well as tall as its cards whether or not it holds any. */
 .game-trade-tray {
   display: flex;
   align-items: center;
@@ -2021,8 +1725,6 @@
   background: var(--g-text);
   color: var(--g-surface);
 }
-
-/* The cards to ask for: five small cards in a row under the tray. */
 .game-trade-palette {
   display: flex;
   align-items: center;
@@ -2045,8 +1747,6 @@
   outline: 2px solid var(--g-text);
   outline-offset: 2px;
 }
-
-/* What the bank asks, under the give tray: level with the cards to ask for on the other side. */
 .game-trade-rate {
   display: flex;
   align-items: center;
@@ -2057,8 +1757,6 @@
   font-weight: var(--g-weight);
   line-height: var(--g-leading-xs);
 }
-
-/* Phones: the two sides stay side by side, with smaller cards and no arrow between them. */
 @media (width < 34rem) {
   .game-trade-composer {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2096,9 +1794,6 @@
     min-height: 2.25rem;
   }
 }
-
-/* Who gets the offer: their portraits in a row after "Ask". Everyone is asked to start with; a
-   tap leaves someone out. */
 .game-trade-ask {
   display: flex;
   flex: none;
@@ -2134,8 +1829,6 @@
   outline: 2px solid var(--g-text);
   outline-offset: 4px;
 }
-
-/* Who is trading, with their portrait, under the title. */
 .game-trade-lead {
   display: flex;
   align-items: center;
@@ -2153,8 +1846,6 @@
 .game-trade-lead > .game-dock-portrait {
   --portrait-size: 2rem;
 }
-
-/* Give → get: two equal wells sized to the cards they hold, around an arrow badge. */
 .game-trade-sides {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -2165,8 +1856,6 @@
   gap: var(--g-space-2);
   margin-inline: auto;
 }
-
-/* The offer's cards at hand-card size, so they fill their wells. */
 .game-trade-sides > .game-trade-well {
   align-self: stretch;
   min-width: 7.5rem;
@@ -2182,8 +1871,6 @@
 .game-trade-sides .game-resource-thumb {
   width: 2.5rem;
 }
-
-/* A royal arrow coin between the wells. */
 .game-trade-arrow {
   box-sizing: border-box;
   width: 2rem;
@@ -2204,9 +1891,6 @@
   padding: 0;
   list-style: none;
 }
-
-/* One recipient's answer: a well whose edge and pill take the answer's color. Every plaque is
-   the same size whatever it says. */
 .game-trade-reply {
   --reply-color: var(--g-raised);
 
@@ -2227,9 +1911,6 @@
 .game-trade-reply[data-state="declined"] {
   --reply-color: var(--g-raised);
 }
-
-/* An accepted recipient the proposer can trade with: the whole plaque is the button, a royal face
-   with a gold "Trade" pill. */
 .game-trade-reply[data-state="partner"] {
   --reply-color: var(--g-text);
 
@@ -2284,8 +1965,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* The answer as a pill: waiting and declined are quiet, accepted is green. */
 .game-trade-reply-state {
   display: flex;
   align-items: center;
@@ -2330,9 +2009,6 @@
   background: var(--g-raised);
   color: var(--g-muted);
 }
-
-/* Counter-offers, one line each under the answers: who asks, the cards they want, the cards
-   they give, and for the proposer a Trade button at the end. */
 .game-trade-counters {
   display: grid;
   gap: var(--g-space-2);
@@ -2378,8 +2054,6 @@
 .game-trade-counter-action {
   margin-inline-start: auto;
 }
-
-/* Phones: the portrait says who, so the name goes and the line stays on one row. */
 @media (width < 34rem) {
   .game-trade-counter {
     flex-wrap: nowrap;
@@ -2391,8 +2065,6 @@
     display: none;
   }
 }
-
-/* Onlookers' answers: portraits with the answer as a badge on the corner. */
 .game-trade-replies[data-compact] {
   gap: var(--g-space-3);
   padding-block: var(--g-space-0) var(--g-space-1);
@@ -2439,8 +2111,6 @@
   background: var(--g-accent);
   color: var(--g-surface);
 }
-
-/* Discard: the pick tray hugs its five cards, which are a size up from the trade pickers. */
 .game-discard-well {
   justify-self: center;
   width: fit-content;
@@ -2453,8 +2123,6 @@
   gap: var(--g-space-3);
   padding: var(--g-space-3) 0 var(--g-space-4);
 }
-
-/* Discard: a meter, the count and the auto-discard timer. */
 .game-discard-progress {
   display: flex;
   align-items: center;
@@ -2512,8 +2180,6 @@
   background: var(--g-accent);
   color: var(--g-surface);
 }
-
-/* Development card dialog (GameDialog body and footer). */
 .game-dev-card-body {
   display: grid;
   justify-items: center;

@@ -9,7 +9,6 @@ import {
 
 import { nameFit } from "@/lib/app/name-fit";
 
-/** Parsed views are validated to hold exactly one viewer and a known active player. */
 export function getViewerAndActivePlayer(game: PlayerGameView): {
   activePlayer: PlayerViewState;
   me: PrivatePlayerState;
@@ -26,7 +25,6 @@ export function getPlayerColor(player: Pick<PlayerViewState, "seatIndex">): Play
   return PLAYER_COLORS[player.seatIndex % PLAYER_COLORS.length] ?? PLAYER_COLORS[0];
 }
 
-/** Victory point cards are secret until the game ends, except in the viewer's own hand. */
 export function getVictoryPointCardCount(player: PlayerViewState): number {
   return player.isViewer
     ? player.developmentCards.filter((card) => card === "victory-point").length
@@ -43,10 +41,6 @@ export function getLongestRoadLengths(game: PlayerGameView): ReadonlyMap<string,
   );
 }
 
-/**
- * The crew as every HUD list shows it: the players who come after the viewer, in turn order, and
- * the viewer last.
- */
 export function getPlayerHudOrder<T extends { id: string; isViewer: boolean }>(
   players: readonly T[],
   turnOrder: readonly string[],
@@ -63,11 +57,6 @@ export function getPlayerHudOrder<T extends { id: string; isViewer: boolean }>(
   return [...players].sort((left, right) => turnsAfterViewer(left) - turnsAfterViewer(right));
 }
 
-/**
- * A player's name where the room is short (the turn card's title, a podium plate): short names
- * whole, long ones by their first word, so it reads "Bartholomew" rather than "Bartholomew Lo…".
- * The player rows and the standings carry the full name.
- */
 export function getShortPlayerName(displayName: string): string {
   return nameFit(displayName) === undefined
     ? displayName

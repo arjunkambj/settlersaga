@@ -8,7 +8,6 @@ export const RESOURCE_CARD_ASSET_PATHS: Readonly<Record<ResourceType, string>> =
   wheat: "/game-assets/card-art/resources/wheat.png",
 };
 
-/** Each resource as a small icon (its terrain's own), for prices and what a player still needs. */
 export const RESOURCE_ICON_ASSET_PATHS: Readonly<Record<ResourceType, string>> = {
   brick: "/game-assets/terrain/icons/hills.png",
   sheep: "/game-assets/terrain/icons/pasture.png",
@@ -28,7 +27,6 @@ export const ACTION_CARD_ASSET_PATHS = {
   trade: "/game-assets/card-art/actions/trade.png",
 } as const;
 
-/** Each build-bar action as one bold sticker icon on nothing, drawn as a set to read at 28px. */
 export const ACTION_ICON_ASSET_PATHS = {
   build: "/game-assets/ui/actions/build.png",
   city: "/game-assets/ui/actions/city.png",

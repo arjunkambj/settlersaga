@@ -6,8 +6,6 @@ if (typeof webUrl !== "string") {
   throw new Error("build.json has no runtime.webUrl. Build the shell with the Electrobun CLI.");
 }
 
-// `pnpm dev:desktop` starts Next.js alongside the shell, and the window never retries a
-// refused connection, so dev builds wait for the server to answer first.
 if ((await Updater.localInfo.channel()) === "dev") {
   await waitForServer(webUrl);
 }

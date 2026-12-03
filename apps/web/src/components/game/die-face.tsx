@@ -54,7 +54,6 @@ export function DieFace({ tone, value }: { tone: "ember" | "ivory"; value: numbe
   );
 }
 
-/** The last roll as a pair of dice. */
 export function DiceRoll({
   className,
   roll,

@@ -1,6 +1,5 @@
 import { FRIENDLY_ROBBER_MAX_VICTORY_POINTS, type BaseGameSettings } from "@settersaga/game";
 
-/** The on/off table rules, i.e. every boolean game setting. */
 type HouseRule = {
   [Key in keyof BaseGameSettings]: BaseGameSettings[Key] extends boolean ? Key : never;
 }[keyof BaseGameSettings];

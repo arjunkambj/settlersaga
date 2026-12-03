@@ -71,7 +71,6 @@ const GAME_MAP_DEFINITIONS: Readonly<Record<GameMapId, GameMapDefinition>> = {
     ],
     terrainCounts: { desert: 2, fields: 6, forest: 6, hills: 5, mountains: 5, pasture: 6 },
   },
-  // There is no official 7–8 player set; these counts extrapolate the 5–6 player extension.
   "extended-8": {
     bankResourceCount: 29,
     description: "35 resource tiles and 2 deserts — SetterSaga's 7–8 player board.",

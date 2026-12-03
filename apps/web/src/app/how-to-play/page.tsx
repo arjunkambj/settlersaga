@@ -18,7 +18,6 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   openGraph: {
     description: DESCRIPTION,
-    // A page's own share text replaces the site's, picture included, so it is named again.
     images: [SITE_SHARE_IMAGE],
     siteName: SITE_NAME,
     title: TITLE,
@@ -28,15 +27,10 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
 };
 
-// The rules a new game starts with; a host can change them in the lobby.
 const GUIDE_PAGES = getGuidePages(DEFAULT_BASE_GAME_SETTINGS);
 const FEWEST_PLAYERS = Math.min(...PLAYER_COUNTS);
 const MOST_PLAYERS = Math.max(...PLAYER_COUNTS);
 
-/**
- * The in-game guide as one public page anyone can read without signing in, so search engines
- * and invited friends can learn the rules before they play.
- */
 export default function HowToPlayPage() {
   return (
     <main

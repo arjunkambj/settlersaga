@@ -1,20 +1,9 @@
-/**
- * Board pieces are painted artwork whose player-colored parts (roofs, walls,
- * road planks) use one key magenta. Each player's copy swaps that magenta for
- * their seat color while keeping the artwork's light and shade, so doors,
- * windows and stone stay their natural colors.
- */
-
-/** The key hue the artwork paints player-colored parts in. */
 const KEY_HUE = 300;
-/** Pixels within this many degrees of the key hue are fully recolored... */
 const KEY_HUE_CORE = 28;
-/** ...and fade back to their own color by this distance. */
 const KEY_HUE_EDGE = 42;
 const KEY_MIN_SATURATION = 0.18;
 
 const playerArt = new Map<string, HTMLCanvasElement>();
-/** The artwork recolored for one seat color, cached per image and color. */
 export function getPlayerPieceArt(
   image: HTMLImageElement,
   path: string,
@@ -57,8 +46,6 @@ function recolorKeyPixels(data: Uint8ClampedArray, target: readonly [number, num
       continue;
     }
 
-    // Shift lightness by the pixel's offset from the key's mid-tone, so the
-    // painted light and shade carry over onto the seat color.
     const [red, green, blue] = hslToRgb(
       targetHue,
       clamp(targetSaturation * Math.min(1.15, saturation / 0.7)),
@@ -70,7 +57,6 @@ function recolorKeyPixels(data: Uint8ClampedArray, target: readonly [number, num
   }
 }
 
-/** How strongly a pixel belongs to the key color, from 0 to 1. */
 function getKeyWeight(hue: number, saturation: number): number {
   const distance = Math.abs(((hue - KEY_HUE + 540) % 360) - 180);
   const hueWeight =
@@ -83,7 +69,6 @@ function getKeyWeight(hue: number, saturation: number): number {
   return hueWeight * saturationWeight;
 }
 
-/** The median lightness of the fully keyed pixels: the artwork's mid-tone. */
 function getKeyLightness(data: Uint8ClampedArray): number {
   const samples: number[] = [];
   for (let index = 0; index < data.length; index += 16) {

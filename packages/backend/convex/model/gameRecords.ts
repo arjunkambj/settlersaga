@@ -38,7 +38,6 @@ export async function insertSystemEvent(
   });
 }
 
-/** Stops both clocks and keeps the time that was left on each for resumeGame. */
 export async function pauseGameRecord(
   ctx: WriteCtx,
   game: GameDoc,

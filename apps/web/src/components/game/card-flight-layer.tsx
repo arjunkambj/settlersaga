@@ -24,28 +24,18 @@ import {
 import { useCardFlights, type IncomingCardFlights } from "./card-flight-context";
 import type { BoardScreenPoints } from "./game-board";
 
-/** The flying card, at the art's 2:3, a little larger on a wide table (styles/game-flights.css). */
 const SPRITE_SIZES = {
   compact: { height: 48, width: 32 },
   wide: { height: 54, width: 36 },
 } as const;
 const WIDE_SPRITE_QUERY = "(width >= 80rem)";
-/** Positions sampled along the arc; the browser eases between them. */
 const ARC_STEPS = 10;
 const PULSE_MS = 360;
-/** Between a hand card's top edge and the middle of its "+1". */
 const LABEL_GAP = 14;
-/** Between a player's pill and the middle of its "+1", when it shows no card count to sit by. */
 const LABEL_DROP = 6;
-/**
- * A "+1" on a player's card count ends this far past the card icon, short of the number beside it,
- * and sits this much below the icon's middle, so even as it rises it stays off the name above.
- */
 const ICON_LABEL_OVERHANG = 3;
 const ICON_LABEL_SETTLE = 3;
-/** How far a tile's card pops above the tile's middle, as a share of its height: clear of the number. */
 const TILE_POP_LIFT = 0.6;
-/** More bursts than this waiting: skip to the newest. */
 const MAX_QUEUED_BURSTS = 3;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -57,18 +47,12 @@ interface Point {
 type SpriteSize = (typeof SPRITE_SIZES)[keyof typeof SPRITE_SIZES];
 
 interface FlightTarget {
-  /**
-   * Where "+1" goes: its middle just below a player's pill or just above a hand card or the bank,
-   * or its end (`labelEnd`) on the card icon of a player's card count.
-   */
   labelEnd: boolean;
   labelPoint: Point;
   point: Point;
-  /** The count that brightens as cards land, if the endpoint has one. */
   pulse: Element | null;
 }
 
-/** Where a label sits: above or below the target, or over its card icon. */
 type LabelPlace = "above" | "below" | { icon: Element };
 
 interface CardFlightDirector {
@@ -76,13 +60,6 @@ interface CardFlightDirector {
   stop(): void;
 }
 
-/**
- * Cards that fly between the board, the bank and the players as moves land, so anyone can tell
- * who got what and from where. A fixed layer over the HUD that nothing can click, hidden from
- * assistive technology (the log and the live region say the same in words). It plays the bursts
- * card-flight-context.tsx hands it, one live action at a time, and tells the store when each
- * count may change: as its cards land or leave. With reduced motion only the "+1 Wood" labels show.
- */
 export function CardFlightLayer({
   isConnected,
   screenPointsRef,
@@ -104,7 +81,6 @@ export function CardFlightLayer({
     preloadCardArt();
     const director = createCardFlightDirector(layer, () => screenPointsRef.current, store);
     directorRef.current = director;
-    // A background tab drops what is flying; coming back never replays it.
     const stopWhenHidden = () => {
       if (document.visibilityState === "hidden") {
         director.stop();
@@ -124,8 +100,6 @@ export function CardFlightLayer({
     }
   }, [isConnected]);
 
-  // A layout effect, so the store knows what flies before the screen paints and before the hand
-  // decides which of its cards to animate itself.
   useLayoutEffect(() => {
     if (incoming && store && !store.knows(incoming.plan)) {
       directorRef.current?.enqueue(incoming);
@@ -135,10 +109,6 @@ export function CardFlightLayer({
   return <div aria-hidden="true" className="card-flight-layer" ref={layerRef} />;
 }
 
-/**
- * Plays bursts one after another, and tells the store when each count may change. A burst never
- * waits on the game: it only delays the next burst, and a long queue skips to the newest.
- */
 function createCardFlightDirector(
   layer: HTMLElement,
   getScreenPoints: () => BoardScreenPoints | null,
@@ -146,13 +116,11 @@ function createCardFlightDirector(
 ): CardFlightDirector {
   const queue: IncomingCardFlights[] = [];
   let playing: IncomingCardFlights | null = null;
-  /** Bursts on screen whose counts wait for the browser to start their cards. */
   const starting = new Set<IncomingCardFlights>();
   const animations = new Set<Animation>();
   const nodes = new Set<Element>();
   let nextBurstTimer: number | null = null;
 
-  /** Takes every card and label off the layer, and the next burst's turn with them. */
   const clearLayer = () => {
     for (const animation of animations) animation.cancel();
     for (const node of nodes) node.remove();
@@ -164,10 +132,6 @@ function createCardFlightDirector(
     }
   };
 
-  /**
-   * Drops bursts before their cards have all landed: their counts show at once, and the hand
-   * shows its own cards that never landed.
-   */
   const drop = (bursts: readonly (IncomingCardFlights | null)[]) => {
     for (const burst of bursts) {
       if (burst) {
@@ -230,14 +194,12 @@ function createCardFlightDirector(
     );
   };
 
-  /** Draws a burst and returns how long it runs; the store learns when each count changes. */
   const playBurst = (burst: IncomingCardFlights, reduced: boolean): number => {
     const { plan } = burst;
     const sprite = window.matchMedia(WIDE_SPRITE_QUERY).matches
       ? SPRITE_SIZES.wide
       : SPRITE_SIZES.compact;
     const resolve = createTargetResolver(getScreenPoints(), sprite);
-    // Held while it waited its turn, so the hand has left its cards to it.
     const waited = store.knows(plan);
 
     if (reduced) {
@@ -245,7 +207,6 @@ function createCardFlightDirector(
         const target = resolve(label.at);
         if (target) showLabel(target, label.detail, label.tone, 0, true);
       }
-      // The labels say it all at once: every count changes now, the hand's cards left to them.
       store.hold(plan, {
         actionNumber: burst.actionNumber,
         carried: getFlightEndpointKeys(plan.flights),
@@ -258,7 +219,6 @@ function createCardFlightDirector(
     const { leadMs } = plan;
     const drawn: CardFlight[] = [];
     const pulsed = new Set<string>();
-    /** One of the burst's cards, to time the counts by. */
     let timing: Animation | null = null;
     for (const flight of plan.flights) {
       const from = resolve(flight.from);
@@ -279,7 +239,6 @@ function createCardFlightDirector(
         timing ??= animation;
         track(animation, card);
       }
-      // One brief brightening per destination, as its first card lands and its count changes.
       const destinationKey = getFlightEndpointKey(flight.to);
       if (to.pulse && !pulsed.has(destinationKey)) {
         pulsed.add(destinationKey);
@@ -304,9 +263,6 @@ function createCardFlightDirector(
       if (target) showLabel(target, label.text, label.tone, leadMs + label.delayMs, false);
     }
 
-    // Each count changes as the first of its drawn cards lands or leaves; the rest at once. The
-    // times count from when the browser starts the cards (a frame from now, later on a busy
-    // page), so no count changes before its card is there. Cards that leave at once show now.
     const changes = getFlightCountChanges({ ...plan, flights: drawn }, burst.viewerPlayerId);
     const holdAt = (at: (atMs: number) => number) =>
       store.hold(plan, {
@@ -327,21 +283,18 @@ function createCardFlightDirector(
             holdAt((atMs) => startedAt + atMs);
           }
         },
-        // Cancelled: the burst was dropped, and its counts with it.
         () => starting.delete(burst),
       );
     } else {
       holdAt((atMs) => now + atMs);
     }
     if (waited) {
-      // Cards the hand left to this burst that it cannot draw: the hand shows them itself.
       store.miss(subtractChanges(burst.changes, changes));
     }
     return leadMs + plan.durationMs;
   };
 
   const playNext = () => {
-    // The last burst's counts change with its own cards, which may land a frame or two from now.
     playing = null;
     const burst = queue.shift();
     if (!burst) {
@@ -353,7 +306,6 @@ function createCardFlightDirector(
     try {
       burstMs = playBurst(burst, reduced);
     } catch {
-      // Cards that cannot be drawn are only decoration: drop the burst, never the game screen.
       clearLayer();
       drop([burst]);
       playing = null;
@@ -368,7 +320,6 @@ function createCardFlightDirector(
     enqueue(burst) {
       queue.push(burst);
       if (queue.length > MAX_QUEUED_BURSTS) {
-        // Too far behind: skip to the newest.
         clearLayer();
         drop([playing, ...queue.splice(0, queue.length - 1)]);
         playing = null;
@@ -377,7 +328,6 @@ function createCardFlightDirector(
         playNext();
         return;
       }
-      // It waits its turn: its counts hold until it plays, and the hand leaves its cards to it.
       store.hold(burst.plan, {
         actionNumber: burst.actionNumber,
         carried: getFlightEndpointKeys(burst.plan.flights),
@@ -398,7 +348,6 @@ function createCardFlightDirector(
   };
 }
 
-/** What `all` changes beyond `drawn`, count by count. */
 function subtractChanges(
   all: readonly FlightCountChange[],
   drawn: readonly FlightCountChange[],
@@ -409,21 +358,12 @@ function subtractChanges(
   return [...left].flatMap(([target, delta]) => (delta === 0 ? [] : [{ at: 0, delta, target }]));
 }
 
-/**
- * Finds each endpoint on screen once per burst: the element that is actually showing it now (the
- * rail's rows at xl, the crew strip or column below it, never a closed drawer), else nothing.
- * The bank, when it is out of sight in the drawer, is the middle of the board.
- */
 function createTargetResolver(screenPoints: BoardScreenPoints | null, sprite: SpriteSize) {
   const cache = new Map<string, FlightTarget | null>();
   const boardCenter = (): FlightTarget | null => {
     const point = screenPoints?.getCenterClientPoint();
     return point ? { labelEnd: false, labelPoint: point, point, pulse: null } : null;
   };
-  /**
-   * The hand's playable development cards: their room (or stack), else the last of them (never the
-   * victory point card after them), else the hand.
-   */
   const findDevelopmentRoom = (): FlightTarget | null => {
     const room =
       findShown(".game-hand [data-hand-dev]") ??
@@ -439,7 +379,6 @@ function createTargetResolver(screenPoints: BoardScreenPoints | null, sprite: Sp
         if (!middle) {
           return null;
         }
-        // The card pops just above the number token, so the rolled number stays readable.
         const point = { x: middle.x, y: middle.y - sprite.height * TILE_POP_LIFT };
         return { labelEnd: false, labelPoint: point, point, pulse: null };
       }
@@ -452,7 +391,6 @@ function createTargetResolver(screenPoints: BoardScreenPoints | null, sprite: Sp
       case "hand-development":
         return findDevelopmentRoom();
       case "hand-victory-point": {
-        // The victory point card, its slot kept while the card is in the air.
         const card = findShown(".game-hand [data-hand-vp]");
         return card
           ? toTarget(card.querySelector(".game-hand-card-face") ?? card, card, "above")
@@ -490,13 +428,6 @@ function createTargetResolver(screenPoints: BoardScreenPoints | null, sprite: Sp
   };
 }
 
-/**
- * The element's middle, kept inside whatever scrolls or clips it. Its label sits over the card icon
- * of a player's card count, ending just short of the number (which changes and brightens as cards
- * land) and on the count's own line, so it never covers the name above or the points at the end;
- * just below a player's pill that shows no count (clear of the top bar); or just above a hand card
- * or the bank.
- */
 function toTarget(element: Element, pulseRoot: Element | null, label: LabelPlace): FlightTarget {
   const box = element.getBoundingClientRect();
   const point = keepInsideClips(element, {
@@ -558,7 +489,6 @@ function isShown(element: Element): boolean {
   );
 }
 
-/** A pop at the source, then a gentle arc that shrinks a little as it lands. */
 function getFlightKeyframes(from: Point, to: Point, sprite: SpriteSize): Keyframe[] {
   const { flightMs, popMs } = CARD_FLIGHT_TIMING;
   const popEnd = popMs / (popMs + flightMs);
@@ -587,11 +517,6 @@ function getFlightKeyframes(from: Point, to: Point, sprite: SpriteSize): Keyfram
   return keyframes;
 }
 
-/**
- * The arc's bend: to the upper side of the straight line by a fifth of its length, or toward the
- * middle of the screen when the line runs up and down. A bend that would carry the card past the
- * window's edge goes the other way, then flattens, so the whole card stays in sight.
- */
 function getArcControl(from: Point, to: Point, sprite: SpriteSize): Point {
   const distance = Math.hypot(to.x - from.x, to.y - from.y) || 1;
   const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
@@ -602,7 +527,6 @@ function getArcControl(from: Point, to: Point, sprite: SpriteSize): Point {
     normal = { x: -normal.x, y: -normal.y };
   }
 
-  // The window less half a card, stretched to take in both ends however close to an edge they are.
   const left = Math.min(sprite.width / 2, from.x, to.x);
   const right = Math.max(window.innerWidth - sprite.width / 2, from.x, to.x);
   const top = Math.min(sprite.height / 2, from.y, to.y);
@@ -626,7 +550,6 @@ function getArcControl(from: Point, to: Point, sprite: SpriteSize): Point {
   return middle;
 }
 
-/** The point `progress` of the way along the quadratic arc through `control`. */
 function getArcPoint(from: Point, control: Point, to: Point, progress: number): Point {
   const inverse = 1 - progress;
   return {
@@ -650,7 +573,6 @@ function getCardArtPath(card: FlightCard): string {
   }
 }
 
-/** The optimized art at the sprite's size, the same the preload fetched. */
 function getCardArtSource(path: string) {
   const { props } = getImageProps({
     alt: "",
@@ -675,7 +597,6 @@ function createCardSprite(card: FlightCard): HTMLImageElement {
   return sprite;
 }
 
-/** Fetched once, so the first flight pops with its art (a bought card's face included). */
 function preloadCardArt() {
   const paths = [
     DEVELOPMENT_CARD_BACK_ASSET_PATH,

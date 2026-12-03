@@ -21,11 +21,6 @@ import { eventActionLabel, noticeText } from "./event-log-model";
 import { getMissingInventory, getMissingResourcesReason } from "./resources";
 import type { RoomEventView } from "./types";
 
-/**
- * What the turn slot of the dock offers the viewer right now. A task is a short, one-line pointer
- * to where the move is made ("Pick a corner" on the board, "Reply to offer" in the sheet); the
- * turn card above says what the move is.
- */
 export type TurnControlState =
   | { kind: "end_turn" }
   | { kind: "roll" }
@@ -64,10 +59,6 @@ export function getTurnControlState(game: PlayerGameView): TurnControlState {
   }
 }
 
-/**
- * Every panel-wide lock, as the sentence for tooltips and callouts. While one holds, the Build &
- * Trade row only dims: the turn card says what to do.
- */
 const DOCK_LOCKS = {
   discard: { reason: "Discard your cards first" },
   otherTurn: { reason: "It's not your turn yet" },
@@ -79,10 +70,8 @@ const DOCK_LOCKS = {
   opening: { reason: "Place your starting pieces first" },
 } as const satisfies Record<string, { reason: string }>;
 
-/** The panel-wide lock before this turn's roll. */
 export const ROLL_FIRST_REASON = DOCK_LOCKS.roll.reason;
 
-/** Why every build and trade tile is locked right now, if they are. */
 export function getActionDockLockReason(game: PlayerGameView): string | undefined {
   const legal = game.legalActions;
   if (legal.discardCount !== null) {
@@ -113,7 +102,6 @@ export function getActionDockLockReason(game: PlayerGameView): string | undefine
 
 export interface BuildPieceRule {
   label: string;
-  /** The tile's one short line when the board has no place for the piece ("No spot"). */
   noTargetNote: string;
   noTargetReason: string;
   outOfPiecesReason: string;
@@ -152,17 +140,6 @@ export const BUILD_PIECE_RULES: readonly BuildPieceRule[] = [
   },
 ];
 
-/**
- * How a build or development card tile reads right now:
- * - ready: it can be used now;
- * - short: the player can't pay for it. `missing` is the cards still needed (the tile shows just
- *   those), and `reason` says it in words for the tooltip and callout ("You need 1 Sheep and 1
- *   Wheat");
- * - blocked: something other than the price stops it; `note` is the tile's one short line
- *   ("No spot") and `reason` the full sentence. `by` says whether the supply ran out ("None
- *   left", which stands whatever the phase) or the board or the phase offers nothing right now
- *   ("No spot", "Not now").
- */
 export type ActionTileStatus =
   | { by: "board" | "supply"; kind: "blocked"; note: string; reason: string }
   | { kind: "ready" }
@@ -176,10 +153,6 @@ function getPriceStatus(
   return reason ? { kind: "short", missing: getMissingInventory(cost, resources), reason } : null;
 }
 
-/**
- * A building tile's status. The single place the checks and their order live: out of pieces, then
- * the price, then an open spot on the board.
- */
 export function getBuildTileStatus(
   rule: BuildPieceRule,
   game: PlayerGameView,
@@ -197,7 +170,6 @@ export function getBuildTileStatus(
     : { kind: "ready" };
 }
 
-/** The development card tile's status: an empty deck, then the price, then the buy check. */
 export function getDevelopmentCardTileStatus(
   game: PlayerGameView,
   me: PrivatePlayerState,
@@ -219,9 +191,7 @@ export function getDevelopmentCardTileStatus(
     : { by: "board", kind: "blocked", note: "Not now", reason: "You can't buy one right now" };
 }
 
-/** What a roll just paid the viewer, shown in the phase line until the next move. */
 export interface RollOutcome {
-  /** The move the roll was; the outcome only stands while it is still the latest one. */
   actionNumber: number;
   gains: ResourceInventory;
   sum: number;
@@ -233,11 +203,6 @@ function withoutFinalStop(text: string): string {
   return text.replace(/\.$/, "");
 }
 
-/**
- * The latest move in a few words, for the phase line where no log is in view: "You rolled 8:
- * +1 Wood", "Peter Bot rolled 6: you got +1 Wheat", "Mira ended the turn". The viewer reads as
- * "you" throughout; a table notice ("Game paused") stays as it is.
- */
 export function summarizeLatestMove(
   event: Pick<RoomEventView, "actorPlayerId" | "text"> | undefined,
   players: PlayerGameView["players"],
@@ -273,7 +238,6 @@ export function summarizeLatestMove(
   return `${who} ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
 }
 
-/** "+1 Wood, +2 Brick", or null when nothing was gained. */
 export function formatGains(gains: Readonly<ResourceInventory>): string | null {
   const parts = RESOURCE_ORDER.flatMap((resource) =>
     gains[resource] > 0 ? [`+${gains[resource]} ${RESOURCE_LABELS[resource]}`] : [],
@@ -281,10 +245,6 @@ export function formatGains(gains: Readonly<ResourceInventory>): string | null {
   return parts.length > 0 ? parts.join(", ") : null;
 }
 
-/**
- * The phase copy for the dock. During build and trade the detail line says what the roll just
- * gave the viewer, then what they can actually do, instead of a generic "build, trade or end".
- */
 export function getDockPhaseCopy(
   game: PlayerGameView,
   base: PhaseCopy,
@@ -319,7 +279,6 @@ const BUILD_NAMES: Readonly<Record<BuildPieceRule["piece"], string>> = {
   settlement: "settlement",
 };
 
-/** "Build a road or buy a dev card", or the nearest thing worth trading for. */
 function getBuildOptionsLine(game: PlayerGameView, me: PrivatePlayerState): string {
   const pieces = BUILD_PIECE_RULES.filter(
     (rule) => getBuildTileStatus(rule, game, me).kind === "ready",
@@ -333,7 +292,6 @@ function getBuildOptionsLine(game: PlayerGameView, me: PrivatePlayerState): stri
     return options.join(" or ");
   }
 
-  // Nothing is ready: name the goal that is fewest cards away (one or two), if there is one.
   const hasSettlement = game.board.buildings.some(
     (building) => building.playerId === me.id && building.kind === "settlement",
   );

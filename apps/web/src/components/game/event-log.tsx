@@ -32,7 +32,6 @@ export function EventLog({
   const [pinnedToLatest, setPinnedToLatest] = useState(true);
   const lastEventId = events.at(-1)?.id;
   const [seenEventId, setSeenEventId] = useState(lastEventId);
-  // Moves already in the log when it opened sit still; later ones pop in.
   const [openedAt] = useState(() =>
     events.reduce((latest, event) => Math.max(latest, event.createdAt), 0),
   );
@@ -56,7 +55,6 @@ export function EventLog({
       list.scrollTop = getLatestScrollTop(list);
     };
     showLatest();
-    // A hidden tab has no height to scroll; catch up on the moves it missed once it is shown.
     const observer = new ResizeObserver(showLatest);
     observer.observe(list);
     return () => observer.disconnect();
@@ -119,8 +117,6 @@ export function EventLog({
                 <div className="game-log-bubble">
                   <p className="game-log-head">
                     <strong className="game-log-name">{actor?.displayName ?? "Crew"}</strong>
-                    {/* The newest entry reads white and the rest muted (game-hud.css), so only
-                        the viewer's own moves carry a tag. */}
                     {actor?.id === viewerPlayerId ? (
                       <span className="game-you-tag">You</span>
                     ) : null}
@@ -174,11 +170,6 @@ export function EventLog({
   );
 }
 
-/**
- * Where the list rests on its newest move: scrolled to the end, unless the newest bubble is
- * taller than the list, in which case its name row stays in view at the top (just below the
- * scroll fade) and its later lines run under the bottom edge.
- */
 function getLatestScrollTop(list: HTMLElement): number {
   const end = list.scrollHeight - list.clientHeight;
   const newest = list.lastElementChild;
@@ -186,7 +177,6 @@ function getLatestScrollTop(list: HTMLElement): number {
     return end;
   }
   const fade = Number.parseFloat(getComputedStyle(list).getPropertyValue("--scroll-fade-size"));
-  // The list is the bubbles' offset parent (position: relative), so this ignores the scroll.
   const newestTop = newest.offsetTop - (Number.isFinite(fade) ? fade : 0);
   return Math.max(0, Math.min(end, newestTop));
 }

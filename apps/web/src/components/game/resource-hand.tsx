@@ -44,19 +44,11 @@ import { useHandDock } from "./hand-dock";
 import { useMediaQuery } from "./use-media-query";
 
 const DEVELOPMENT_STACK_ID = "game-hand-dev-cards";
-/** From md up the hand is one row of one fixed width in the dock (styles/game-dock.css). */
 const DOCK_ROW_QUERY = "(min-width: 48rem)";
-/**
- * The room kept for development cards holds three cards side by side from lg up and two at md
- * (--dock-dev-width in styles/game-dock.css); the victory point card takes the last of them.
- */
 const DEVELOPMENT_ROOM_QUERY = "(min-width: 64rem)";
-/** The victory point card's count, as the card flights name it. */
 const VICTORY_POINT_TARGET = getFlightEndpointKey({ kind: "hand-victory-point" });
-/** The counts cards fly to or from: the resource cards' and the victory point card's. */
 const HAND_TARGETS = [...RESOURCE_ORDER.map(getHandTarget), VICTORY_POINT_TARGET];
 
-/** Names that fit under a hand card. */
 const DEVELOPMENT_CARD_SHORT_LABELS: Readonly<Record<PlayableDevelopmentCardType, string>> = {
   knight: "Knight",
   monopoly: "Mono",
@@ -66,9 +58,7 @@ const DEVELOPMENT_CARD_SHORT_LABELS: Readonly<Record<PlayableDevelopmentCardType
 
 interface ResourceAnimation extends ResourceCardChange {
   id: string;
-  /** Stands in for cards a dropped flight never landed (card-flight-layer.tsx). */
   missed?: true;
-  /** Where the card's center was when the change landed, from the shelf's left edge. */
   x: number;
 }
 
@@ -84,7 +74,6 @@ type ResourceFlightStyle = CSSProperties & {
   "--resource-flight-x": string;
 };
 
-/** Each flight lands on its own card, fanned slightly from the center of the row. */
 function getResourceFlightStyle(animation: ResourceAnimation): ResourceFlightStyle {
   const index = RESOURCE_ORDER.indexOf(animation.resource);
   return {
@@ -97,7 +86,6 @@ function getResourceFlightStyle(animation: ResourceAnimation): ResourceFlightSty
 
 interface ScrollEdges {
   end: boolean;
-  /** Cards scrolled out of view past each end, and how many of them can be played now. */
   hiddenAfter: number;
   hiddenBefore: number;
   playableAfter: number;
@@ -129,12 +117,6 @@ function CardArt({ path }: { path: string }) {
   );
 }
 
-/**
- * A count chip that pops when its number changes. A change that cards fly in or out of the hand
- * shows only as they land or leave (`shown`, from useShownCounts), and then only brightens with
- * their landing (card-flight-layer.tsx), so one card never pops twice. `children` stand in for the
- * number (the victory point card's star).
- */
 function CountChip({
   children,
   count,
@@ -147,7 +129,6 @@ function CountChip({
   const [pop, setPop] = useState({ count, key: 0, shown });
   let { key } = pop;
   if (pop.count !== count || pop.shown !== shown) {
-    // Remounted, so popped, only when the count and the number shown change together.
     key += pop.count !== count && pop.shown !== shown ? 1 : 0;
     setPop({ count, key, shown });
   }
@@ -158,27 +139,6 @@ function CountChip({
   );
 }
 
-/**
- * The viewer's cards in one row: five resource cards (always shown, dimmed at zero), a thin
- * divider, the development cards they can play, then their victory point cards as one card of
- * their own, all the same size. Gains fly in and pop the card; spends fly out.
- *
- * Victory point cards are never played, so they stay out of the development cards' fan, stack and
- * "Dev ×N" count: one gold-marked card at the end of the hand says how many points they are worth
- * ("+2 VP"), and it shows only while the player holds one.
- *
- * From md up the hand keeps one width whatever it holds, so the dock never shifts as cards come
- * and go: after the resources it keeps room for the development cards, two cards wide at md and
- * three from lg up (styles/game-dock.css). The victory point card takes the last of those slots;
- * the playable kinds share the rest, side by side while they fit and fanned when they don't, each
- * overlapping the one after it, its art, count and Play pill still showing. With no victory point
- * card they spread over the whole room; with no development cards at all, a dashed card says so.
- * Where only one card's room is left for them (md, beside a victory point card), a lone kind shows
- * as itself and more gather into one "Dev ×N" stack that opens them in a small popover above the
- * hand. On phones the row shows every kind side by side while they fit the shelf and stacks them
- * when they don't, the victory point card after them; when the row still overflows, the hidden
- * end fades and an arrow scrolls it.
- */
 export function ResourceHand({
   actionNumber,
   isViewerTurn,
@@ -204,7 +164,6 @@ export function ResourceHand({
   const previousSnapshotRef = useRef<ResourceSnapshot | null>(null);
   const [resourceAnimations, setResourceAnimations] = useState<ResourceAnimation[]>([]);
   const [scrollEdges, setScrollEdges] = useState<ScrollEdges>(NO_SCROLL);
-  // Phones: the kinds don't fit the shelf side by side, so they gather into the stack.
   const [overflowsShelf, setOverflowsShelf] = useState(false);
   const [stackOpen, setStackOpen] = useState(false);
   const stackRef = useRef<HTMLDivElement>(null);
@@ -216,10 +175,8 @@ export function ResourceHand({
   } = splitDevelopmentHand(me.developmentCards);
   const kindCount = developmentKinds.length;
   const hasVictoryCard = victoryPoints > 0;
-  // A bought victory point card counts as it lands (card-flight-layer.tsx).
   const shownVictoryPoints = shownCountOf(VICTORY_POINT_TARGET, victoryPoints);
   const isPlayable = (card: DevelopmentKind) => playableDevelopmentCards.includes(card.id);
-  // From md up: the cards the room holds side by side once the victory point card has its slot.
   const fanSlots = (wideRoom ? 3 : 2) - (hasVictoryCard ? 1 : 0);
   const showStack = kindCount > 1 && (dockRow ? fanSlots < 2 : overflowsShelf);
   const fanOverlaps = kindCount > fanSlots;
@@ -250,7 +207,6 @@ export function ResourceHand({
       return;
     }
 
-    // Cards flying in or out from the table (card-flight-layer.tsx) show themselves.
     const changes = getResourceCardChanges(
       previousSnapshot.resources,
       nextSnapshot.resources,
@@ -265,7 +221,7 @@ export function ResourceHand({
       ...current.filter((animation) => animation.missed),
       ...animations,
     ]);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- reruns when a count changes, not when the resources object is replaced
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [
     actionNumber,
     flightStore,
@@ -277,7 +233,6 @@ export function ResourceHand({
     me.resources.wheat,
   ]);
 
-  // Cards a dropped burst was to fly into or out of the hand: the hand shows them itself.
   useEffect(() => {
     if (!flightStore) {
       return;
@@ -314,10 +269,6 @@ export function ResourceHand({
     }
   };
 
-  // Measured before paint, so the row never shows a frame with the wrong cards. From md up the
-  // row has its own fixed gaps (the CSS's), so only the scroll edges are kept up to date; on
-  // phones the stack and the gap are fitted to the shelf too. It re-measures when cards are added
-  // or removed; the list's own box does not resize then.
   useLayoutEffect(() => {
     const cardList = cardListRef.current;
     if (!cardList) {
@@ -325,8 +276,6 @@ export function ResourceHand({
     }
 
     const measure = () => {
-      // Measured against the shelf, whose width does not change with the scroll arrows, so the
-      // stack never flips back and forth as the arrows come and go.
       const shelfWidth = shelfRef.current?.offsetWidth ?? cardList.clientWidth;
       if (dockRow) {
         cardList.style.removeProperty("--hand-gap");
@@ -342,7 +291,6 @@ export function ResourceHand({
     return () => resizeObserver.disconnect();
   }, [dockRow, handCardCount, kindCount, showStack]);
 
-  // The stack's popover closes on any press outside it and on Escape.
   useEffect(() => {
     if (!popoverOpen) {
       return;
@@ -369,7 +317,6 @@ export function ResourceHand({
     };
   }, [popoverOpen]);
 
-  /** One kind of development card; `fanIndex` places it in the fan. */
   const renderDevelopmentCard = (card: DevelopmentKind, fanIndex?: number) => {
     const playable = isPlayable(card);
     const note = playable
@@ -414,10 +361,6 @@ export function ResourceHand({
     );
   };
 
-  /**
-   * The "Dev ×N" stack of the playable kinds: a card of the row on phones, and the room left beside
-   * the victory point card at md.
-   */
   const renderStack = (Element: "div" | "li") => (
     <Element
       className="game-hand-card"
@@ -451,12 +394,6 @@ export function ResourceHand({
     </Element>
   );
 
-  /**
-   * The victory point cards as one card at the end of the hand: never played, so no Play pill. A
-   * bought one still in the air keeps its slot, so it lands there, and shows as it lands; the card
-   * then pops in once (remounted), and a later one only brightens its star as it lands. The slot
-   * itself never fades in, so the flight layer finds it showing the moment the card leaves.
-   */
   const renderVictoryCard = () => {
     const arriving = shownVictoryPoints === 0;
     const words = describeVictoryPoints(victoryPoints);
@@ -484,10 +421,6 @@ export function ResourceHand({
     );
   };
 
-  // From md up: the room kept for the development cards, the same width whatever it holds. The
-  // victory point card follows it in its last slot, and the room gives that slot up to it. With no
-  // development cards at all, a dashed card; with victory point cards alone, the playable kinds'
-  // part of the room stays empty.
   const developmentArea = !dockRow ? null : showStack ? (
     <li className="game-hand-dev" data-beside-vp={hasVictoryCard || undefined}>
       {renderStack("div")}
@@ -565,7 +498,6 @@ export function ResourceHand({
             const displayedCount = picking?.preserveHandAppearance
               ? me.resources[resource]
               : available;
-            // Cards still flying in or out count as they land or leave.
             const shownCount = shownCountOf(getHandTarget(resource), displayedCount);
             const name = RESOURCE_LABELS[resource];
 
@@ -685,18 +617,15 @@ export function ResourceHand({
   );
 }
 
-/** The hand card's count, as the flights and the store name it. */
 function getHandTarget(resource: ResourceType): string {
   return getFlightEndpointKey({ kind: "hand", resource });
 }
 
-/** Each change as a flight onto its card, wherever the row is aligned or scrolled. */
 function placeResourceAnimations(
   shelf: HTMLElement,
   changes: readonly ResourceCardChange[],
   idPrefix: string,
 ): ResourceAnimation[] {
-  // Kept inside the shelf.
   const shelfBox = shelf.getBoundingClientRect();
   return changes.map((change) => {
     const cardBox = shelf
@@ -711,12 +640,6 @@ function placeResourceAnimations(
   });
 }
 
-/**
- * A row that fits keeps the resting gap. One that is only a little too wide closes its gaps (down
- * to the smallest gap) so every card stays in view. While the row scrolls, widen the gap between
- * cards so the cards in view fill the row edge to edge: no card is cut in half at the arrow, and
- * no dead space is left before it.
- */
 function fitCardGap(list: HTMLElement, shelfWidth: number) {
   const card = list.querySelector<HTMLElement>(":scope > .game-hand-card");
   if (!card) {
@@ -725,15 +648,11 @@ function fitCardGap(list: HTMLElement, shelfWidth: number) {
   const restingGap = getRestingGap();
   const cardWidth = card.offsetWidth;
   const cardCount = list.querySelectorAll(":scope > .game-hand-card").length;
-  // The divider between resource and development cards takes its own width and one more gap.
   const divider = list.querySelector<HTMLElement>(":scope > .game-hand-divider");
   const dividerRoom = divider ? divider.offsetWidth + restingGap : 0;
-  // Whether the row fits is judged on the whole shelf, before the scroll arrows take their
-  // gutters; the gap is then fitted between the arrows.
   const fits =
     cardCount * cardWidth + (cardCount - 1) * restingGap <=
     shelfWidth - 2 * restingGap - dividerRoom + 1;
-  // The room left for gaps once the cards, the divider and the row's padding are laid out.
   const gapCount = cardCount - 1 + (divider ? 1 : 0);
   const gapRoom =
     shelfWidth - 2 * restingGap - cardCount * cardWidth - (divider ? divider.offsetWidth : 0);
@@ -743,7 +662,6 @@ function fitCardGap(list: HTMLElement, shelfWidth: number) {
   }
   const cardsInView = (room: number) =>
     Math.floor((room + restingGap + 1) / (cardWidth + restingGap));
-  // The divider only takes room from the first view when it falls inside it.
   const cardsAfterDivider = divider
     ? list.querySelectorAll(":scope > .game-hand-divider ~ .game-hand-card").length
     : 0;
@@ -759,22 +677,14 @@ function getRem(): number {
   return Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 }
 
-/** --ui-space-2: the card row's resting gap and its inline padding. */
 function getRestingGap(): number {
   return 0.5 * getRem();
 }
 
-/** --ui-space-1: the closest the cards may sit before the development cards gather up. */
 function getSmallestGap(): number {
   return 0.25 * getRem();
 }
 
-/**
- * Whether the playable kinds must gather into one stack: the row laid out with every kind side by
- * side (five resource cards, the divider, one card per kind, then any victory point card: `slots`
- * cards in all), at the smallest gap, would be wider than `room`. With one kind there is nothing to
- * gather.
- */
 function needsStack(list: HTMLElement, room: number, kinds: number, slots: number): boolean {
   const card = list.querySelector<HTMLElement>(":scope > .game-hand-card");
   const divider = list.querySelector<HTMLElement>(":scope > .game-hand-divider");
@@ -786,10 +696,6 @@ function needsStack(list: HTMLElement, room: number, kinds: number, slots: numbe
   return needed > room + 1;
 }
 
-/**
- * An arrow at one end of the card row, with a "+3" chip for the cards past it: gold when any of
- * them can be played now, so a playable card is never out of sight unnoticed.
- */
 function ScrollArrow({
   edge,
   hidden,
@@ -799,7 +705,6 @@ function ScrollArrow({
   edge: "end" | "start";
   hidden: number;
   onClick(): void;
-  /** How many of the cards past the arrow can be played now. */
   playable: number;
 }) {
   const where = edge === "end" ? "more" : "earlier";
@@ -829,11 +734,6 @@ function ScrollArrow({
   );
 }
 
-/**
- * Which ends of the card row are scrolled out of view, and how many cards lie past each. With
- * `shelfWidth`, a row that fits the whole shelf counts as fitting even while the arrows' gutters
- * still narrow it, so the arrows never keep themselves in view.
- */
 function getScrollEdges(current: ScrollEdges, list: HTMLElement, shelfWidth?: number): ScrollEdges {
   if (shelfWidth !== undefined && list.scrollWidth <= shelfWidth + 1) {
     return NO_SCROLL;
@@ -849,7 +749,6 @@ function getScrollEdges(current: ScrollEdges, list: HTMLElement, shelfWidth?: nu
     if (!(card instanceof HTMLElement) || !card.classList.contains("game-hand-card")) {
       continue;
     }
-    // A card counts as hidden once more than half of it is out of view.
     const center = card.offsetLeft - list.offsetLeft + card.offsetWidth / 2;
     const playable = card.dataset.playable !== undefined;
     if (center > viewEnd) {

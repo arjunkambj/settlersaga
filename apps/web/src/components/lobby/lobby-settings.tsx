@@ -39,11 +39,9 @@ const TURN_TIMER_CHOICES = TURN_TIMER_OPTIONS.map((seconds) => ({
 }));
 
 export interface LobbySettingsProps {
-  /** Locks every control, e.g. while the game is starting. */
   readonly disabled: boolean;
   readonly humanCount: number;
   readonly onChange: (value: LobbySettingsValue) => void;
-  /** Shows the settings without letting this viewer change them. */
   readonly readOnly: boolean;
   readonly value: LobbySettingsValue;
 }

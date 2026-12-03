@@ -37,7 +37,6 @@ import type {
 
 type StrategicBotDifficulty = Exclude<BotDifficulty, "easy">;
 
-/** Bots stop feeding a proposer this many public points short of the target. */
 const TRADE_REFUSAL_VICTORY_POINT_MARGIN = 2;
 
 function tileProduction(state: GameState, tileId: string) {
@@ -146,7 +145,6 @@ function robberTileScore(state: GameState, playerId: PlayerId, tileId: string) {
       return score - numberScore * weight * 10;
     }
 
-    // Hand sizes are public; only the total is read.
     const handSize = totalResources(requirePlayer(state, building.playerId).resources);
     return score + numberScore * weight * 10 + handSize;
   }, 0);
@@ -220,7 +218,6 @@ function chooseTradeTowardCost(
   return undefined;
 }
 
-/** The next thing worth saving for, whether or not it is affordable yet. */
 function chooseTargetBuildCost(state: GameState, player: PlayerState) {
   if (player.piecesRemaining.cities > 0 && getCityVertexKeys(state, player.id).length > 0) {
     return BUILD_COSTS.city;
@@ -257,7 +254,6 @@ function chooseBuildCommand(
   }
 
   const targetCost = chooseTargetBuildCost(state, player);
-  // A card bought with the cards the next build needs only pushes that build further away.
   if (
     legal.canBuyDevelopmentCard &&
     (targetCost === DEVELOPMENT_CARD_COST ||
@@ -299,11 +295,6 @@ function acceptsTrade(state: GameState, bot: PlayerState, offer: TradeOffer) {
   );
 }
 
-/**
- * What a bot asks for instead when it holds the cards an offer wants but the offer does not help
- * it: the same number of cards, all of the resource its next build is most short of. Nothing when
- * no such swap would bring that build closer.
- */
 function chooseCounterOffer(state: GameState, bot: PlayerState, offer: TradeOffer) {
   const proposer = requirePlayer(state, offer.proposerPlayerId);
 
@@ -321,7 +312,6 @@ function chooseCounterOffer(state: GameState, bot: PlayerState, offer: TradeOffe
 
   const afterPaying = subtractResources(bot.resources, offer.want);
   const shortBy = (resource: ResourceType) => target[resource] - afterPaying[resource];
-  // Ties go to the earlier resource in RESOURCE_TYPES, so the choice is the same on every replay.
   const needed = RESOURCE_TYPES.filter(
     (resource) => offer.want[resource] === 0 && shortBy(resource) > 0,
   ).reduce<ResourceType | null>(
@@ -340,10 +330,6 @@ function chooseCounterOffer(state: GameState, bot: PlayerState, offer: TradeOffe
   return sameAsOffer || !helps ? null : { give, want: { ...offer.want } };
 }
 
-/**
- * Estimates each opponent's hand from public information only: their hand size split in
- * proportion to what their buildings produce.
- */
 function estimateOpponentResources(state: GameState, playerId: PlayerId) {
   const topology = boardTopology(state);
   const estimate = emptyInventory();
@@ -411,7 +397,6 @@ function chooseDevelopmentCardCommand(
   }
   if (playableCards.includes("monopoly")) {
     const resource = chooseMonopolyResource(state, player.id);
-    // Keep the card for later rather than naming a resource nobody is likely to hold.
     if (estimateOpponentResources(state, player.id)[resource] >= 1) {
       return { kind: "play_monopoly", resource };
     }
@@ -558,13 +543,11 @@ export function chooseAutomatedCommand(state: GameState, playerId: PlayerId): Ga
   const offer = state.tradeOffer;
 
   if (!player.isBot) {
-    // A timed-out human only takes the required actions, never optional plays or builds.
     return requiredActionOnly(state, legal) ?? chooseStrategicCommand(state, player, legal, "hard");
   }
 
   if (offer && legal.canRespondToTrade) {
     const accept = acceptsTrade(state, player, offer);
-    // Easy bots only say yes or no.
     const counter =
       accept || player.botDifficulty === "easy" ? null : chooseCounterOffer(state, player, offer);
 
@@ -578,10 +561,6 @@ export function chooseAutomatedCommand(state: GameState, playerId: PlayerId): Ga
     : chooseStrategicCommand(state, player, legal, player.botDifficulty);
 }
 
-/**
- * The simplest legal move for any required player: required actions only, first legal choice.
- * Automation can fall back to it when a strategy fails.
- */
 export function chooseFallbackCommand(state: GameState, playerId: PlayerId): GameCommand {
   const legal = getLegalActions(state, playerId);
   return (

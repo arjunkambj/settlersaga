@@ -5,7 +5,6 @@ import { SITE_NAME } from "@/lib/site";
 const FEWEST_PLAYERS = Math.min(...PLAYER_COUNTS);
 const MOST_PLAYERS = Math.max(...PLAYER_COUNTS);
 
-/** What people ask before their first game, answered at the end of the how-to-play page. */
 export const COMMON_QUESTIONS: readonly { answer: string; question: string }[] = [
   {
     answer: "Yes. The whole game is free to play in your browser, with nothing to download.",

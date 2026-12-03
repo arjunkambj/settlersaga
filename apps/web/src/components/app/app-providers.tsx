@@ -9,7 +9,6 @@ import { MenuScreen, MenuScreenText } from "@/components/app/menu-screen";
 import { isUiPreviewMode } from "@/components/app/ui-preview-modes";
 import { FullPageStatus } from "@/components/ui/full-page-status";
 
-// Loaded on demand so the fixture screens stay out of the playable routes' bundle.
 const UiPreview = dynamic(() =>
   import("@/components/app/ui-preview").then((module) => module.UiPreview),
 );
@@ -18,18 +17,7 @@ const isConfigured = Boolean(
   process.env.NEXT_PUBLIC_CONVEX_URL && process.env.NEXT_PUBLIC_HEXCLAVE_PROJECT_ID,
 );
 
-/**
- * Shared by every playable route, so the signed-in session (and the music it hosts) survives
- * navigation between home and a room.
- */
-export function AppProviders({
-  children,
-  signedOut,
-}: {
-  children: ReactNode;
-  /** The server saw no saved sign-in, so the first paint is the welcome screen. */
-  signedOut: boolean;
-}) {
+export function AppProviders({ children, signedOut }: { children: ReactNode; signedOut: boolean }) {
   if (!isConfigured) return <SetupRequired />;
 
   const app = <AppSessionProvider initiallySignedOut={signedOut}>{children}</AppSessionProvider>;
@@ -42,7 +30,6 @@ export function AppProviders({
   );
 }
 
-// Development only: `?preview=<mode>&seed=<seed>` renders a screen from fixture data, signed out.
 function DevPreviewSwitch({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
   const mode = searchParams.get("preview");

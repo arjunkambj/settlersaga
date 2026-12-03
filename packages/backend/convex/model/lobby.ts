@@ -56,10 +56,6 @@ export async function createRoomRecord(
   };
 }
 
-/**
- * Seats the host first, then the other humans, then `botCount` bots, dropping or adding bots as
- * needed so the seat indexes run from zero without gaps.
- */
 export async function reconcileWaitingSeats(
   ctx: WriteCtx,
   room: RoomRecord,
@@ -156,10 +152,6 @@ export async function startRoomGame(
   ]);
 }
 
-/**
- * Closes a room that has no humans left: nobody can open it again, its game stops, and the
- * hourly purge deletes it together with everything that belongs to it.
- */
 export async function closeRoom(ctx: WriteCtx, room: RoomDoc): Promise<void> {
   const game = room.gameId ? await ctx.db.get("games", room.gameId) : null;
   await Promise.all([

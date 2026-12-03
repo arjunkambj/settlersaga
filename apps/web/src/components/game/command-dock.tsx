@@ -11,14 +11,6 @@ import { BuildActions } from "./build-actions";
 import { StealChooser } from "./steal-chooser";
 import { TurnClock, TurnControl } from "./turn-control";
 
-/**
- * The dock's command half, beside the hand: Build & Trade (or the steal chooser while the viewer
- * picks a victim), then the turn slot with the clock and the Roll or End turn button. Whose turn
- * it is and what to do now are in the turn card just above the turn slot (turn-card.tsx). The
- * parts are separate grid items of the footer (styles/game-layout.css): at xl the turn card and
- * the turn slot are the foot of the rail, below xl they end the dock row. Once the game is over
- * the turn slot holds "Show results" while the results are hidden.
- */
 export function CommandDock({
   botThinking,
   buildMode,

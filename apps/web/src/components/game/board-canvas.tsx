@@ -71,7 +71,6 @@ interface StaticScene {
 }
 
 interface DynamicScene {
-  /** When each piece that is still landing appeared (performance.now()), by its arrival key. */
   arrivals: ReadonlyMap<string, number>;
   boardLayout: BoardLayout;
   buildings: Board["buildings"];
@@ -91,9 +90,6 @@ type SceneRenderer<Scene> = (
 
 const MAX_CANVAS_PIXEL_RATIO = 3;
 
-// The sizes below are multiples of the tile radius (center to corner), so every
-// map keeps the same proportions whatever radius its layout fits.
-/** Half the sand seam between neighbouring tiles. */
 const TILE_GAP = 0.045;
 const GROUND_TEXTURE_OPACITY = 0.4;
 const TILE_BEVEL = 0.05;
@@ -101,37 +97,25 @@ const TERRAIN_FEATURE_WIDTH = 1.0;
 const TERRAIN_FEATURE_OFFSET_Y = -0.43;
 const TOKEN_RADIUS = 0.28;
 const TOKEN_OFFSET_Y = 0.3;
-// Piece art is drawn at these sizes; each image leaves room around the piece.
 const SETTLEMENT_ART_SIZE = 0.68;
 const CITY_ART_SIZE = 0.9;
-// A road is a raised wooden bar: its top face is ROAD_WIDTH wide and its side
-// shows ROAD_DEPTH below it, straight down whatever the road's angle, like the
-// houses' own walls under their roofs.
 const ROAD_WIDTH = 0.13;
 const ROAD_DEPTH = 0.05;
 const ROAD_OUTLINE = 0.03;
-/** How far a road end that joins nothing stops short of its corner. */
 const ROAD_END_GAP = 0.13;
 const ROBBER_SIZE = 0.9;
-/** The robber stands on the tile's art, above the number, so the number stays readable. */
 const ROBBER_OFFSET_Y = -0.4;
-/** On a tile without a number (the desert) it stands in the middle. */
 const ROBBER_OFFSET_Y_NO_NUMBER = 0.05;
 const PORT_WALKWAY_WIDTH = 0.2;
 
-/** How long a newly built piece takes to land: a house drops in and bounces, a road lays down. */
 const PIECE_ARRIVAL_MS = 520;
-/** How far above its corner a new house starts its drop. */
 const PIECE_ARRIVAL_DROP = 0.6;
 
-/** Placement targets: a small ring (or an edge slot) at rest, the real piece on hover. */
 const VERTEX_MARKER_RADIUS = 0.14;
 const VERTEX_GLOW_RADIUS = 0.36;
 const TARGET_DISABLED_ALPHA = 0.2;
-/** A hovered spot previews the piece see-through, so it never reads as already built. */
 const TARGET_PREVIEW_ALPHA = 0.5;
 
-/** The terrain whose icon marks each resource's harbor. */
 const RESOURCE_TERRAIN: Readonly<Record<ResourceType, TerrainType>> = {
   brick: "hills",
   sheep: "pasture",
@@ -180,7 +164,6 @@ export const BoardCanvas = memo(function BoardCanvas({
     renderScale,
     tiles: board.tiles,
   };
-  // Mutated by usePieceArrivals and read when the layer draws; the same map for the board's life.
   const [arrivals] = useState(() => new Map<string, number>());
   const dynamicScene: DynamicScene = {
     arrivals,
@@ -236,7 +219,6 @@ function useCanvasLayer<Scene>(
   const sceneRef = useRef(scene);
   const scheduleDrawRef = useRef<() => void>(() => undefined);
 
-  // Before the redraw below, so a draw always paints the committed scene.
   useLayoutEffect(() => {
     sceneRef.current = scene;
   });
@@ -291,7 +273,6 @@ function useCanvasLayer<Scene>(
     scheduleDrawRef.current();
   }, [sceneKey]);
 
-  /** Redraws the layer on the next frame with its current scene, for animation. */
   return useCallback(() => scheduleDrawRef.current(), []);
 }
 
@@ -299,11 +280,6 @@ const buildingArrivalKey = ({ kind, vertexKey }: Board["buildings"][number]) =>
   `building:${kind}:${vertexKey}`;
 const roadArrivalKey = ({ edgeKey }: Board["roads"][number]) => `road:${edgeKey}`;
 
-/**
- * Notices pieces that appear after the board first draws (a new road, a house, a city in place
- * of a house) and keeps redrawing until they have landed. Pieces already on the board when it
- * loads, and every piece for players who prefer reduced motion, appear without moving.
- */
 function usePieceArrivals(board: Board, arrivals: Map<string, number>, redraw: () => void) {
   const knownRef = useRef<ReadonlySet<string> | null>(null);
   const pieceKeys = [
@@ -311,7 +287,6 @@ function usePieceArrivals(board: Board, arrivals: Map<string, number>, redraw: (
     ...board.roads.map(roadArrivalKey),
   ].join("\n");
 
-  // A layout effect, so a new piece is marked before the frame that first draws it.
   useLayoutEffect(() => {
     const current = new Set(pieceKeys.split("\n").filter(Boolean));
     const known = knownRef.current;
@@ -348,7 +323,6 @@ function usePieceArrivals(board: Board, arrivals: Map<string, number>, redraw: (
   }, [arrivals, pieceKeys, redraw]);
 }
 
-/** How far a piece is through its landing, from 0 (just appeared) to 1 (landed or never moving). */
 function getArrivalProgress(scene: DynamicScene, key: string, now: number): number {
   const start = scene.arrivals.get(key);
   return start === undefined ? 1 : Math.min(1, Math.max(0, (now - start) / PIECE_ARRIVAL_MS));
@@ -356,7 +330,6 @@ function getArrivalProgress(scene: DynamicScene, key: string, now: number): numb
 
 const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3;
 
-/** Overshoots past 1 and settles back, for a landing bounce. */
 function easeOutBack(progress: number): number {
   const overshoot = 1.9;
   return 1 + (overshoot + 1) * (progress - 1) ** 3 + overshoot * (progress - 1) ** 2;
@@ -399,10 +372,6 @@ async function renderDynamicScene(
   });
 }
 
-/**
- * Draws right away with the images that have already arrived (terrain falls back to flat
- * color), then once more when the rest have loaded, so the island never waits on its textures.
- */
 async function drawWhileImagesLoad(
   paths: readonly string[],
   isCancelled: () => boolean,
@@ -461,8 +430,6 @@ function prepareCanvas(
   return context;
 }
 
-/** Board colors come from the CSS tokens in styles/game-board.css. Colors mixed
-    with `withAlpha` must be 6-digit hex. */
 function getBoardPalette(canvas: HTMLCanvasElement) {
   const styles = getComputedStyle(canvas);
   const color = (name: string) => styles.getPropertyValue(`--${name}`).trim();
@@ -553,10 +520,6 @@ function drawTerrain(
   }
 }
 
-/**
- * Foam, shallows and a sand beach around the island. Each ring is every tile's
- * hexagon grown by the same amount, so together they trace the coastline.
- */
 function drawIsland(
   context: CanvasRenderingContext2D,
   points: readonly PixelCoordinate[],
@@ -579,12 +542,6 @@ function drawIsland(
   }
 }
 
-/**
- * One terrain tile: the terrain's flat color with its ground texture faded over
- * it, the terrain's feature at the same size and spot on every tile, and one frame
- * shared by every tile. The flat color carries the terrain; the texture only adds
- * warmth, so it stays quiet behind the number token.
- */
 function drawTile(
   context: CanvasRenderingContext2D,
   point: PixelCoordinate,
@@ -618,8 +575,6 @@ function drawTile(
     );
     context.globalAlpha = 1;
   }
-  // A raised-tile bevel, the same on every tile: lit along the top edges,
-  // shaded along the bottom ones.
   const bevel = context.createLinearGradient(point.x, point.y - radius, point.x, point.y + radius);
   bevel.addColorStop(0, withAlpha(palette.highlight, 0.7));
   bevel.addColorStop(0.45, withAlpha(palette.highlight, 0));
@@ -669,7 +624,6 @@ function drawNumberToken(
   context.fillStyle = palette.tokenEdge;
   context.fill();
   context.restore();
-  // The same dark keyline as the pieces keeps the pale token crisp on pale tiles.
   createRoundedHexagonPath(context, point, radius + 1.5, 7, 0);
   context.lineWidth = 3;
   context.strokeStyle = withAlpha(palette.pieceShadow, 0.85);
@@ -741,7 +695,6 @@ function drawPorts(
   }
 }
 
-/** A wooden pier from a harbor corner out to its ship. */
 function drawDock(
   context: CanvasRenderingContext2D,
   start: PixelCoordinate,
@@ -762,7 +715,6 @@ function drawDock(
   context.restore();
 }
 
-/** The harbor ship, with its trade printed on the sail: the resource (or "?") and the rate. */
 function drawPort(
   context: CanvasRenderingContext2D,
   placement: PortPlacement,
@@ -806,12 +758,6 @@ function drawPort(
   context.restore();
 }
 
-/**
- * Roads are drawn in passes (every outline, then every painted fill), so a
- * player's roads that meet at a corner join into one continuous path. A road end
- * with no road of the same player beyond it stops short of the corner, so rival
- * roads that share a corner never overlap.
- */
 function drawRoads(
   context: CanvasRenderingContext2D,
   scene: DynamicScene,
@@ -845,7 +791,6 @@ function drawRoads(
       joins(startKey),
       joins(endKey),
     );
-    // A new road lays down from one corner to the other.
     const laid = easeOutCubic(getArrivalProgress(scene, roadArrivalKey(road), now));
     return [
       {
@@ -873,10 +818,6 @@ interface RoadSegment extends RoadEnds {
   color: string;
 }
 
-/**
- * Raised wooden roads, drawn in passes (every outline, then every side face,
- * then every top face) so roads that meet at a corner join into one path.
- */
 function drawRoadSegments(
   context: CanvasRenderingContext2D,
   segments: readonly RoadSegment[],
@@ -891,7 +832,6 @@ function drawRoadSegments(
 
   context.save();
   context.lineCap = "round";
-  // One shadow under the whole bar; the outline sweep below would stack it.
   context.save();
   applyShadow(context, shadow);
   context.lineWidth = width + outline * 2;
@@ -919,7 +859,6 @@ function drawRoadSegments(
   }
 }
 
-/** Strokes a road from its top face down to its base, sweeping out the raised bar. */
 function sweepRoad(context: CanvasRenderingContext2D, road: RoadEnds, depth: number) {
   for (const step of [0, 0.5, 1]) {
     traceRoad(context, road, depth * step);
@@ -927,7 +866,6 @@ function sweepRoad(context: CanvasRenderingContext2D, road: RoadEnds, depth: num
   }
 }
 
-/** Pulls each road end that does not join another road back from its corner by `gap`. */
 function trimRoadEnds(
   start: PixelCoordinate,
   end: PixelCoordinate,
@@ -951,7 +889,6 @@ interface RoadEnds {
   start: PixelCoordinate;
 }
 
-/** The two corners an edge runs between, from its midpoint and angle. */
 function getRoadEnds(center: PixelCoordinate, angle: number, tileRadius: number): RoadEnds {
   const half = tileRadius / 2;
   const dx = Math.cos((angle * Math.PI) / 180) * half;
@@ -968,11 +905,6 @@ function traceRoad(context: CanvasRenderingContext2D, { end, start }: RoadEnds, 
   context.lineTo(end.x, end.y + drop);
 }
 
-/**
- * A road's top face: painted wood in the seat color with a lit upper rim and
- * plank seams laid across it. The seams run across the road at every angle, so
- * nothing in the shading turns with it.
- */
 function drawRoadTop(
   context: CanvasRenderingContext2D,
   road: RoadSegment,
@@ -990,7 +922,6 @@ function drawRoadTop(
   context.fill();
   context.clip();
   if (texture) {
-    // The middle band of the painted wood: its grain, without its top-lit edge.
     const art = getPlayerPieceArt(texture, ROAD_TEXTURE_ASSET_PATH, road.color);
     const band = art.height * 0.4;
     const tileLength = (art.width / band) * width;
@@ -1039,7 +970,6 @@ function drawBuildings(
       continue;
     }
 
-    // A new house or city drops onto its corner, grows past its size and settles.
     const progress = getArrivalProgress(scene, buildingArrivalKey(building), now);
     const drop = (1 - easeOutCubic(progress)) * tileRadius * PIECE_ARRIVAL_DROP;
     const scale = 0.55 + 0.45 * easeOutBack(progress);
@@ -1058,7 +988,6 @@ function drawBuildings(
   }
 }
 
-/** A building centered on the current origin. */
 function drawBuildingArt(
   context: CanvasRenderingContext2D,
   art: HTMLCanvasElement,
@@ -1075,7 +1004,6 @@ function getPlayerTint(scene: DynamicScene, playerId: string, palette: BoardPale
   return palette.players[scene.playerThemes.get(playerId) ?? "red"];
 }
 
-/** A soft drop shadow under a piece. */
 interface PieceShadow {
   blur: number;
   color: string;
@@ -1092,10 +1020,6 @@ function applyShadow(context: CanvasRenderingContext2D, shadow: PieceShadow) {
   context.shadowOffsetY = shadow.offsetY;
 }
 
-/**
- * The robber stands on the tile's art, over the resource it blocks, and leaves
- * the number below it readable; on a tile without a number it stands in the middle.
- */
 function getRobberPoint(
   tilePoint: PixelCoordinate,
   tileRadius: number,
@@ -1152,8 +1076,6 @@ function drawTargets(
   palette: BoardPalette,
 ) {
   const { tileRadius } = scene.boardLayout;
-  // The hovered target paints last so its glow and full-size preview are never
-  // clipped by a neighbouring marker.
   const ordered = [...scene.targets].sort(
     (first, second) => Number(Boolean(first.highlighted)) - Number(Boolean(second.highlighted)),
   );
@@ -1182,7 +1104,6 @@ function drawTargets(
   }
 }
 
-/** Legal settlement/city corner: a marker ring at rest, the piece itself on hover. */
 function drawVertexTarget(
   context: CanvasRenderingContext2D,
   target: BoardCanvasTarget,
@@ -1222,7 +1143,6 @@ function drawVertexTarget(
   context.restore();
 }
 
-/** Legal road edge: a slot along the edge at rest, the road itself on hover. */
 function drawRoadTarget(
   context: CanvasRenderingContext2D,
   target: BoardCanvasTarget,
@@ -1257,8 +1177,6 @@ function drawRoadTarget(
       ),
     );
   } else {
-    // A soft, see-through bar a little shorter than the edge, so the corner
-    // rings stay clear; the target's CSS ripple makes it pulse.
     context.save();
     context.translate(target.point.x, target.point.y);
     context.rotate((target.angle * Math.PI) / 180);
@@ -1317,10 +1235,6 @@ function drawRobberTarget(
   context.restore();
 }
 
-/**
- * The resting affordance: a white ring with a firm dark keyline, so every legal
- * spot stands out on the pale sand seams as well as on the dark forest tiles.
- */
 function drawMarkerRing(
   context: CanvasRenderingContext2D,
   palette: BoardPalette,
@@ -1341,10 +1255,6 @@ function drawMarkerRing(
 
 let seeThroughLayer: HTMLCanvasElement | null = null;
 
-/**
- * Draws a preview at full strength on a scratch layer, then lays the whole layer
- * down at `alpha`, so the preview's overlapping parts do not stack into a solid piece.
- */
 function drawSeeThrough(
   context: CanvasRenderingContext2D,
   alpha: number,
@@ -1372,7 +1282,6 @@ function drawSeeThrough(
   context.restore();
 }
 
-/** The hover affordance: a soft player-tinted pool under the previewed piece. */
 function drawTargetGlow(context: CanvasRenderingContext2D, accent: string, createPath: () => void) {
   context.save();
   context.shadowBlur = 22;

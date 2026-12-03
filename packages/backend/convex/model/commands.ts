@@ -11,7 +11,6 @@ const RESOURCE_NAMES: Readonly<Record<ResourceType, string>> = {
   wheat: "Wheat",
 };
 
-/** JSON with sorted object keys, so a retried command compares equal whatever its key order. */
 export function serializeCommand(command: GameCommand): string {
   return JSON.stringify(command, (_key, value: unknown) =>
     value !== null && typeof value === "object" && !Array.isArray(value)
@@ -22,10 +21,6 @@ export function serializeCommand(command: GameCommand): string {
   );
 }
 
-/**
- * The other player a logged move names in its text, so the room may know them: a confirmed
- * trade's partner. Nothing for any other move.
- */
 export function commandTargetPlayerId(command: GameCommand): string | undefined {
   return command.kind === "confirm_trade" ? command.partnerPlayerId : undefined;
 }
@@ -77,7 +72,6 @@ function formatProduction(state: GameState, nextState: GameState): string {
     .join(", ");
 }
 
-/** The player who lost a card to the actor during this command, if any. */
 function stolenFrom(state: GameState, nextState: GameState, actorPlayerId: string) {
   return state.players.find(
     (player) =>
@@ -91,7 +85,6 @@ export function commandEventKind(
   state: GameState,
   nextState: GameState,
 ): GameEventKind {
-  // Moving the robber next to a single opponent steals from them in the same command.
   return command.kind === "move_robber" &&
     handSize(nextState, actorPlayerId) > handSize(state, actorPlayerId)
     ? "move_robber_and_steal"

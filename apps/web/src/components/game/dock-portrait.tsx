@@ -7,10 +7,6 @@ import { getPlayerColor } from "@/lib/game/view";
 
 import { usePortraitSources } from "./portrait-sources-context";
 
-/**
- * The player's portrait in a round frame filled with their color: the same picture the crew list
- * shows for them. Size comes from the parent's CSS.
- */
 export function DockPortrait({
   player,
 }: {
@@ -29,7 +25,6 @@ export function DockPortrait({
         loading="eager"
         sizes="3rem"
         src={src}
-        // Profile photos come from the sign-in provider; only the game's own art is resized.
         unoptimized={!src.startsWith("/")}
         width={256}
       />

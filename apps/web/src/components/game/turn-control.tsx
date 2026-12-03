@@ -20,10 +20,6 @@ import {
   type CountdownStatus,
 } from "./use-action-countdown";
 
-/**
- * Roll or End turn when those are the viewer's to press; otherwise what the table waits on. While
- * the game is paused the button stays in place, quiet, and pressing it says the game is paused.
- */
 export function TurnControl({
   game,
   isPaused = false,
@@ -34,11 +30,9 @@ export function TurnControl({
   game: PlayerGameView;
   isPaused?: boolean;
   onCommand(command: GameCommand, message: string): void;
-  /** Says the game is paused, when a press can't go through for that. */
   onPausedAction?: () => void;
   pending: boolean;
 }) {
-  // The press belongs to the action it was made in, so "Rolling…" never outlives that roll.
   const [pressedAt, setPressedAt] = useState<number | null>(null);
   const busy = pending && pressedAt === game.actionNumber;
   const state = getTurnControlState(game);
@@ -148,10 +142,6 @@ export function TurnControl({
   }
 }
 
-/**
- * How long the current move has left, as a ring that empties and the time beside it. While a bot
- * is acting that schedule is the bot's, not the viewer's deadline, so the ring spins instead.
- */
 export function TurnClock({
   botThinking,
   durationMs,
@@ -160,11 +150,9 @@ export function TurnClock({
   pausedRemainingMs,
 }: {
   botThinking: boolean;
-  /** A full turn on the table's timer; the ring shows what is left of it. */
   durationMs: number;
   isPaused: boolean;
   nextActionAt?: number;
-  /** While paused: how long the next move will have once play resumes. */
   pausedRemainingMs?: number;
 }) {
   const showsBot = botThinking && !isPaused;
@@ -231,7 +219,6 @@ export function TurnClock({
   );
 }
 
-/** A ring that shows `share` of a full turn; null spins a short arc for "busy". */
 function ClockRing({ children, share }: { children?: ReactNode; share: number | null }) {
   return (
     <span

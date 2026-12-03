@@ -15,10 +15,6 @@ import { DEVELOPMENT_CARD_ASSETS } from "@/constants/game/card-assets";
 import { RESOURCE_LABELS } from "@/constants/game/labels";
 import type { RoomEventView } from "@/lib/game/types";
 
-/**
- * Where a card leaves from or lands. The viewer's own cards use their hand: a resource's card, the
- * playable development cards, or the victory point card.
- */
 export type FlightEndpoint =
   | { kind: "bank"; resource: ResourceType | null }
   | { kind: "bank-development" }
@@ -28,10 +24,6 @@ export type FlightEndpoint =
   | { kind: "player"; pile: "development" | "resources"; playerId: string }
   | { kind: "tile"; tileId: string };
 
-/**
- * What the flying card shows: a resource's face, the unknown resource's back, or a development
- * card: its face (`card`) for the viewer who bought it, its back for everyone else.
- */
 export type FlightCard =
   | { card?: DevelopmentCardType; kind: "development" }
   | { kind: "hidden-resource" }
@@ -39,50 +31,39 @@ export type FlightCard =
 
 export interface CardFlight {
   card: FlightCard;
-  /** The cards this flight carries; its label counts them all. */
   count: number;
-  /** When the flight's first card pops at the source, from the start of the burst. */
   delayMs: number;
   from: FlightEndpoint;
-  /** Cards drawn: at most a few per flight, each `staggerMs` after the one before. */
   spriteCount: number;
   to: FlightEndpoint;
 }
 
-/** "+2" by a destination as its cards land, or "−1" by a player's cards as they leave. */
 export interface FlightLabel {
   at: FlightEndpoint;
   delayMs: number;
-  /** The fuller words shown instead of any flight when motion is reduced: "+1 Wood". */
   detail: string;
   text: string;
   tone: "gain" | "loss";
 }
 
 export interface CardFlightPlan {
-  /** When the last card has landed, from the first card's pop. */
   durationMs: number;
   flights: CardFlight[];
   labels: FlightLabel[];
-  /** A wait before the first card pops: a roll's cards leave as its dice settle. */
   leadMs: number;
   staggerMs: number;
 }
 
 export const CARD_FLIGHT_TIMING = {
-  /** A whole burst lands within this. */
   burstMs: 1_400,
   flightMs: 580,
   labelMs: 700,
   popMs: 140,
-  /** Reduced motion: only the label, held a little longer. */
   reducedLabelMs: 1_000,
-  /** The turn card's dice land over 650ms (styles/game-layout.css); the cards leave near the end. */
   rollLeadMs: 400,
   staggerMs: 70,
 } as const;
 
-/** Beyond these the counts still read right in the labels; only fewer cards are drawn. */
 const MAX_SPRITES = 24;
 const MAX_SPRITES_PER_FLIGHT = 4;
 
@@ -93,7 +74,6 @@ const SYSTEM_EVENT_KINDS: ReadonlySet<RoomEventView["kind"]> = new Set([
   "game_started",
 ]);
 
-/** A hidden bank covers every claim as far as the client can tell; the counts then confirm it. */
 const UNLIMITED_BANK: ResourceInventory = {
   brick: Number.POSITIVE_INFINITY,
   sheep: Number.POSITIVE_INFINITY,
@@ -102,10 +82,8 @@ const UNLIMITED_BANK: ResourceInventory = {
   wheat: Number.POSITIVE_INFINITY,
 };
 
-/** Any number the dice show; the opening payout "rolls" it on the new settlement's tiles. */
 const OPENING_PAYOUT_NUMBER = 2;
 
-/** Cards that moved: by resource where the viewer can know it, otherwise only how many. */
 type MovedCards = readonly { count: number; resource: ResourceType | null }[];
 
 interface CardMove {
@@ -115,16 +93,6 @@ interface CardMove {
   to: FlightEndpoint;
 }
 
-/**
- * The cards one move sent between the players, the bank and the board, as the viewer may see
- * them. Only a single action with its event is planned; a first view, a jump of several actions
- * or anything the views cannot account for exactly plans nothing.
- *
- * Other players' hands are public only as a count, so their cards fly face down unless the move
- * itself makes the resource public: the dice and the opening payout (from the board), a player
- * trade (the offer), and the bank's own counts when the host shows them. A bought development card
- * flies face up only to its buyer.
- */
 export function planCardFlights(
   previous: PlayerGameView,
   next: PlayerGameView,
@@ -148,16 +116,13 @@ export function planCardFlights(
     : null;
 }
 
-/** What one action changed, as the viewer can see it. */
 interface ViewChange {
-  /** Null while the host hides the bank's counts. */
   bankChange: ResourceInventory | null;
   countChange(playerId: string): number;
   handChange: ResourceInventory;
   isViewer(playerId: string): boolean;
   next: PlayerGameView;
   previous: PlayerGameView;
-  /** A player's resource cards: the matching hand card for the viewer, a player row otherwise. */
   resourcesOf(playerId: string, resource: ResourceType | null): FlightEndpoint;
   viewerPlayerId: string;
 }
@@ -215,7 +180,6 @@ function getCardMoves(
   }
 }
 
-/** Each producing tile's cards to their player; a seven pays nothing. */
 function getRollMoves(change: ViewChange): CardMove[] {
   const roll = change.next.lastDiceRoll;
   if (!roll || roll.sum === 7 || change.previous.phase.kind !== "roll") {
@@ -228,11 +192,6 @@ function getRollMoves(change: ViewChange): CardMove[] {
   );
 }
 
-/**
- * The second opening settlement's cards, one per neighbouring tile while the bank has them: the
- * dice rule for a lone claimant, so it runs through the same helper with the new settlement's
- * tiles all showing one number.
- */
 function getOpeningPayoutMoves(change: ViewChange, playerId: string): CardMove[] {
   const { next, previous } = change;
   if (
@@ -265,10 +224,6 @@ function getOpeningPayoutMoves(change: ViewChange, playerId: string): CardMove[]
   );
 }
 
-/**
- * Tile payouts, face up (the board makes them public), for the players whose cards match them
- * exactly. A hidden bank may have come up short; a player whose count shows it gets no flights.
- */
 function getPayoutMoves(
   change: ViewChange,
   production: ReturnType<typeof getDiceProduction>,
@@ -299,7 +254,6 @@ function getPayoutMoves(
     }));
 }
 
-/** The traded cards to the bank, then the bought card back. */
 function getBankTradeMoves(change: ViewChange, playerId: string): CardMove[] {
   const ratio = 1 - change.countChange(playerId);
   if (ratio < 2) {
@@ -331,10 +285,6 @@ function getBankTradeMoves(change: ViewChange, playerId: string): CardMove[] {
   ];
 }
 
-/**
- * Both sides of a confirmed offer, face up: the offer was public, and so is the partner the event
- * names (its log line says who traded with whom).
- */
 function getPlayerTradeMoves(
   change: ViewChange,
   proposerPlayerId: string,
@@ -345,7 +295,6 @@ function getPlayerTradeMoves(
     return [];
   }
   const partnerPlayerId = namedPartnerPlayerId ?? findTradePartner(change, offer);
-  // The partner's own counter-offer when they made one, else the offer they accepted.
   const terms = partnerPlayerId ? getTradeTermsWith(offer, partnerPlayerId) : null;
   if (!partnerPlayerId || !terms) {
     return [];
@@ -372,10 +321,6 @@ function getPlayerTradeMoves(
   ];
 }
 
-/**
- * Who the proposer traded with, when the event does not name them: the viewer knows from their
- * own hand, and an uneven trade shows in the counts. An even trade otherwise stays unknown.
- */
 function findTradePartner(
   change: ViewChange,
   offer: NonNullable<PlayerGameView["tradeOffer"]>,
@@ -399,7 +344,6 @@ function findTradePartner(
   return candidates.length === 1 ? candidates[0]! : null;
 }
 
-/** One card from the victim to the thief: face up only for those two. */
 function getStealMoves(change: ViewChange, thiefPlayerId: string): CardMove[] {
   const victims = change.next.players.filter((player) => change.countChange(player.id) === -1);
   const [victim] = victims;
@@ -422,11 +366,6 @@ function getStealMoves(change: ViewChange, thiefPlayerId: string): CardMove[] {
   ];
 }
 
-/**
- * The bought card from the bank's pile: face down to the buyer's row for everyone else, and face
- * up to the buyer, whose own view shows which card it is. A victory point card lands on the hand's
- * victory point card, any other on the development cards.
- */
 function getDevelopmentPurchaseMoves(change: ViewChange, playerId: string): CardMove[] {
   if (change.next.developmentCardSupply !== change.previous.developmentCardSupply - 1) {
     return [];
@@ -455,7 +394,6 @@ function getDevelopmentPurchaseMoves(change: ViewChange, playerId: string): Card
   ];
 }
 
-/** The one card the viewer's development cards gained, or null if the views show otherwise. */
 function getBoughtDevelopmentCard(change: ViewChange): DevelopmentCardType | null {
   const before = getViewer(change.previous).developmentCards;
   const after = getViewer(change.next).developmentCards;
@@ -470,7 +408,6 @@ function getBoughtDevelopmentCard(change: ViewChange): DevelopmentCardType | nul
   return gained.length === 1 ? gained[0]! : null;
 }
 
-/** The discarded cards to the bank. */
 function getDiscardMoves(change: ViewChange, playerId: string): CardMove[] {
   const discarded = -change.countChange(playerId);
   if (discarded <= 0) {
@@ -489,7 +426,6 @@ function getDiscardMoves(change: ViewChange, playerId: string): CardMove[] {
   }));
 }
 
-/** Every other player's cards of the named resource to the player. */
 function getMonopolyMoves(change: ViewChange, playerId: string): CardMove[] {
   const victims = change.next.players.flatMap((player) => {
     const lost = -change.countChange(player.id);
@@ -500,7 +436,6 @@ function getMonopolyMoves(change: ViewChange, playerId: string): CardMove[] {
     return [];
   }
 
-  // The viewer knows the resource if they played the card or lost cards to it.
   const resource = change.isViewer(playerId)
     ? gains(change.handChange)[0]?.resource
     : losses(change.handChange)[0]?.resource;
@@ -512,7 +447,6 @@ function getMonopolyMoves(change: ViewChange, playerId: string): CardMove[] {
   }));
 }
 
-/** The two chosen cards from the bank. */
 function getYearOfPlentyMoves(change: ViewChange, playerId: string): CardMove[] {
   const taken = change.countChange(playerId);
   if (taken <= 0) {
@@ -531,10 +465,8 @@ function getYearOfPlentyMoves(change: ViewChange, playerId: string): CardMove[] 
   }));
 }
 
-/** Cards in flight order, each popping `staggerMs` after the last, the burst kept short. */
 function scheduleCardMoves(moves: readonly CardMove[], leadMs: number): CardFlightPlan {
   const spriteCounts = moves.map((move) => Math.min(move.count, MAX_SPRITES_PER_FLIGHT));
-  // A crowded burst draws one card less for its largest flights first, then drops the last ones.
   while (spriteCounts.reduce((total, count) => total + count, 0) > MAX_SPRITES) {
     const largest = Math.max(...spriteCounts);
     const index = spriteCounts.lastIndexOf(largest > 1 ? largest : 1);
@@ -570,10 +502,6 @@ function scheduleCardMoves(moves: readonly CardMove[], leadMs: number): CardFlig
   };
 }
 
-/**
- * One label per player's cards or hand card: the flights' counts added up, shown as the first of
- * them leaves or lands. Tiles and the bank are not labelled.
- */
 function groupLabels(
   flights: readonly CardFlight[],
   tone: FlightLabel["tone"],
@@ -607,7 +535,6 @@ function groupLabels(
   });
 }
 
-/** "+1 Wood", "+2 Wood +1 Brick", "−1 card", "+1 development card", "+1 Victory Point". */
 function describeCards(flights: readonly CardFlight[], sign: string): string {
   const parts = new Map<string, number>();
   for (const { card, count } of flights) {
@@ -627,7 +554,6 @@ function describeCards(flights: readonly CardFlight[], sign: string): string {
     .join(" ");
 }
 
-/** A stable name for an endpoint, for grouping and for finding its element on screen. */
 export function getFlightEndpointKey(endpoint: FlightEndpoint): string {
   switch (endpoint.kind) {
     case "bank":
@@ -682,7 +608,6 @@ function scaleInventory(inventory: Readonly<ResourceInventory>, factor: number):
   };
 }
 
-/** The resources an inventory change added, in hand order. */
 function gains(inventory: Readonly<ResourceInventory> | null): MovedCards {
   return inventory
     ? RESOURCE_ORDER.flatMap((resource) =>
@@ -699,25 +624,16 @@ function countOf(cards: MovedCards): number {
   return cards.reduce((total, card) => total + card.count, 0);
 }
 
-/** The known cards when they account for all `count`, or `count` face-down cards. */
 function knownOrCount(known: MovedCards, count: number): MovedCards {
   return countOf(known) === count ? known : [{ count, resource: null }];
 }
 
-/** A count on screen that a burst changes, and when: from the burst's start, its lead included. */
 export interface FlightCountChange {
   atMs: number;
-  /** +2 as cards land, −1 as one leaves. */
   delta: number;
-  /** The count, by its endpoint's key ("player:p2:resources", "hand:tree", "bank:wheat"). */
   target: string;
 }
 
-/**
- * When each count a burst touches changes: a source's as its first card leaves, with its "−1", and
- * a destination's as its first card lands, with its pulse and "+2". The viewer's own row and pill
- * follow their hand; the bank's piles pay out as the board's cards pop.
- */
 export function getFlightCountChanges(
   plan: CardFlightPlan,
   viewerPlayerId: string,
@@ -748,7 +664,6 @@ export function getFlightCountChanges(
   return [...changes.values()];
 }
 
-/** The counts on screen that hold an endpoint's cards. */
 function getCountTargets(
   endpoint: FlightEndpoint,
   card: FlightCard,
@@ -761,21 +676,17 @@ function getCountTargets(
         getFlightEndpointKey({ kind: "player", pile: "resources", playerId: viewerPlayerId }),
       ];
     case "bank":
-      // A bank that hides its counts shows none to hold.
       return endpoint.resource ? [getFlightEndpointKey(endpoint)] : [];
     case "bank-development":
     case "player":
       return [getFlightEndpointKey(endpoint)];
     case "tile":
-      // The bank pays for the board's cards.
       return card.kind === "resource"
         ? [getFlightEndpointKey({ kind: "bank", resource: card.resource })]
         : [];
     case "hand-development":
-      // The viewer's playable development cards join the hand as they are bought.
       return [];
     case "hand-victory-point":
-      // The victory point card counts it as it lands, and the viewer's own row follows the hand.
       return [
         getFlightEndpointKey(endpoint),
         getFlightEndpointKey({ kind: "player", pile: "development", playerId: viewerPlayerId }),
@@ -783,7 +694,6 @@ function getCountTargets(
   }
 }
 
-/** Every endpoint the flights leave from or land on, by key. */
 export function getFlightEndpointKeys(flights: readonly CardFlight[]): Set<string> {
   return new Set(
     flights.flatMap((flight) => [
@@ -793,16 +703,12 @@ export function getFlightEndpointKeys(flights: readonly CardFlight[]): Set<strin
   );
 }
 
-/** After the connection comes back, what arrives is catch-up, not a live move. */
 const RESYNC_MS = 1_500;
 
-/** What the flights have seen of the game: the last view and event, and the connection. */
 export interface CardFlightTracker {
   game: PlayerGameView;
   lastEventId: string | undefined;
-  /** The cards the newest view's move sends, when they are to fly. */
   plan: CardFlightPlan | null;
-  /** Until then (`now`'s clock), what arrives is a reconnect's catch-up. */
   resyncUntil: number;
   wasConnected: boolean;
 }
@@ -812,20 +718,13 @@ export interface CardFlightTrackerInput {
   game: PlayerGameView;
   isConnected: boolean;
   now: number;
-  /** False while the tab is in the background. */
   visible: boolean;
 }
 
-/**
- * The tracker after the next view, with the cards its move sends when it is one live move: never
- * a first view, a reconnect's catch-up (nor what lands just after the screen opens), a background
- * tab or a jump of several actions.
- */
 export function trackCardFlights(
   previous: CardFlightTracker | null,
   { events, game, isConnected, now, visible }: CardFlightTrackerInput,
 ): CardFlightTracker {
-  // Not connected before the first view, so what lands just after the screen opens is catch-up too.
   const reconnected = isConnected && !(previous?.wasConnected ?? false);
   const next: CardFlightTracker = {
     game,

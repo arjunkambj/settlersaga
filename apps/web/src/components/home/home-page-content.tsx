@@ -34,8 +34,6 @@ export function HomePageContent({
   const createQuickGame = useMutation(api.games.createQuickGame);
   const removeRoom = useMutation(api.rooms.removeRoom);
 
-  // The remembered room is only worth offering while this player still has a live seat in it.
-  // Errors (a revoked seat, an expired sign-in) just hide the offer instead of failing the page.
   const activeRoom = useQuery({
     args: session?.activeCode ? { code: session.activeCode } : "skip",
     query: api.rooms.getRoom,
@@ -50,9 +48,6 @@ export function HomePageContent({
         }
       : null;
 
-  // Set once an action lands in a room, until the room page replaces this one. Entering makes the
-  // new room the remembered one, so meanwhile it would flash up as a rejoin offer and the clicked
-  // button would stop spinning; instead the screen holds what it showed when the action started.
   const [entering, setEntering] = useState<{
     action: Exclude<PendingAction, null>;
     rejoinRoom: RejoinRoom | null;

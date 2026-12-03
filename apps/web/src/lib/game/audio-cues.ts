@@ -29,20 +29,12 @@ export type SoundEffect = keyof typeof SOUND_EFFECT_PATHS;
 export const SOUND_EFFECTS = Object.keys(SOUND_EFFECT_PATHS) as SoundEffect[];
 
 interface SoundEffectMix {
-  /** A repeat of the same cue inside this window is dropped instead of stacking. */
   cooldownMs: number;
-  /** How long the music dips under the cue; 0 leaves the music alone. */
   duckMs: number;
-  /** A cue briefly masks quieter-priority cues that arrive right after it. */
   priority: 0 | 1 | 2;
-  /** Frequent cues vary slightly in pitch and level so repeats do not sound mechanical. */
   vary: boolean;
 }
 
-/**
- * Loudness is baked into the files (small cues sit near -21 LUFS, big moments near -16), so the
- * mix only decides how cues behave together.
- */
 export const SOUND_EFFECT_MIX: Record<SoundEffect, SoundEffectMix> = {
   action: { cooldownMs: 120, duckMs: 0, priority: 0, vary: true },
   cardGain: { cooldownMs: 250, duckMs: 0, priority: 0, vary: true },
@@ -59,9 +51,7 @@ export const SOUND_EFFECT_MIX: Record<SoundEffect, SoundEffectMix> = {
   victory: { cooldownMs: 3000, duckMs: 1800, priority: 2, vary: false },
 };
 
-/** How long a cue keeps lower-priority cues from starting on top of it. */
 export const CUE_MASK_MS = 180;
-/** On a roll that pays the viewer, the card chime lands as the dice settle. */
 export const CARD_GAIN_AFTER_DICE_MS = 420;
 const VARIATION_CENTS = 40;
 const VARIATION_DB = 1.5;
@@ -71,10 +61,6 @@ export interface TimedCue {
   sound: SoundEffect;
 }
 
-/**
- * Decides whether a cue may start now: the same cue never stacks inside its cooldown, and a big
- * cue is not buried under a small one that arrives in the same moment.
- */
 export function createCueGate() {
   const lastStartedAt = new Map<SoundEffect, number>();
   let mask = { at: Number.NEGATIVE_INFINITY, priority: 0 };
@@ -98,7 +84,6 @@ export function createCueGate() {
   };
 }
 
-/** Playback rate and gain for one play, from `random` values in [0, 1). */
 export function getCueVariation(
   sound: SoundEffect,
   random: () => number = Math.random,
@@ -115,7 +100,6 @@ export function getEventSound(
   kind: RoomEventView["kind"],
   currentPhaseKind: GamePhase["kind"],
 ): SoundEffect | null {
-  // The opening settlement and its road land as one move; only the road plays.
   if (kind === "place_settlement" && currentPhaseKind === "setup_road") {
     return null;
   }
@@ -154,11 +138,6 @@ export function getEventSound(
   }
 }
 
-/**
- * Cues play for the viewer's own moves, and for a confirmed trade the viewer was picked for: they
- * accepted or countered `closedOffer` (the offer open before this event) and their cards changed
- * with it.
- */
 export function getViewerEventSound(
   event: Pick<RoomEventView, "actorPlayerId" | "kind">,
   currentPhaseKind: GamePhase["kind"],
@@ -175,15 +154,10 @@ export function getViewerEventSound(
   return involvesViewer ? getEventSound(event.kind, currentPhaseKind) : null;
 }
 
-/** A roll that leaves the game waiting on discards or the robber was a seven. */
 function rolledSeven(kind: RoomEventView["kind"], currentPhaseKind: GamePhase["kind"]) {
   return kind === "roll" && (currentPhaseKind === "discard" || currentPhaseKind === "move_robber");
 }
 
-/**
- * Every cue for the newest event. Besides the viewer's own moves, the viewer hears cards they gain
- * or lose through other players' moves, and a warning when someone else rolls a seven.
- */
 export function getViewerEventCues(
   event: Pick<RoomEventView, "actorPlayerId" | "kind">,
   currentPhaseKind: GamePhase["kind"],
@@ -227,10 +201,6 @@ export function getViewerEventCues(
   return [];
 }
 
-/**
- * A new offer the viewer is asked to answer, or a new acceptance or counter-offer to the viewer's
- * own offer.
- */
 export function getTradeOfferSound(
   previousOffer: TradeOffer | null,
   offer: TradeOffer | null,
@@ -249,7 +219,6 @@ export function getTradeOfferSound(
     : null;
 }
 
-/** The winner hears the fanfare; everyone else hears a calm close to the match. */
 export function getGameEndSound(
   previousWinnerPlayerId: string | null,
   winnerPlayerId: string | null,

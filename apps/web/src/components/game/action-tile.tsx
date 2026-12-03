@@ -7,16 +7,6 @@ import type { ReactNode } from "react";
 
 import { Tooltip } from "@/components/ui/tooltip";
 
-/**
- * How a dock tile looks. The tile's words are in its label and tooltip; on the tile itself:
- * - ready: it can be used now. The tile is lit: a raised face, full-color art, a white name;
- * - short: the player can't pay for it yet. A quiet tile whose price shows the cards still
- *   missing as faint icons;
- * - quiet: it can't be used for another reason, or something stops the whole panel (not your
- *   turn, roll first…): a quiet tile and nothing else;
- * - locked: something the price can't fix stops it (no open spot, none left, deck empty): a lock
- *   and `note`, one short line, in the price's place.
- */
 export type ActionTileState =
   | { kind: "locked"; note: string }
   | { kind: "quiet" }
@@ -24,38 +14,25 @@ export type ActionTileState =
   | { kind: "short" };
 
 export interface ActionTileProps {
-  /** Dock: the tile's third line while it is pressed (its build mode is on), "Pick a spot". */
   activeLabel?: string;
   ariaControls?: string;
   ariaExpanded?: boolean;
   ariaLabel: string;
   art: ReactNode;
-  /**
-   * Poster: a line under the title. Dock: a short quiet line in the price's place on a tile
-   * without one (Trade), shown only where it fits.
-   */
   caption?: ReactNode;
-  /** The price as resource icons (CostPips), on the line under the name. */
   cost?: ReactNode;
-  /** Poster only: a count chip on the corner. */
   count?: ReactNode;
-  /** Read by the game screen to return focus to a build tile after placement. */
   kind: string;
-  /** Why the tile can't be used now. The tile stays focusable and pressable so it can say so. */
   lockReason?: string | null;
   meta?: ReactNode;
   onClick(): void;
   pressed?: boolean;
-  /** "poster" is the large preset used by the UI preview; the dock look lives in game-dock.css. */
   size?: "dock" | "poster";
-  /** Dock: how the tile looks (above). Without it the tile is ready unless `lockReason` is set. */
   state?: ActionTileState;
   title: string;
-  /** Hover and focus hint: the tile's name and its state in words. */
   tooltip?: string;
 }
 
-/** A tile's art: one bold icon of the piece or the action, on nothing. */
 export function TileArt({ src }: { src: string }) {
   return (
     <Image
@@ -71,7 +48,6 @@ export function TileArt({ src }: { src: string }) {
   );
 }
 
-/** The tile's look: its state, or "active" while its build mode is on. */
 type TileLook = "active" | ActionTileState["kind"];
 
 export function ActionTile({
@@ -124,7 +100,6 @@ export function ActionTile({
   }
 
   const look: TileLook = pressed ? "active" : (state?.kind ?? (lockReason ? "quiet" : "ready"));
-  // The third line: what to do while placing, why it is locked, or else the price.
   const note = look === "active" ? activeLabel : state?.kind === "locked" ? state.note : undefined;
   const tile = (
     <button

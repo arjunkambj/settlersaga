@@ -23,9 +23,7 @@ interface PlayerSettingsDialogProps {
   audioSettings: AudioSettings;
   displayName: string;
   isPending?: boolean;
-  /** Applied live while the sliders move; Cancel restores the settings the dialog opened with. */
   onAudioSettingsChange?(settings: AudioSettings): void;
-  /** Saves a new name; a rejection keeps the dialog open and explains why. */
   onDisplayNameChange?(value: string): Promise<void>;
   onOpenChange(open: boolean): void;
   open: boolean;
@@ -40,8 +38,6 @@ export function PlayerSettingsDialog({
   onOpenChange,
   open,
 }: PlayerSettingsDialogProps) {
-  // Edits stay null until the player changes something, so every visit starts from the live name
-  // and sound levels. They are cleared once the closing animation ends.
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const [audioBeforeEdit, setAudioBeforeEdit] = useState<AudioSettings | null>(null);
   const [saving, setSaving] = useState(false);

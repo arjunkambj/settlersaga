@@ -16,13 +16,8 @@ import { parseGameState } from "./model/storage";
 
 type CommandChooser = (state: GameState, playerId: string) => GameCommand;
 
-/**
- * The player's own policy first, then the engine's plainest legal move, so a bug in a bot strategy
- * or in the timeout heuristics costs a weaker move instead of stalling the table.
- */
 const MOVE_CHOOSERS: readonly CommandChooser[] = [chooseAutomatedCommand, chooseFallbackCommand];
 
-/** The first chooser's move that the rules accept and that leaves a valid state, if any. */
 export function chooseAutomatedMove(
   state: GameState,
   playerId: string,
@@ -32,8 +27,6 @@ export function chooseAutomatedMove(
     try {
       const command = choose(state, playerId);
       const nextState = applyCommand(state, playerId, command);
-      // Checked here as well as on storage, so an invalid result falls back instead of failing
-      // the job and leaving the game with nothing scheduled.
       assertGameState(nextState);
       return { command, nextState };
     } catch (error) {
@@ -66,8 +59,6 @@ export const runAutomatedAction = internalMutation({
 
     const move = chooseAutomatedMove(state, actor.playerId);
     if (!move) {
-      // A stuck bot would stall the table silently, so the host gets a paused game instead; a
-      // timed-out human only loses the clock and can still make the move themselves.
       if (actor.isBot) {
         await pauseGameRecord(ctx, game, {
           actorSeatId: actorSeat._id,

@@ -45,7 +45,6 @@ export function GameHelpDialog({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [lastPageIndex]);
 
-  // The selected tab stays in view, and keeps focus when the arrow keys turned the page from it.
   useEffect(() => {
     const tabs = tabsRef.current;
     const selectedTab = tabs?.querySelector<HTMLElement>('[aria-selected="true"]');

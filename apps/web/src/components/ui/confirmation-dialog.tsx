@@ -16,7 +16,6 @@ interface ConfirmationDialogProps {
   busy: boolean;
   confirmLabel: string;
   description: string;
-  /** Why the confirmed action failed, shown above the buttons so the player can retry or back out. */
   error?: string;
   onCancel(): void;
   onConfirm(): void;

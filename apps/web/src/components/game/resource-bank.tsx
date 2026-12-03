@@ -13,12 +13,10 @@ import { useShownCount } from "./card-flight-context";
 
 const [HIDDEN_BANK_RULE] = HOUSE_RULE_OPTIONS.filter((rule) => rule.value === "hideBankCards");
 
-/** What the shared supply has left: one card per resource plus the development deck. */
 export function ResourceBank({
   bank,
   developmentCardSupply,
 }: {
-  /** Null when the host hides bank counts. */
   bank: ResourceInventory | null;
   developmentCardSupply: number;
 }) {
@@ -68,10 +66,6 @@ export function ResourceBank({
   );
 }
 
-/**
- * One pile of the bank. Cards that fly to or from the bank land on their `flightPile`, whose number
- * changes as they land or leave; the sr-only line always gives the real count.
- */
 function BankCard({
   count,
   flightPile,

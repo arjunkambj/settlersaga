@@ -3,7 +3,6 @@ import type { GameState } from "@settersaga/game";
 
 import { fail } from "./errors";
 
-/** Tiles and ports follow from the map and seed, so only the pieces on the board are stored. */
 type StoredGameState = Omit<GameState, "board"> & {
   board: Pick<GameState["board"], "buildings" | "roads" | "robberTileId">;
 };
@@ -22,13 +21,11 @@ export function serializeGameState(state: GameState): string {
   return JSON.stringify(stored);
 }
 
-/** Reads a state written by serializeGameState, which validated it before it was stored. */
 export function parseGameState(stateJson: string): GameState {
   const stored: StoredGameState = JSON.parse(stateJson);
   return {
     ...stored,
     board: { ...createBoard(stored.settings.map, stored.seed), ...stored.board },
-    // An offer stored before counter-offers existed has no list of them.
     tradeOffer: stored.tradeOffer
       ? { ...stored.tradeOffer, counterOffers: stored.tradeOffer.counterOffers ?? [] }
       : null,

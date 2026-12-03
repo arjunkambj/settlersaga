@@ -8,8 +8,6 @@ import { getErrorCode } from "@/lib/app/action-errors";
 
 type Recovery = "home" | "retry" | "sign-in";
 
-// Players see a short explanation for the server codes that can reach an error boundary, never the
-// raw message (a Convex query error carries the function name, request id and JSON payload).
 function describeError(error: Error): { message: string; recovery: Recovery } {
   switch (getErrorCode(error)) {
     case "UNAUTHENTICATED":

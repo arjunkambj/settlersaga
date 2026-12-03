@@ -52,7 +52,6 @@ export interface GuidePage {
   tips: readonly GuideTip[];
 }
 
-/** The lobby's badge for a house rule, when the rule is on this game. */
 function getRuleArt(
   settings: GuideSettings,
   value: (typeof HOUSE_RULE_OPTIONS)[number]["value"],
@@ -62,7 +61,6 @@ function getRuleArt(
   );
 }
 
-/** The rules of the game as short pages: one topic, its art, a lead line and three tips. */
 export function getGuidePages(settings: GuideSettings): readonly GuidePage[] {
   return [
     {

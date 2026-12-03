@@ -34,7 +34,6 @@ interface GameSchedule extends ScheduleTimes {
 
 interface PreviousSchedule extends ScheduleTimes {
   state: GameState;
-  /** The pending automation job has just run, so it cannot cover the next deadline. */
   jobConsumed: boolean;
 }
 
@@ -48,7 +47,6 @@ export function logicalTurnId(state: GameState): string {
   return `turn:${state.turnNumber}:${state.activePlayerId}`;
 }
 
-/** The player the table is waiting on; a waiting bot goes first so it never blocks a human. */
 export function requiredAutomatedActor(state: GameState): AutomatedActor | null {
   const requiredPlayerIds = getRequiredPlayerIds(state);
   const playersById = new Map(state.players.map((player) => [player.id, player]));
@@ -107,10 +105,6 @@ export function nextScheduledActionAt(
     : now + settings.turnTimerSeconds * 1_000;
 }
 
-/**
- * Works out the deadlines after `state` was reached from `previous`, and whether the job that was
- * already pending still fires at the right time for the right player.
- */
 export function planNextSchedule(
   state: GameState,
   now: number,
@@ -158,11 +152,6 @@ export function planNextSchedule(
   return { keepsPendingJob, nextActionAt, turnDeadlineAt };
 }
 
-/**
- * The time each clock will have once a paused game resumes. The saved times belong to whoever held
- * the seats at the pause, so a seat handed to a bot since then keeps no turn clock and its bot gets
- * a fresh delay.
- */
 export function resumedRemainingMs(
   game: PausedClocks,
   state: GameState,
@@ -176,7 +165,6 @@ export function resumedRemainingMs(
   return { nextActionMs, turnDeadlineMs };
 }
 
-/** Deadlines after a pause, rebuilt from the time that was left on each clock. */
 export function resumedScheduleTimes(
   game: PausedClocks,
   state: GameState,
@@ -193,7 +181,6 @@ async function replaceAutomationJob(
   game: AutomationGame,
   times: ScheduleTimes,
 ): Promise<GameSchedule> {
-  // The new token retires every job scheduled before it, so only one job can act per deadline.
   const automationToken = game.automationToken + 1;
   if (times.nextActionAt !== undefined) {
     await ctx.scheduler.runAt(times.nextActionAt, internal.automation.runAutomatedAction, {

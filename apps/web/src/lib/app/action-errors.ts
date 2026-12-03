@@ -8,7 +8,6 @@ import { ConvexError } from "convex/values";
 
 const GENERIC_ERROR_MESSAGE = "That didn't go through. Check your connection and try again.";
 
-// Codes without an entry are internal failures whose server text is not meant for players.
 const MESSAGES_BY_CODE: Partial<Record<string, string>> = {
   ACCOUNT_RESTRICTED: "Finish setting up your account to play.",
   CANNOT_REPLACE_SELF: "You can't hand your own seat to a bot.",
@@ -37,7 +36,6 @@ const MESSAGES_BY_CODE: Partial<Record<string, string>> = {
   UNAUTHENTICATED: "Sign in again to keep playing.",
 } satisfies Partial<Record<ErrorCode, string>>;
 
-/** The code the backend attached to a rejected Convex call, if any. */
 export function getErrorCode(error: unknown): string | undefined {
   if (!(error instanceof ConvexError)) return undefined;
   const data: unknown = error.data;

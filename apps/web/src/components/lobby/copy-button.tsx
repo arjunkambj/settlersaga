@@ -11,10 +11,6 @@ import { Button } from "@/components/ui/button";
 
 const FEEDBACK_MS = 2_400;
 
-/**
- * Copies `value()` and says how it went in a bubble under the button, so the label (and the
- * button's width) never changes. With `share`, touch screens open the device's share sheet instead.
- */
 export function CopyButton({
   children,
   className,
@@ -28,7 +24,6 @@ export function CopyButton({
   children: ReactNode;
   className?: string;
   copiedMessage: string;
-  /** What to do instead, e.g. read the code out. */
   failedMessage: string;
   share?: boolean;
   size: "game-sm" | "game-md";
@@ -48,13 +43,11 @@ export function CopyButton({
         await navigator.share({ url: text });
         return;
       } catch (cause) {
-        // Closing the share sheet is a choice, not a failure; anything else falls back to copying.
         if (cause instanceof DOMException && cause.name === "AbortError") return;
       }
     }
     let next: "copied" | "failed" = "copied";
     try {
-      // `navigator.clipboard` is missing on insecure origins, e.g. a phone testing over the LAN.
       await navigator.clipboard.writeText(text);
     } catch {
       next = "failed";

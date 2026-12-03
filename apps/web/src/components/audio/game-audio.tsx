@@ -37,15 +37,10 @@ export function GameAudio({
   soundEffectsVolume: number;
   tradeOffer: TradeOffer | null;
   viewerPlayerId: string;
-  /**
-   * Tells a confirmed trade's partner from the other players who accepted it, and plays the cues for
-   * cards the viewer gains or loses through other players' moves.
-   */
   viewerResources: Readonly<ResourceInventory>;
   winnerPlayerId: string | null;
 }) {
   const lastEventIdRef = useRef(events.at(-1)?.id);
-  // A fresh game announces its opening turn; rejoining a game in progress stays quiet.
   const previousActivePlayerIdRef = useRef(actionNumber === 0 ? null : activePlayerId);
   const previousWinnerPlayerIdRef = useRef(winnerPlayerId);
   const previousTradeOfferRef = useRef(tradeOffer);
@@ -69,7 +64,6 @@ export function GameAudio({
     };
   }, []);
 
-  // Reads the volume when the cue starts, so muting silences a cue that is still waiting.
   const playSound = useCallback((sound: SoundEffect, delayMs = 0) => {
     if (delayMs <= 0) {
       playSoundEffect(sound, soundEffectsVolumeRef.current);
@@ -91,7 +85,6 @@ export function GameAudio({
     }
 
     lastEventIdRef.current = newestEvent.id;
-    // The winning move is covered by the end-of-game cue.
     if (winnerPlayerId !== null) {
       return;
     }
@@ -109,7 +102,6 @@ export function GameAudio({
     }
   }, [events, phaseKind, playSound, viewerPlayerId, viewerResources, winnerPlayerId]);
 
-  // Runs after the event cue above, which reads the offer as it was before this update.
   useEffect(() => {
     const previousTradeOffer = previousTradeOfferRef.current;
     previousTradeOfferRef.current = tradeOffer;

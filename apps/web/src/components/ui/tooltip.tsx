@@ -5,7 +5,6 @@ import type { ReactElement, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Wraps a single trigger element (usually a Button) with a small glass tooltip. */
 function Tooltip({
   children,
   className,

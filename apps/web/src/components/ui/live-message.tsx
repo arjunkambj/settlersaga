@@ -5,11 +5,6 @@ interface LiveMessageProps {
   message: string;
 }
 
-/**
- * Inline error text in a polite live region. It stays mounted while empty, because screen readers
- * skip regions that are inserted already holding their message; while empty it is visually hidden
- * and out of the layout flow, so it adds no gap to a flex or grid parent.
- */
 export function LiveMessage({ className, message }: LiveMessageProps) {
   return (
     <p

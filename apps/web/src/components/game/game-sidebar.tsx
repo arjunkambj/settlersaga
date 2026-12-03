@@ -23,10 +23,6 @@ const FEED_TABS: readonly { id: GameFeedTab; label: string }[] = [
   { id: "chat", label: "Chat" },
 ];
 
-/**
- * The crew plaques, the bank and the Log/Chat feed. A rail beside the board on wide screens;
- * below that, a modal drawer the header opens (styles/game-layout.css).
- */
 export function GameSidebar({
   botDifficulty,
   chat,
@@ -54,13 +50,11 @@ export function GameSidebar({
   hostSeatIndex: number | null;
   isHost: boolean;
   longestRoadByPlayerId: ReadonlyMap<string, number>;
-  /** An open drawer: a dialog over the inert game. */
   modal: boolean;
   offlineSeatIndexes: ReadonlySet<number>;
   onClose(): void;
   onFeedTabChange(tab: GameFeedTab): void;
   onReplacePlayer(playerId: string): void;
-  /** Only means something while the sidebar is a drawer. */
   open: boolean;
   pendingReplacementId: string | null;
   unreadChatCount: number;
@@ -79,7 +73,6 @@ export function GameSidebar({
     if (!modal) {
       return;
     }
-    // A click on the drawer's blank space leaves focus on the body, where Escape still closes it.
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
       const target = event.target;
       if (

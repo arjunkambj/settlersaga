@@ -246,7 +246,6 @@ function getTargetLabel(
 
 function getTargetActionLabel(mode: BoardTargetMode, terrainContext: string): string {
   const adjacentContext = terrainContext ? ` next to ${terrainContext}` : "";
-  // "here" only when there is no terrain to name, so the label never reads "here next to …".
   const placeContext = adjacentContext || " here";
 
   switch (mode) {

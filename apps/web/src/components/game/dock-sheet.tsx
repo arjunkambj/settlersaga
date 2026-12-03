@@ -8,12 +8,6 @@ import { Button } from "@/components/ui/button";
 
 import { HandDockPortal } from "./hand-dock";
 
-/**
- * The panel every dock sheet (trade composer, trade offer, discard) uses: a short head (the title,
- * then Close at its end), the body, and a footer. It renders into the sheet slot just above the
- * dock, so the hand and most of the board stay in view. A `blocking` sheet (discarding) is one
- * the player must answer before anything else, and dims the board behind it; trading never does.
- */
 export function DockSheet({
   blocking = false,
   children,
@@ -66,7 +60,6 @@ export function DockSheet({
   );
 }
 
-/** A line under a sheet's body that says what is ready, missing or happening. */
 export function DockStatus({
   children,
   id,

@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-/* Global theme tokens live in this file; area styles are split out below. */
 @import "./styles/game-board.css";
 @import "./styles/game-hud.css";
 @import "./styles/game-dock.css";
@@ -10,11 +9,6 @@
 @import "./styles/lobby.css";
 @import "./styles/menu.css";
 @import "./styles/home.css";
-
-/* One flat look for menus and the game: navy panels, a raised royal step,
-   white and ice-blue text, and gold only for the main action, the leader's
-   points and alerts. The five colours are the --g-* tokens at the end of this
-   block; the older --ui-* and shadcn names below point at them. */
 :root {
   color-scheme: dark;
 
@@ -53,135 +47,96 @@
   --board-token-hot: #c94335;
   --game-panel-top: var(--g-raised);
   --game-panel-bottom: var(--g-surface);
-  --game-panel-base: #09234d; /* the pips on the light die */
-  /* Navy: ink on gold and white, and the base of scrims. */
+  --game-panel-base: #09234d;
   --game-outline: var(--g-surface);
-  /* Google's own logo colors, for the "Continue with Google" mark. */
   --brand-google-blue: #4285f4;
   --brand-google-green: #34a853;
   --brand-google-yellow: #fbbc05;
   --brand-google-red: #ea4335;
-
-  /* Game UI kit (see styles/menu.css). */
   --game-panel-rim: var(--g-muted);
   --game-well: var(--g-raised);
 
-  --game-radius-panel: 1.5rem; /* menu cards, dialogs, results, drawer (24px) */
-  --game-radius-hud: 1.25rem; /* HUD panels, dock, turn pill (20px) */
-  --game-radius-tile: 0.875rem; /* rows, tiles, wells, choice tiles (14px) */
-
-  /* Wells: one flat fill with a thin line. */
+  --game-radius-panel: 1.5rem;
+  --game-radius-hud: 1.25rem;
+  --game-radius-tile: 0.875rem;
   --game-well-fill: var(--ui-well);
   --game-well-line: var(--ui-well-border);
-
-  /* Behind dialogs and drawers: the panel navy, thinned. */
   --game-scrim: color-mix(in srgb, var(--game-outline) 64%, transparent);
-
-  /* ---- Kit sizes ---- */
-  --ui-space-1: 0.25rem; /* 4 */
-  --ui-space-2: 0.5rem; /* 8 */
-  --ui-space-3: 0.75rem; /* 12 */
-  --ui-space-4: 1rem; /* 16 */
-  --ui-space-5: 1.25rem; /* 20 */
-  --ui-space-6: 1.5rem; /* 24 */
-
-  /* Every panel, control and well edge is a 1px hairline. */
+  --ui-space-1: 0.25rem;
+  --ui-space-2: 0.5rem;
+  --ui-space-3: 0.75rem;
+  --ui-space-4: 1rem;
+  --ui-space-5: 1.25rem;
+  --ui-space-6: 1.5rem;
   --ui-line: 1px;
-  --ui-radius-panel: var(--game-radius-panel); /* 24px */
-  --ui-radius-hud: var(--game-radius-hud); /* 20px */
-  --ui-radius-control: var(--game-radius-tile); /* 14px */
-  --ui-radius-input: 0.75rem; /* 12px: text inputs and select triggers */
-  --ui-radius-small: 0.5rem; /* 8px: card corners */
-  --ui-radius-pill: 9999px; /* buttons, chips, tags, tabs */
-
-  /* Panels blur what is behind them. */
+  --ui-radius-panel: var(--game-radius-panel);
+  --ui-radius-hud: var(--game-radius-hud);
+  --ui-radius-control: var(--game-radius-tile);
+  --ui-radius-input: 0.75rem;
+  --ui-radius-small: 0.5rem;
+  --ui-radius-pill: 9999px;
   --ui-glass-blur-game: blur(12px);
-
-  /* Hairlines: the only edge a panel, control or well gets. */
   --ui-hairline: var(--g-raised);
   --ui-hairline-game: var(--g-raised);
-  --ui-hairline-light: var(--g-muted); /* a control's edge on hover */
-
-  /* Surfaces inside a panel. */
+  --ui-hairline-light: var(--g-muted);
   --ui-well: var(--g-raised);
   --ui-well-border: var(--g-raised);
   --ui-divider: var(--g-raised);
   --ui-bubble: var(--g-raised);
-
-  /* Text: main is --foreground (white); everything quieter is ice blue. */
   --ui-text-soft: var(--g-muted);
   --ui-text-muted: var(--g-muted);
-
-  /* Depth: none. The shadow utilities stay so callers need not change. */
   --ui-shadow-panel: 0 0 transparent;
   --ui-shadow-control: 0 0 transparent;
   --ui-shadow-raise: var(--ui-shadow-control);
   --ui-shadow-inset: 0 0 transparent;
-
-  /* Faces: gold for the main action, the raised step for the rest. */
   --ui-gold-top: var(--g-accent);
   --ui-ink-on-gold: var(--game-outline);
   --ui-royal: var(--g-raised);
   --ui-primary-bottom: var(--ui-royal);
-  --ui-danger-top: var(--g-accent); /* an invalid field's line */
+  --ui-danger-top: var(--g-accent);
   --ui-ink-on-primary: var(--g-text);
-
-  /* States */
-  --ui-focus-ring: var(--g-text); /* a 2px white ring... */
-  --ui-focus-offset: var(--game-outline); /* ...over a 2px navy gap */
-  --ui-input-focus-line: var(--ui-active-rim); /* a focused field: a white line */
-  --ui-active-rim: var(--g-text); /* on turn, picked or chosen: a white ring */
+  --ui-focus-ring: var(--g-text);
+  --ui-focus-offset: var(--game-outline);
+  --ui-input-focus-line: var(--ui-active-rim);
+  --ui-active-rim: var(--g-text);
   --ui-selected-ring: var(--ui-active-rim);
-
-  /* Chips and tags */
-  --ui-ready: var(--g-text); /* "Ready", and the live dot on a running game */
+  --ui-ready: var(--g-text);
   --ui-ink-on-ready: var(--game-outline);
-  --ui-need: var(--g-muted); /* "Need 2 Stone" */
+  --ui-need: var(--g-muted);
   --ui-ink-on-need: var(--game-outline);
-  --ui-locked: var(--g-raised); /* "None left", "Roll first" */
+  --ui-locked: var(--g-raised);
   --ui-ink-on-locked: var(--g-muted);
-  --ui-tag-you: var(--g-text); /* the "You" tag: a white pill... */
-  --ui-ink-on-tag-you: var(--game-outline); /* ...with navy text */
-  --ui-tag-quiet: var(--g-raised); /* others' VP, "Bot" */
-  --ui-leader: var(--ui-gold-top); /* only the leader's VP chip */
+  --ui-tag-you: var(--g-text);
+  --ui-ink-on-tag-you: var(--game-outline);
+  --ui-tag-quiet: var(--g-raised);
+  --ui-leader: var(--ui-gold-top);
   --ui-ink-on-leader: var(--ui-ink-on-gold);
+  --g-space-0: 0.125rem;
+  --g-space-1: 0.25rem;
+  --g-space-2: 0.5rem;
+  --g-space-3: 0.75rem;
+  --g-space-4: 1rem;
+  --g-space-6: 1.5rem;
 
-  /* ---- The system ----
-     The game screen's chrome (styles/game-*.css) draws from these and nothing else: one spacing
-     scale, four type steps in two weights, and five flat colours. No gradients, no shadows.
-     Menus use the same five colours through the kit (styles/menu.css) and may size their own
-     titles. Card, board and portrait art and each seat's --player-color are content, not chrome. */
-  --g-space-0: 0.125rem; /* 2: inside chips, between an icon and its count */
-  --g-space-1: 0.25rem; /* 4 */
-  --g-space-2: 0.5rem; /* 8 */
-  --g-space-3: 0.75rem; /* 12 */
-  --g-space-4: 1rem; /* 16 */
-  --g-space-6: 1.5rem; /* 24 */
-
-  --g-font-xs: 0.75rem; /* 12: counts, tags, quiet notes */
+  --g-font-xs: 0.75rem;
   --g-leading-xs: 1rem;
-  --g-font-sm: 0.875rem; /* 14: names, log lines, labels */
+  --g-font-sm: 0.875rem;
   --g-leading-sm: 1.25rem;
-  --g-font-md: 1rem; /* 16: panel titles, the clock */
+  --g-font-md: 1rem;
   --g-leading-md: 1.25rem;
-  --g-font-lg: 1.25rem; /* 20: whose turn it is, points, the main button */
+  --g-font-lg: 1.25rem;
   --g-leading-lg: 1.5rem;
   --g-weight: 600;
   --g-weight-strong: 800;
 
-  --g-surface: rgb(12 38 86 / 92%); /* every panel; also the ink on white and gold */
-  --g-raised: #204a8e; /* a step up from a panel: tiles you can use, the row on turn, tracks */
-  --g-text: #ffffff; /* what to read first; rings for "on turn" and "picked" */
-  --g-muted: #a9c1e6; /* what can wait: labels, times, anything you can't use yet (5:1 or better) */
-  --g-accent: #ffd54a; /* gold: the one button to press, the leader's points, alerts */
-
-  /* ---- Depth ----
-     A chunky game feel without gradients: a dark outline around panels, buttons and game type,
-     a lighter line along a face's top edge, and a solid lip under each button that a press
-     squashes. The lips are the face colours stepped down, never new hues. */
-  --g-edge: #061633; /* outlines on panels, buttons and game type */
-  --g-shine: rgb(255 255 255 / 22%); /* the lit top edge of a face */
-  --g-lip: 0.25rem; /* how far a button stands up from its lip */
+  --g-surface: rgb(12 38 86 / 92%);
+  --g-raised: #204a8e;
+  --g-text: #ffffff;
+  --g-muted: #a9c1e6;
+  --g-accent: #ffd54a;
+  --g-edge: #061633;
+  --g-shine: rgb(255 255 255 / 22%);
+  --g-lip: 0.25rem;
   --g-lip-raised: color-mix(in oklab, var(--g-raised) 55%, var(--g-edge));
   --g-lip-accent: color-mix(in oklab, var(--g-accent) 62%, #8a4b00);
   --g-panel-depth:
@@ -215,9 +170,6 @@ body {
 .skip-link:focus-visible {
   transform: translateY(0);
 }
-
-/* Panels in the game and the menus: the flat navy face gets a dark outline, a lit top edge and a
-   short hard drop, so they read as solid boards rather than glass. */
 :is(
   .game-panel,
   .game-hand,
@@ -229,11 +181,6 @@ body {
 ) {
   box-shadow: var(--g-panel-depth);
 }
-
-/* Game type: the chunky face with a dark outline and a hard drop below it, like a sticker.
-   The stroke is painted under the fill so thin letters stay readable. It sits after the area
-   stylesheets, so it wins over their sans at the same weight: whose turn it is, points, the turn
-   goal, build tile names and the solid buttons. */
 .game-type,
 .game-turn-card-title,
 .game-strip-points,
@@ -255,8 +202,6 @@ body {
   paint-order: stroke fill;
   text-shadow: 0 0.09em 0 var(--g-edge);
 }
-
-/* Points are what a glance at the crew looks for, so they run a step bigger than the names. */
 .game-strip-points {
   font-size: var(--g-font-lg);
 }
@@ -266,11 +211,7 @@ body {
 }
 
 @theme inline {
-  /* next/font sets --font-jakarta-sans on <html> (components/app/fonts.ts). One family,
-     Plus Jakarta Sans 500-800, for all UI text. The display and heading stacks are the
-     same face; whoever uses them sets the weight (titles 800, labels 700). */
   --font-sans: var(--font-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
-  /* The chunky game face (Lilita One, one weight) for titles, points and main buttons. */
   --font-display: var(--font-lilita-one), var(--font-sans);
   --font-heading: var(--font-display);
   --color-ring: var(--ring);
@@ -303,8 +244,6 @@ body {
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
-  /* Soft, blurred depth under raised pieces (knobs, chips, panels) and inside wells.
-     The names are older than the look: none of them draws a hard lip any more. */
   --shadow-knob: var(--ui-shadow-raise);
   --inset-shadow-well: var(--ui-shadow-inset);
   --inset-shadow-well-deep: var(--ui-shadow-inset);
@@ -324,15 +263,9 @@ body {
   --color-ui-locked: var(--ui-locked);
   --shadow-panel: var(--ui-shadow-panel);
   --shadow-control: var(--ui-shadow-control);
-
-  /* Entry animations. Use them behind `motion-safe:` so reduced-motion players get none.
-     They fill backwards only: the end frame is the resting state, and holding it would
-     override the element's own press `translate`. */
   --animate-game-pop: game-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
   --animate-game-rise: game-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-game-sway: game-sway 2.6s ease-in-out infinite;
-
-  /* `scale`/`translate` rather than `transform`, so they stack with centering utilities. */
   @keyframes game-pop {
     from {
       opacity: 0;
@@ -377,7 +310,6 @@ body {
   }
   html {
     @apply font-sans;
-    /* Only real weights (500-800) ship; never let the browser fake one. */
     font-synthesis-weight: none;
   }
 }

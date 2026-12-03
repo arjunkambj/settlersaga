@@ -11,10 +11,8 @@ import { toActionableError } from "@/lib/app/action-errors";
 
 export interface NoticeScreenProps {
   actionLabel: string;
-  /** Asks before running the action; its failure is then shown inside the confirmation. */
   confirmation?: { confirmLabel: string; description: string; title: string };
   message: string;
-  /** May reject; the screen then explains the failure and lets the player try again. */
   onAction(): Promise<void> | void;
   title: string;
 }

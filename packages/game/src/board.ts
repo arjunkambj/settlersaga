@@ -50,7 +50,6 @@ function createMapCoordinates(mapId: GameMapId): AxialCoordinate[] {
     case "base":
       return createHexCoordinates(2);
     case "extended-6":
-      // Dropping one end tile from each column leaves the official 3-4-5-6-5-4-3 island.
       return createHexCoordinates(3).filter(({ q, r }) => r !== Math.min(3, 3 - q));
     case "extended-8":
       return createHexCoordinates(3);
@@ -125,10 +124,6 @@ function assignBaseNumberTokens(
   }));
 }
 
-/**
- * Places tokens by backtracking so that no neighbours share a number, red numbers never touch,
- * and 2/12 stay on the coast. Rejection sampling almost never satisfies all three on large maps.
- */
 function assignExtendedNumberTokens(
   terrainTiles: readonly TerrainTile[],
   numberTokens: readonly NumberToken[],
@@ -165,7 +160,6 @@ function assignExtendedNumberTokens(
       return neighbour !== token && !(neighbour && isRedNumber(neighbour) && isRedNumber(token));
     });
 
-  // Identical tokens are interchangeable, so each copy only tries tiles after the previous copy.
   const place = (tokenIndex: number, previousTileIndex: number): boolean => {
     const token = tokens[tokenIndex];
     if (token === undefined) {

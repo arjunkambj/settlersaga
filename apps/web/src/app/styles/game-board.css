@@ -1,10 +1,3 @@
-/* ============================================================================
-   Game tokens, board canvas, and dice. Where the board sits on the screen is
-   in game-layout.css.
-   ========================================================================= */
-
-/* The board canvas reads these at draw time (board-canvas.tsx) and mixes some
-   of them with an alpha suffix, so they must stay plain 6-digit hex. */
 :root {
   --player-red: #f36159;
   --player-blue: #4fb0ff;
@@ -25,8 +18,6 @@
   --board-robber-glow: #ffc22d;
   --board-target: #fffdf6;
   --board-window: #ffd97a;
-  /* Each terrain's flat color. The ground texture is faded over it, so these carry the terrain
-     and must stay clearly apart (desert pale sand, fields gold). */
   --board-terrain-desert: #e9cf95;
   --board-terrain-fields: #f9c93a;
   --board-terrain-forest: #3f9a3c;
@@ -34,8 +25,6 @@
   --board-terrain-mountains: #93a7c7;
   --board-terrain-pasture: #9fd845;
 }
-
-/* One class per seat color sets the --player-color the HUD and board read. */
 .player-red {
   --player-color: var(--player-red);
 }
@@ -60,19 +49,11 @@
 .player-pink {
   --player-color: var(--player-pink);
 }
-
-/* --------------------------------------------------------------------------
-   Board scene
-   ----------------------------------------------------------------------- */
-
-/* The drag-to-pan surface. The ocean behind it belongs to the whole screen. */
 .board-shell {
   cursor: default;
   touch-action: none;
   user-select: none;
 }
-
-/* The asset sheet's terrain preview sits on the same ocean as the game. */
 .terrain-atlas-preview {
   background: url("/game-assets/ui/ocean-board-canvas.webp") center / cover no-repeat;
 }
@@ -80,10 +61,6 @@
 .board-shell.is-dragging {
   cursor: grabbing;
 }
-
-/* The stage is the island's frame (--board-aspect, from getBoardFrame) fitted
-   into the shell with container query units, so it tracks the shell rather
-   than the viewport. The camera zooms and pans around its center. */
 .board-stage {
   position: relative;
   width: min(100cqw, calc(100cqh * var(--board-aspect)));
@@ -97,14 +74,11 @@
   height: 100%;
   inset: 0;
   isolation: isolate;
-  /* Overwritten inline by the board camera; this is the at-rest value. */
   transform: translate3d(0, 0, 0) scale(1);
   transform-origin: center;
   backface-visibility: hidden;
   will-change: transform;
 }
-
-/* The whole canvas, placed (inline, getBoardPlaneStyle) so the frame fills the stage. */
 .board-plane {
   position: absolute;
 }
@@ -129,8 +103,6 @@
 .board-canvas-dynamic {
   z-index: 1;
 }
-
-/* Invisible hover/focus targets layered over the canvas artwork. */
 .board-hit-target {
   position: absolute;
   z-index: 10;
@@ -158,8 +130,6 @@
   outline-offset: 3px;
   filter: drop-shadow(0 0 8px var(--primary));
 }
-
-/* Legal placement targets. */
 .build-target {
   position: absolute;
   z-index: 20;
@@ -175,17 +145,10 @@
   cursor: pointer;
   transform: translate(-50%, -50%) rotate(var(--target-rotation, 0deg));
 }
-
-/* The board draws the focused spot's preview itself, so the ring stays
-   invisible; a transparent outline still shows in forced-colors mode. */
 .build-target:focus-visible {
   outline: 2px solid transparent;
   outline-offset: 2px;
 }
-
-/* A soft ripple from every legal spot, so they are easy to find while the rings
-   drawn on the board stay light. It stops once a spot is hovered or focused and
-   the piece preview takes over. */
 .build-target:not(:disabled)::before {
   position: absolute;
   inset: 22%;
@@ -228,8 +191,6 @@
 .board-shell.is-interacting .build-target {
   pointer-events: none;
 }
-
-/* Hover and focus details for harbors and roads. */
 .board-inspector {
   display: grid;
   gap: var(--g-space-1);
@@ -240,10 +201,6 @@
   color: var(--g-text);
 }
 
-/* --------------------------------------------------------------------------
-   Dice
-   ----------------------------------------------------------------------- */
-
 .die-face {
   display: block;
   flex: none;
@@ -252,8 +209,6 @@
   overflow: visible;
   transform-origin: center;
 }
-
-/* Sky and ember pairing from the menu art, mixed from theme tokens. */
 .die-face--ivory {
   --die-body: var(--foreground);
   --die-base: var(--chart-3);

@@ -3,13 +3,11 @@ import type { GameCommand } from "@settersaga/game";
 
 import { getErrorCode, toActionableError } from "@/lib/app/action-errors";
 
-/** A command the game did not apply: the server's error code, if any, and what to tell the player. */
 export interface CommandRejection {
   code: string | undefined;
   message: string;
 }
 
-/** Sends a command. Resolves to null once the game applied it, or to why it did not. */
 export type SendCommand = (
   command: GameCommand,
   successMessage: string,
@@ -17,7 +15,6 @@ export type SendCommand = (
 
 const GAME_PAUSED_MESSAGE = "The game is paused. It picks up when the host resumes it.";
 
-// Codes without an entry fall back to the app-wide copy (connection, sign-in, rate limit…).
 const MESSAGES_BY_CODE: Partial<Record<string, string>> = {
   BANK_OUT_OF_RESOURCE: "The bank is out of that resource. Pick a different one.",
   DEVELOPMENT_CARD_NOT_PLAYABLE: "You can't play that card yet. Try again on your next turn.",
@@ -41,7 +38,6 @@ const MESSAGES_BY_CODE: Partial<Record<string, string>> = {
   STALE_ACTION_NUMBER: "The game moved on before that went through. Check the board and try again.",
 } satisfies Partial<Record<ErrorCode, string>>;
 
-/** What sending a command resolves to while the game is paused (it is never sent). */
 export const GAME_PAUSED_REJECTION: CommandRejection = {
   code: "GAME_PAUSED",
   message: GAME_PAUSED_MESSAGE,
@@ -56,10 +52,6 @@ export function toCommandRejection(cause: unknown): CommandRejection {
   return { code, message: (code && MESSAGES_BY_CODE[code]) || toActionableError(cause) };
 }
 
-/**
- * Rejections the control that sent the command shows beside itself (bank trades and Year of
- * Plenty with a hidden bank), so the table toast leaves them out.
- */
 export function isShownBesideControl(rejection: CommandRejection): boolean {
   return rejection.code === "BANK_OUT_OF_RESOURCE";
 }

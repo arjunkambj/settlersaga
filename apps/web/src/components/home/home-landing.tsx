@@ -10,10 +10,6 @@ const WAYS_TO_PLAY: readonly { art: StaticImageData; copy: string; title: string
   { art: joinCrewArt, copy: "Got a code? Join in", title: "Join a game" },
 ];
 
-/**
- * A first-time visitor's glimpse of the menu, right under the sign-in card: the three ways to
- * play, as small pictures. The rules and the usual questions live on the how-to-play page.
- */
 export function HomeLanding() {
   return (
     <ul

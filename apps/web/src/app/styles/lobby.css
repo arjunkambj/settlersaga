@@ -1,14 +1,5 @@
-/* ============================================================================
-   Lobby: the harbor where the crew gathers before an Island's game starts
-   ========================================================================= */
-
-/* Phones stack the panels and scroll the page, with the start bar pinned to the bottom.
-   Tablets and small laptops put the crew beside the rules, and wide screens add the chat as a
-   third column. Until then the chat opens from the header in the crew's place. From tablets up,
-   a tall enough screen fits the viewport and each panel scrolls on its own. */
 .lobby-screen {
   --lobby-gutter: 1rem;
-  /* Side gutters clear a notch in landscape (the viewport is viewport-fit=cover). */
   --lobby-inset-left: max(var(--lobby-gutter), env(safe-area-inset-left));
   --lobby-inset-right: max(var(--lobby-gutter), env(safe-area-inset-right));
   position: relative;
@@ -16,8 +7,6 @@
   flex-direction: column;
   min-height: 100dvh;
 }
-
-/* Phones give the buttons the top row, with the title and the Island code centered below. */
 .lobby-header {
   display: grid;
   grid-template-columns: repeat(3, auto) minmax(0, 1fr) auto;
@@ -32,7 +21,6 @@
   margin-inline: auto;
   padding: max(0.75rem, env(safe-area-inset-top)) var(--lobby-inset-right) 0 var(--lobby-inset-left);
 }
-/* The host's Remove lobby button takes a fourth spot in the phone's button row. */
 .lobby-header:has(.lobby-remove) {
   grid-template-columns: repeat(4, auto) minmax(0, 1fr) auto;
   grid-template-areas:
@@ -100,14 +88,9 @@
 }
 .lobby-area-chat {
   grid-area: crew;
-  /* Where the page scrolls, the chat stays short enough to keep its input above the pinned
-     start bar. */
   height: clamp(18rem, calc(100dvh - 22rem), 34rem);
   align-self: start;
 }
-
-/* A panel's title row: the title on the left, a count, status or close button on the right,
-   and a divider under both. */
 .lobby-panel-head {
   display: flex;
   flex: none;
@@ -142,15 +125,10 @@
 .lobby-chat-close {
   position: static;
 }
-
-/* A panel's body, which scrolls on its own once the screen fits the viewport. */
 .lobby-scroll {
   min-height: 0;
   flex: 1 1 auto;
 }
-
-/* Where the page scrolls, the start bar is a full-bleed tray pinned flush to the bottom edge,
-   so nothing shows under or beside it. It reaches past the layout's side and bottom padding. */
 .lobby-launch {
   --lobby-launch-bottom: max(var(--lobby-gutter), env(safe-area-inset-bottom));
   position: sticky;
@@ -162,7 +140,6 @@
   padding: var(--ui-space-3) var(--lobby-inset-right)
     max(var(--ui-space-3), env(safe-area-inset-bottom)) var(--lobby-inset-left);
 }
-/* On phones the page scrolls underneath it, so it is a bar across the foot of the screen. */
 .game-menu-panel.lobby-launch {
   border-bottom-width: 0;
   border-inline-width: 0;
@@ -175,8 +152,6 @@
     display: none;
   }
 }
-
-/* The chat button's unread count: a small gold pill ringed in navy, like an alert in the game. */
 .lobby-unread {
   position: absolute;
   top: -0.375rem;
@@ -203,8 +178,6 @@
   .lobby-screen {
     --lobby-gutter: 1.25rem;
   }
-
-  /* Tablets keep every button on the top row and give the title the whole row below. */
   .lobby-header,
   .lobby-header:has(.lobby-remove) {
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -233,9 +206,6 @@
   .lobby-screen {
     --lobby-gutter: 1.5rem;
   }
-
-  /* One row with the title between equal side slots. Both slots hold the wider button cluster,
-     so the title stays centered and a long one truncates instead of covering the buttons. */
   .lobby-header {
     grid-template-columns: 1fr minmax(0, auto) 1fr;
     grid-template-areas: "start title end";
@@ -289,8 +259,6 @@
     border-width: var(--ui-line);
     border-radius: var(--ui-radius-panel);
   }
-
-  /* Seat rows grow into a tall crew column instead of leaving an empty panel bottom. */
   .lobby-area-crew .lobby-scroll > ol {
     flex: 1 0 auto;
   }
@@ -303,9 +271,6 @@
     height: auto;
     align-self: stretch;
   }
-
-  /* Gutters on both sides, so a classic scrollbar never pushes the content off center, and a
-     small bleed so focus rings and shadows are not clipped. */
   .lobby-scroll {
     margin: -0.25rem -0.5rem;
     padding: 0.25rem 0.5rem;
@@ -315,25 +280,17 @@
     scrollbar-width: thin;
   }
 }
-
-/* The room chat's message list (lobby and game): a slim scrollbar with a gutter on both
-   sides, so the bubbles stay centered in their well. */
 .chat-log {
   scrollbar-color: var(--game-panel-rim) transparent;
   scrollbar-gutter: stable both-edges;
   scrollbar-width: thin;
 }
-
-/* The lobby's chat column is tall: bubbles get more of its width (and no lone last word). */
 .lobby-area-chat .chat-log li {
   max-width: 94%;
 }
 .lobby-area-chat .chat-log li > p {
   text-wrap: pretty;
 }
-
-/* A chat sender's name: the seat color lightened toward white, so every seat reads on the dark
-   well (6:1 or better). */
 .chat-name {
   color: color-mix(in srgb, var(--player-color, var(--foreground)) 55%, var(--foreground));
   font-family: var(--font-sans);
@@ -341,10 +298,6 @@
   font-weight: 800;
   letter-spacing: 0;
 }
-
-/* ---------------------------------------------------------------------------
-   Chips, wells and counters
-   ------------------------------------------------------------------------ */
 
 .lobby-counter {
   display: grid;
@@ -364,21 +317,12 @@
   height: 2.25rem;
   font-size: 1.25rem;
 }
-
-/* On menu glass, so secondary copy uses the soft text color (the muted one is too dim here). */
 .lobby-hint {
   color: var(--ui-text-soft);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.4;
 }
-
-/* ---------------------------------------------------------------------------
-   Seats
-   ------------------------------------------------------------------------ */
-
-/* A row per seat: a raised well. The seat's color lives only in the portrait's 2px ring. Rows
-   share one height unless a tag has to wrap under a name. */
 .lobby-seat {
   position: relative;
   display: flex;
@@ -392,10 +336,6 @@
   background: var(--ui-well);
   container-type: inline-size;
 }
-
-/* The name line: the name, then "You" or "Away" as small pills right after it, on one line.
-   The pills never shrink or overlap the name; a long name gives way a step smaller, then a second
-   line, then an ellipsis. */
 .lobby-seat-title {
   display: flex;
   min-width: 0;
@@ -427,20 +367,14 @@
 .lobby-seat-name[data-name-fit="xlong"] {
   font-size: 0.875rem;
 }
-
-/* A narrow crew column (tablets and small laptops): the portrait gives the name a little room. */
 @container (width < 16.5rem) {
   .lobby-seat-portrait {
     margin-inline-end: -0.25rem;
   }
 }
-
-/* Someone whose heartbeat went quiet: the portrait greys, and "Away" sits after the name. */
 .lobby-seat-away .lobby-seat-portrait > img {
   filter: grayscale(0.85) brightness(0.75);
 }
-
-/* The line under the name: the role ("Host", "Player", "Medium bot"). */
 .lobby-seat-meta {
   display: flex;
   align-items: center;
@@ -451,8 +385,6 @@
   font-weight: 600;
   line-height: 1.2;
 }
-
-/* The host's "Remove" button: a small word button, with a 44px hit area on touch screens. */
 .lobby-seat-remove {
   flex: none;
   height: 1.75rem;
@@ -465,14 +397,10 @@
     height: 2.75rem;
   }
 }
-
-/* An open seat: the panel shows through a dashed outline. */
 .lobby-seat-open {
   border: var(--ui-line) dashed var(--g-muted);
   background: transparent;
 }
-
-/* A round portrait in the seat's color: a 2px ring over a soft tint of the same color. */
 .lobby-seat-portrait {
   position: relative;
   display: grid;
@@ -491,12 +419,6 @@
   background: transparent;
   opacity: 0.75;
 }
-
-/* ---------------------------------------------------------------------------
-   Rule tiles: islands, bot difficulty, house rules
-   ------------------------------------------------------------------------ */
-
-/* The kit's choice tiles and options, minus the hover hint where the viewer can only look. */
 :is(.game-choice-tile, .game-choice-option)[data-readonly] {
   cursor: default;
 }
@@ -504,8 +426,6 @@
   border-color: var(--ui-well-border);
   background: var(--ui-well);
 }
-
-/* Tall desktop screens: the names a step larger; the rows stay calm (80px or so). */
 @media (width >= 80rem) and (height >= 50rem) {
   .lobby-area-crew .lobby-seat {
     padding-inline: var(--ui-space-3);
@@ -520,10 +440,6 @@
     font-size: 0.9375rem;
   }
 }
-
-/* "More rules": while rules sit below the fold, the list fades out inside the panel and a
-   small cue sits in the clear strip under the fade. It follows the rules' scroll position and
-   is gone once the last rule is in view, or when the rules do not scroll at all. */
 .lobby-more-rules {
   display: none;
 }
@@ -533,9 +449,6 @@
     .lobby-area-rules {
       timeline-scope: --lobby-rules-scroll;
     }
-
-    /* An eased fade that is clear well before the edge: the strip under it holds the cue, and
-       a row cut by the edge dissolves rather than showing half its letters. */
     .lobby-area-rules .lobby-scroll {
       --scroll-fade-size: 4rem;
       mask-image: linear-gradient(
@@ -548,9 +461,6 @@
       );
       scroll-timeline: --lobby-rules-scroll block;
     }
-
-    /* At rest, a section that would only peek in under the fade (its heading and a sliver) is
-       held out of view, so the list ends on a whole section (lobby-screen.tsx sets the cut). */
     .lobby-area-rules .lobby-scroll[data-rest-cut] {
       mask-image: linear-gradient(
         black calc(100% - var(--rules-rest-cut) - 1.25rem),
@@ -575,7 +485,6 @@
       font-family: var(--font-sans);
       font-size: 0.8125rem;
       font-weight: 800;
-      /* Hidden unless the timeline runs: an inactive timeline (nothing to scroll) keeps it off. */
       opacity: 0;
       visibility: hidden;
       translate: -50% 0;

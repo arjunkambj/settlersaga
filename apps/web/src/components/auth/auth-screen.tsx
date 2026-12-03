@@ -16,8 +16,6 @@ type PendingAuth = "google" | "guest" | null;
 
 export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }) {
   const hexclave = useHexclaveApp();
-  // The home page introduces the game to someone who has never seen it. An invite or room link
-  // keeps the short screen: that visitor already knows why they came.
   const introduce = usePathname() === "/";
   const [pending, setPending] = useState<PendingAuth>(null);
   const [error, setError] = useState("");
@@ -26,7 +24,6 @@ export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }
     setError("");
     setPending("google");
     try {
-      // Come back to this exact page, so an invite link (/room/CODE) still lands in the room.
       await hexclave.signInWithOAuth("google", { returnTo: window.location.href });
     } catch (error) {
       console.error("Failed to start Google sign-in", error);
@@ -34,7 +31,6 @@ export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }
       setPending(null);
     }
   };
-  // On success the session provider swaps this screen out, so `pending` is only reset on failure.
   const playAsGuest = async () => {
     if (pending) return;
     setError("");
@@ -66,7 +62,6 @@ export function AuthScreenView({
   pending = null,
 }: {
   error?: string;
-  /** Say what the game is, and show the three ways to play under the card. */
   introduce?: boolean;
   onPlayAsGuest(): Promise<void>;
   onSignIn(): Promise<void>;
@@ -137,7 +132,6 @@ export function AuthScreenView({
   );
 }
 
-/** Shown to a signed-in account the game can't seat yet, instead of the sign-in screen again. */
 export function RestrictedAccountScreen({
   onSignOut,
   reason,

@@ -35,7 +35,6 @@ import type {
   TradeOffer,
 } from "./types";
 
-// Reshuffling while a few rolls remain keeps the end of each cycle from being countable.
 const BALANCED_DICE_RESHUFFLE_AT = 5;
 const ROAD_BUILDING_ROADS = 2;
 const YEAR_OF_PLENTY_CARDS = 2;
@@ -58,7 +57,6 @@ export function boardTopology(state: Pick<GameState, "board">): BoardTopology {
   return getBoardTopology(state.board.tiles);
 }
 
-/** Seat positions in turn order for the snake draft: 0..n-1, then n-1..0. */
 export function getSetupSeatOrder(playerCount: number): number[] {
   const ascending = Array.from({ length: playerCount }, (_, index) => index);
   return [...ascending, ...[...ascending].reverse()];
@@ -255,7 +253,6 @@ function grantSecondSettlementResources(
   };
 }
 
-/** A player wins only on their own turn, counting their unrevealed victory-point cards. */
 function finishIfWinner(state: GameState, playerId: PlayerId): GameState {
   const player = requirePlayer(state, playerId);
   const hiddenVictoryPoints = player.developmentCards.filter(
@@ -457,7 +454,6 @@ function playableDevelopmentCards(
     return [];
   }
 
-  // Cards bought this turn sit at the end of the hand and cannot be played yet.
   const playableHand = player.developmentCards.slice(
     0,
     player.developmentCards.length - state.developmentCardsBoughtThisTurn,
@@ -484,7 +480,6 @@ function consumeDevelopmentCard(
     fail("DEVELOPMENT_CARD_NOT_PLAYABLE", "This development card cannot be played right now");
   }
 
-  // Playable cards form a prefix of the hand, so the first copy is always one of them.
   const cardIndex = player.developmentCards.indexOf(card);
   return updatePlayer(
     { ...state, developmentCardPlayedThisTurn: true, tradeOffer: null },
@@ -576,7 +571,6 @@ function playYearOfPlenty(
   };
 }
 
-/** One tile's payout to one player on a roll, after the bank has covered what it can. */
 export interface DiceProduction {
   amount: number;
   playerId: PlayerId;
@@ -584,12 +578,6 @@ export interface DiceProduction {
   tileId: string;
 }
 
-/**
- * What a roll pays, tile by tile: every tile showing the rolled number, unless the robber sits on
- * it, pays 1 card per settlement and 2 per city at its corners. When the bank cannot cover every
- * claim for a resource, nobody receives it, unless a single player is owed it: they take whatever
- * the bank has left, from their first tiles on.
- */
 export function getDiceProduction(
   board: Pick<GameState["board"], "buildings" | "robberTileId" | "tiles">,
   rollTotal: number,
@@ -778,7 +766,6 @@ function robberTileIds(state: GameState) {
     return friendly;
   }
 
-  // Every tile touches a protected player: park the robber on a desert when possible.
   const desertTileIds = available.filter((tileId) =>
     state.board.tiles.some((tile) => tile.id === tileId && TERRAIN_RESOURCE[tile.terrain] === null),
   );
@@ -1006,10 +993,6 @@ function respondToTrade(
   return { ...state, tradeOffer: everyoneRejected ? null : { ...offer, rejectedPlayerIds } };
 }
 
-/**
- * A recipient answers with terms of their own instead of accepting or declining. The proposer may
- * not hold what the counter asks for; that is checked when they confirm it.
- */
 function counterTrade(
   state: GameState,
   playerId: PlayerId,
@@ -1044,10 +1027,6 @@ function counterTrade(
   };
 }
 
-/**
- * The terms the proposer and this partner would trade on: the partner's counter, else the offer
- * they accepted. Null when they have done neither.
- */
 export function getTradeTermsWith(
   offer: TradeOffer,
   partnerPlayerId: PlayerId,
@@ -1164,7 +1143,6 @@ function emptyLegalActions(): LegalActions {
 }
 
 interface LegalActionOptions {
-  /** Compute the actions as a player who cannot see the bank, so they do not reveal its stock. */
   hideBankStock?: boolean;
 }
 
@@ -1337,8 +1315,6 @@ export function applyCommand(
 
   const next = withdrawUnaffordableTradeOffer(reduceCommand(state, actorPlayerId, command));
 
-  // Checking the active player after every command also covers a turn that starts at the target,
-  // such as after a Longest Road passed to this player during an opponent's turn.
   return {
     ...finishIfWinner(next, next.activePlayerId),
     actionNumber: state.actionNumber + 1,

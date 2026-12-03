@@ -1,44 +1,10 @@
-/* ============================================================================
-   In-game layout: where the header, crew strip, board, dock, turn card, sheets
-   and the table sidebar sit at each breakpoint, and the turn card's look.
-   Other component looks live in game-board.css, game-hud.css and game-dock.css.
-
-   phone  < 48rem   brand + tools / crew strip / board / dock (the turn card,
-                    the hand, then the action bar beside the clock and button)
-   md     48–64rem  header / crew strip / board / dock
-   lg     64–80rem  header / board + crew column / dock
-   xl     80rem+    header / board + rail / dock + rail foot
-
-   The header holds the brand on the left and the goal and table buttons on
-   the right; nothing sits over the board at the top center. Whose turn it is
-   lives in the turn card, beside the action it drives.
-
-   From md up the dock is ONE row (--dock-height): the hand, as wide as its
-   cards, then Build & Trade taking the rest, then at its right end the turn
-   card over the clock and the Roll or End turn button. At xl the turn card,
-   the clock and the button leave the dock for the foot of the rail, the
-   button level with the dock's bottom edge.
-
-   Below xl the sidebar (crew plaques, bank, log, chat) is a drawer that the
-   header opens. The ocean art covers the whole screen at every size and the
-   page never scrolls; the board floats on it, and when zoomed it slides
-   under the HUD panels instead of being clipped to its own area.
-
-   The board keeps one size through the game: the dock row has one height in
-   every state, and the turn card keeps its height whatever it says.
-   ========================================================================= */
-
 .game-shell {
   --game-gutter: var(--g-space-2);
   --game-gap: var(--g-space-2);
   --game-rail: clamp(330px, 26vw, 384px);
   --game-brand-width: clamp(6.5rem, 12vw, 11rem);
-  /* Phone hand cards and Build & Trade tiles (the action bar sets its own tile width below).
-     From md up the dock parts size themselves from game-dock.css (--dock-*). */
   --hand-card-width: 2.75rem;
   --action-tile-width: 5rem;
-  /* The phone dock's least height (the turn card, the hand, then the action bar), so the board
-     never jumps. */
   --dock-height: 16rem;
 
   position: fixed;
@@ -61,14 +27,11 @@
     max(var(--game-gutter), env(safe-area-inset-bottom))
     max(var(--game-gutter), env(safe-area-inset-left));
   overflow: hidden;
-  /* Open sea: calm painted water with nothing but waves, from edge to edge. */
   background:
     url("/game-assets/ui/ocean-sea.webp") center / cover no-repeat,
     var(--board-ocean);
   color: var(--g-text);
 }
-
-/* HUD panels sit above the board, so a zoomed island passes underneath them. */
 .game-header,
 .game-header-start,
 .game-header-end,
@@ -78,11 +41,6 @@
   position: relative;
   z-index: 10;
 }
-
-/* --------------------------------------------------------------------------
-   Header. On phones it dissolves into the shell grid: the brand and the tools
-   share the top row.
-   ----------------------------------------------------------------------- */
 
 .game-header {
   display: contents;
@@ -103,9 +61,6 @@
   width: var(--game-brand-width);
   max-width: 100%;
 }
-
-/* Phones show the hex mark alone: at 390px the full wordmark's letters shrink
-   to about 10px. From md up the wordmark has room and the mark steps aside. */
 .game-brand-mark {
   display: none;
   width: 2.75rem;
@@ -120,8 +75,6 @@
   .game-brand-mark {
     display: block;
   }
-
-  /* Phones keep the goal to the points to win; the turn number is in its label. */
   .game-goal-turn {
     display: none;
   }
@@ -151,14 +104,6 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Turn card: whose turn it is, the one thing to do now, and this turn's dice.
-   A glass card beside the action it drives: at the rail foot above the clock
-   and the button (xl), at the dock's right end with them (md, lg), and above
-   the hand on phones. Its height is fixed at each size, so the dock and the
-   board never move whatever it says.
-   ----------------------------------------------------------------------- */
-
 .game-turn-card {
   display: grid;
   grid-area: card;
@@ -174,9 +119,6 @@
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
   backdrop-filter: var(--ui-glass-blur-game);
 }
-
-/* Without a Cancel there is no fourth track, so no empty gap takes room from the title. (Kept at
-   the card's own weight, so the md and lg layouts below can replace it.) */
 .game-turn-card:where(:not(:has(> .game-turn-card-cancel))) {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "portrait text dice";
@@ -195,9 +137,6 @@
   min-width: 0;
   gap: var(--g-space-0);
 }
-
-/* One line. A long name comes as its first word (getShortPlayerName); should even that not fit,
-   only the name shortens, so "’s turn" always stays whole beside it. */
 .game-turn-card-title {
   display: flex;
   min-width: 0;
@@ -207,12 +146,9 @@
   font-size: var(--g-font-md);
   font-weight: var(--g-weight-strong);
   letter-spacing: 0;
-  /* One line box at every size, so a long name never changes the card's height. */
   line-height: var(--g-leading-sm);
   white-space: nowrap;
 }
-
-/* A long name shrinks the title a step before the name shortens. */
 .game-turn-card-title[data-name-fit="long"] {
   font-size: var(--g-font-md);
 }
@@ -239,9 +175,6 @@
   flex: none;
   white-space: pre;
 }
-
-/* The one thing to do now: one line on phones, up to two from md up (its whole text is in the
-   live region). */
 .game-turn-card-detail {
   display: flex;
   align-items: center;
@@ -267,9 +200,6 @@
   height: 1rem;
   color: var(--g-text);
 }
-
-/* What just happened: one quiet line, wherever the log is in the drawer (below xl). At xl the log
-   is in the rail beside the card, so the card keeps to its title and the thing to do now. */
 .game-turn-card-last {
   display: flex;
   min-width: 0;
@@ -292,8 +222,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* This turn's roll: the dice tumble in. */
 .game-turn-card-dice {
   display: flex;
   grid-area: dice;
@@ -333,13 +261,6 @@
     scale: 1;
   }
 }
-
-/* Phones: a panel beside the clock, 72px in every state so the board keeps its size. The title
-   leads, with this turn's dice (or a picked build's Cancel) at its end; under it the thing to do
-   now across the card, then what just happened as a quiet last line.
-     portrait title  |  title  dice    |  title  cancel
-     portrait detail |  detail detail  |  detail detail
-     portrait last   |  last   last    |                 */
 @media (width < 48rem) {
   .game-turn-card {
     grid-template-columns: auto minmax(0, 1fr);
@@ -397,8 +318,6 @@
     height: 1.5rem;
   }
 }
-
-/* md up: as tall as --turn-card-height, the thing to do now on up to two lines. */
 @media (width >= 48rem) {
   .game-turn-card {
     height: var(--turn-card-height);
@@ -410,8 +329,6 @@
     font-size: var(--g-font-sm);
     line-height: var(--g-leading-xs);
   }
-
-  /* Two lines of about even length, never a lone word on the second. */
   .game-turn-card-detail-text {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -420,24 +337,11 @@
     white-space: normal;
     text-wrap: balance;
   }
-
-  /* A 32px box draws a 28px die. */
   .game-turn-card-dice .die-face {
     width: 2rem;
     height: 2rem;
   }
 }
-
-/* md and lg: the card stands over the clock and the button at the dock's right end, and the log
-   is in the drawer, so the card also says what just happened, on a line of its own across the
-   card's foot. The card is narrow, so this turn's roll or a picked build's Cancel takes the
-   portrait's place, and while the game is paused the words get the whole width. The roll sits
-   beside the thing to do now, so the title keeps the card's width for a long name. The Cancel
-   stands in the title's row, so the prompt under it reads whole on two lines; what just happened
-   waits until the spot is picked.
-     portrait title    |  title  title  |  title  cancel
-     portrait detail   |  detail dice   |  detail detail
-     last     last     |  last   last   |                  */
 @media (48rem <= width < 80rem) {
   .game-turn-card {
     grid-template-columns: auto minmax(0, 1fr);
@@ -504,12 +408,6 @@
       "last";
   }
 }
-
-/* xl: the card stands at the rail's foot, over the clock and the button. The portrait, then a
-   20px title across the card and, under it, the thing to do now beside this turn's dice (a picked
-   build's Cancel stands in the title's row). What just happened is in the log just above.
-     portrait title  title   |  portrait title  cancel
-     portrait detail dice    |  portrait detail detail  */
 @media (width >= 80rem) {
   .game-turn-card {
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -561,8 +459,6 @@
     font-size: var(--g-font-sm);
     line-height: var(--g-leading-sm);
   }
-
-  /* A 36px box draws a 31px die. */
   .game-turn-card-dice .die-face {
     width: 2.25rem;
     height: 2.25rem;
@@ -575,10 +471,6 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Crew strip: a row of pills (phone, md), a column beside the board (lg)
-   ----------------------------------------------------------------------- */
-
 .game-player-strip {
   grid-area: strip;
   display: grid;
@@ -586,13 +478,6 @@
   grid-auto-flow: column;
   gap: var(--g-space-1);
 }
-
-/* --------------------------------------------------------------------------
-   Board area: the board, and what floats over it
-   ----------------------------------------------------------------------- */
-
-/* The stage is sized from the content box (container query units), so the island fills the free
-   area between the header and the dock, centered both ways. */
 .board-shell {
   grid-area: board;
   position: relative;
@@ -621,14 +506,9 @@
   width: min(17rem, calc(100% - 4rem));
   pointer-events: none;
 }
-
-/* Trade and discard sheets cover the camera's corner. */
 .game-shell:has(.game-sheet-root:not(:empty)) .board-camera {
   visibility: hidden;
 }
-
-/* The dim behind a blocking sheet: the sea and the board, edge to edge (the HUD panels sit above
-   it). Taps still reach the board. */
 .board-shell::after {
   content: "";
   position: absolute;
@@ -639,14 +519,9 @@
   pointer-events: none;
   transition: opacity 200ms ease-out;
 }
-
-/* Only a sheet the player must answer first (discarding) dims the board; trading never does. */
 .game-shell:has(.game-sheet-root > [data-blocking]) .board-shell::after {
   opacity: 0.5;
 }
-
-/* Toasts and the trade and discard sheets, centered at the bottom of the board area just above
-   the dock: a toast stacks over an open sheet. The top center of the board stays clear. */
 .game-board-overlay {
   grid-area: board;
   z-index: 20;
@@ -675,9 +550,6 @@
 .game-board-notices > * {
   pointer-events: auto;
 }
-
-/* From md up a sheet stands at the left, right above the hand it trades or discards from, and the
-   middle of the board stays clear. Toasts keep the center. */
 @media (width >= 48rem) {
   .game-board-overlay {
     align-items: flex-start;
@@ -687,8 +559,6 @@
     align-self: center;
   }
 }
-
-/* Trade and discard sheets (HandDockPortal). */
 .game-sheet-root {
   display: grid;
   flex: 0 1 auto;
@@ -706,11 +576,6 @@
 .game-sheet-root:empty {
   display: none;
 }
-
-/* --------------------------------------------------------------------------
-   Dock: the turn card, the hand, Build & Trade (or the steal chooser), and
-   the turn slot (the clock and the Roll or End turn button)
-   ----------------------------------------------------------------------- */
 
 .game-footer {
   grid-area: dock;
@@ -737,8 +602,6 @@
   min-width: 0;
   gap: var(--g-space-2);
 }
-
-/* Without a clock (discarding, a finished game) the turn control takes the whole slot. */
 .game-turn-slot:not(:has(.game-turn-clock)) {
   grid-template-rows: minmax(0, 1fr);
 }
@@ -746,8 +609,6 @@
 .game-turn-slot[data-finished] {
   align-content: center;
 }
-
-/* Beside the clock the status is a pill like the clock: one line of words, no art. */
 .game-turn-slot:has(.game-turn-clock) .game-turn-control[data-kind] {
   border-radius: var(--ui-radius-pill);
 }
@@ -759,8 +620,6 @@
 .game-turn-clock .game-clock-ring {
   max-height: 1.75rem;
 }
-
-/* The Build tile only exists on phones, where it opens the building tray. */
 .game-build-menu-toggle {
   display: none;
 }
@@ -773,18 +632,6 @@
   display: none;
 }
 
-/* --------------------------------------------------------------------------
-   Phone (< 48rem): the turn card beside the clock, the hand on its own row,
-   then the action bar beside the Roll or End turn button:
-     card    clock
-     hand    hand
-     actions turn
-   Whose turn, the time left and the button read as one corner-to-corner Z,
-   and the dock is three short rows, so the island keeps the screen. The
-   island fills the width here, so the camera keeps off it: pinch zooms, and
-   Recenter appears only once the view has moved.
-   ----------------------------------------------------------------------- */
-
 @media (width < 48rem) {
   .game-build-pieces {
     --action-tile-width: 5.75rem;
@@ -795,9 +642,6 @@
   .board-camera:not([data-moved]) {
     display: none;
   }
-
-  /* The clock keeps its own narrow column, so the card beside it gets the rest of the row; the
-     button under it spans that column and the next. */
   .game-footer {
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-rows: 4.5rem auto 4rem;
@@ -806,16 +650,12 @@
       "hand hand hand"
       "actions turn turn";
   }
-
-  /* No clock (discarding): the card takes the row. */
   .game-footer:not(:has(.game-turn-clock)) {
     grid-template-areas:
       "card card card"
       "hand hand hand"
       "actions turn turn";
   }
-
-  /* The slot dissolves: its clock stands beside the card and its button beside the action bar. */
   .game-turn-slot {
     display: contents;
   }
@@ -849,9 +689,6 @@
   .game-build-menu-toggle {
     display: contents;
   }
-
-  /* Road, settlement and city open as a tray above the action bar, under a
-     line that says why they are locked when they are. */
   .game-build-pieces {
     position: absolute;
     bottom: calc(100% + var(--g-space-3));
@@ -867,9 +704,6 @@
     background: var(--g-raised);
     box-shadow: none;
   }
-
-  /* A solid back under the panel colour: the tray lies over the hand, and blur can't reach
-     through the action bar it hangs from, so the cards would show through the glass. */
   .game-build-pieces::before {
     position: absolute;
     inset: 0;
@@ -887,9 +721,6 @@
     display: block;
     grid-column: 1 / -1;
   }
-
-  /* The opening round in the short action bar: one row of four steps, each its number and its
-     piece. The turn card names the piece to place. */
   .game-build-setup {
     grid-template-rows: minmax(0, 1fr);
   }
@@ -922,8 +753,6 @@
     width: 1rem;
     height: 1rem;
   }
-
-  /* The status pill beside the clock keeps its words whole. */
   .game-turn-slot:has(.game-turn-clock) .game-turn-control[data-kind] {
     padding-inline: var(--g-space-1);
   }
@@ -933,18 +762,6 @@
     width: auto;
   }
 }
-
-/* --------------------------------------------------------------------------
-   md up: the dock is ONE row, --dock-height tall in every state: the hand
-   (from the left), then Build & Trade (five tiles, laid out in game-dock.css)
-   taking the rest of the row, then the turn column: the turn card over the
-   clock and the Roll or End turn button, side by side. The hand keeps its own
-   width (game-dock.css) and Build & Trade takes what is left, so no sea shows
-   in the dock and it never shifts as cards come and go. The row is the dock
-   parts' own height (--dock-row-height, game-dock.css).
-     hand actions card
-     hand actions turn
-   ----------------------------------------------------------------------- */
 
 @media (width >= 48rem) {
   .game-shell {
@@ -980,8 +797,6 @@
     min-height: 0;
     align-self: stretch;
   }
-
-  /* The clock and the button side by side, level with the dock's bottom edge. */
   .game-turn-slot {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
@@ -1001,8 +816,6 @@
     min-width: 0;
     min-height: 0;
   }
-
-  /* A compact clock, so the button beside it keeps its label whole in the narrow column. */
   .game-turn-clock {
     min-width: 0;
     gap: var(--g-space-1);
@@ -1014,9 +827,6 @@
     max-height: 1.75rem;
   }
 }
-
-/* md and lg: the turn column is narrow. The clock's ring and time and the button's icon run a
-   step smaller, and the status pill keeps its words whole ("Reply to offer"). */
 @media (48rem <= width < 80rem) {
   .game-turn-clock {
     padding-inline-end: var(--g-space-2);
@@ -1041,23 +851,15 @@
     height: 1.25rem;
   }
 }
-
-/* md (48–64rem): the crew strip stays a row of pills over the board. */
 @media (48rem <= width < 64rem) {
   .game-player-strip .game-strip-player {
     height: 3.25rem;
   }
-
-  /* The pills are short: a long name keeps to one line and ends in an ellipsis. */
   .game-player-strip .game-strip-name:where([data-name-fit]) {
     display: block;
     white-space: nowrap;
   }
 }
-
-/* --------------------------------------------------------------------------
-   lg and xl (64rem+)
-   ----------------------------------------------------------------------- */
 
 @media (width >= 64rem) {
   .game-shell {
@@ -1065,15 +867,9 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   lg (64–80rem): the crew becomes a column beside the board
-   ----------------------------------------------------------------------- */
-
 @media (64rem <= width < 80rem) {
   .game-shell {
     --game-strip-width: clamp(12rem, 19vw, 15rem);
-    /* The camera buttons sit in one row under the column, so the crew and its key keep the
-       height. */
     --game-camera-height: 2.75rem;
 
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1082,9 +878,6 @@
       "board strip"
       "dock dock";
   }
-
-  /* The crew column stops above the map buttons, which sit in a row under it at the screen's
-     edge. */
   .game-player-strip {
     grid-auto-flow: row;
     grid-auto-rows: max-content;
@@ -1101,9 +894,6 @@
     right: calc(-1 * (var(--game-strip-width) + var(--game-gap)) + var(--g-space-1));
     grid-auto-flow: column;
   }
-
-  /* Compact plaques: the portrait, the name (and "Away") across the top, and the card counts
-     under it with any held award and the points pill at the end of that row. */
   .game-player-strip .game-strip-player {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1133,8 +923,6 @@
   .game-player-strip .game-strip-name-row {
     grid-area: name;
   }
-
-  /* The name row is short here: long names take two lines rather than an ellipsis. */
   .game-player-strip .game-strip-name[data-name-fit] {
     font-size: var(--g-font-xs);
   }
@@ -1144,8 +932,6 @@
     display: flex;
     min-width: 0;
   }
-
-  /* Points end the counts row; a held award ends the name row, clear of the counts. */
   .game-player-strip .game-strip-end {
     display: contents;
   }
@@ -1160,8 +946,6 @@
     grid-column: 3;
     justify-self: end;
   }
-
-  /* The name keeps the whole top row, less the award's room when there is one. */
   .game-player-strip .game-strip-player:has(.game-strip-award) .game-strip-name-row {
     padding-inline-end: var(--g-space-6);
   }
@@ -1185,17 +969,6 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   xl (80rem+): the sidebar is a rail beside the board, and its foot is the
-   turn: the turn card, then the clock and the Roll or End turn button, level
-   with the dock's bottom edge. Whose turn, what to do, how long is left and
-   the button to press are one stack in one corner. The footer spans the
-   board and dock rows:
-     .    .       card     (the card at the foot of its rows)
-     hand actions card
-     hand actions turn
-   ----------------------------------------------------------------------- */
-
 @media (width >= 80rem) {
   .game-shell {
     --game-gutter: var(--g-space-4);
@@ -1207,8 +980,6 @@
       "board rail"
       "dock rail";
   }
-
-  /* Only the dock row and the rail foot catch the pointer; the board shows through the rest. */
   .game-footer {
     grid-column: 1 / -1;
     grid-row: 2 / 4;
@@ -1236,14 +1007,10 @@
   .game-turn-card {
     align-self: end;
   }
-
-  /* The clock and the button at the rail's foot, level with the dock's bottom edge. */
   .game-turn-slot {
     height: var(--turn-row-height);
     gap: var(--game-gap);
   }
-
-  /* The map buttons move to the board area's top-right corner, over open sea. */
   .board-camera {
     top: 0;
     bottom: auto;
@@ -1265,9 +1032,6 @@
   .game-drawer-scrim {
     display: none;
   }
-
-  /* The crew gets its full height first; only when the feed would drop under its minimum does
-     the list scroll. The rail stops above the turn card. */
   .game-sidebar {
     grid-area: rail;
     grid-template-rows: minmax(0, auto) auto minmax(7rem, 1fr);
@@ -1284,8 +1048,6 @@
     min-height: 0;
   }
 }
-
-/* Below xl the drawer is the panel, so the crew list inside it needs no face of its own. */
 @media (width < 80rem) {
   .game-sidebar .game-player-list {
     padding: 0;
@@ -1294,8 +1056,6 @@
     backdrop-filter: none;
   }
 }
-
-/* Rail and drawer: crew plaques, bank, then the feed taking the rest. */
 .game-sidebar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1317,11 +1077,6 @@
   grid-area: feed;
 }
 
-/* --------------------------------------------------------------------------
-   Below xl: the sidebar is a drawer from the right. Nothing in it shrinks;
-   the drawer scrolls when the crew is too big for the screen.
-   ----------------------------------------------------------------------- */
-
 @media (width < 80rem) {
   .game-sidebar {
     position: fixed;
@@ -1329,7 +1084,6 @@
     right: max(var(--game-gutter), env(safe-area-inset-right));
     bottom: max(var(--game-gutter), env(safe-area-inset-bottom));
     z-index: 35;
-    /* The log keeps a readable height; the drawer scrolls instead of squeezing it. */
     grid-template-rows: auto auto auto minmax(17rem, 1fr);
     grid-template-areas:
       "head"

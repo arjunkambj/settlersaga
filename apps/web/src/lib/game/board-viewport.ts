@@ -17,7 +17,6 @@ export interface BoardViewportState extends BoardViewportPoint {
   scale: number;
 }
 
-/** At scale 1 the framed island exactly fits the stage. */
 export const DEFAULT_BOARD_VIEWPORT: BoardViewportState = {
   scale: 1,
   x: 0,

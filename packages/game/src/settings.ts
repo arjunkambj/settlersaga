@@ -21,7 +21,6 @@ function isIntegerWithin(value: number, { max, min }: { max: number; min: number
   return Number.isSafeInteger(value) && value >= min && value <= max;
 }
 
-/** Returns a player-facing reason the settings cannot start a game, or null when they can. */
 export function getGameSettingsProblem(settings: BaseGameSettings): string | null {
   const { discardLimit, victoryPoints } = GAME_SETTINGS_LIMITS;
 

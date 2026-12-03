@@ -49,9 +49,7 @@ import {
 import { GAME_MAP_NAMES } from "@/lib/lobby/map-names";
 import { cn } from "@/lib/utils";
 
-// Coalesces quick taps (a stepper held down, several chips in a row) into one save.
 const SETTINGS_SAVE_DELAY_MS = 300;
-/** A rules section that starts within this many rem of the list's bottom stays out of view. */
 const RULES_REST_BAND_REM = 7;
 
 function getRootFontSize(): number {
@@ -66,17 +64,11 @@ type LobbyConfirmation =
 export interface LobbyScreenProps {
   chat: RoomChat;
   error: string;
-  /** Human seats whose players have stopped sending presence heartbeats. */
   offlineSeatIndexes: ReadonlySet<number>;
-  /** Rejects when the server refuses, so the confirmation can say why and offer a retry. */
   onLeave(): Promise<void>;
-  /** The host closes the lobby for everyone. Rejects when the server refuses. */
   onRemoveRoom(): Promise<void>;
-  /** Rejects when the server refuses, so the confirmation can say why and offer a retry. */
   onReplacePlayer(targetSeatId: string): Promise<void>;
-  /** Settles once the server has answered; a refusal is reported through `error`. */
   onSaveSettings(value: LobbySettingsValue): Promise<unknown>;
-  /** Settles once the server has answered; a refusal is reported through `error`. */
   onStart(option: LobbyStartOption): Promise<unknown>;
   pendingAction: PendingAction;
   room: RoomView;
@@ -94,14 +86,12 @@ export function LobbyScreen({
   pendingAction,
   room,
 }: LobbyScreenProps) {
-  // The host's unsaved edits. Without one the room is shown exactly as the server has it.
   const [draft, setDraft] = useState<LobbySettingsValue | null>(null);
   const [confirmation, setConfirmation] = useState<LobbyConfirmation | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState("");
   const [showHelp, setShowHelp] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  // Messages already in the log when the harbor opens, such as the last game's, count as read.
   const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
   const chatPanelId = useId();
   const chatPanelRef = useRef<HTMLElement>(null);
@@ -118,7 +108,6 @@ export function LobbyScreen({
     savedMaxPlayers: room.settings.maxPlayers,
   });
   const occupiedSeatCount = seats.filter(Boolean).length;
-  // Presence is keyed by the server's seat numbers, which a draft table size may reshuffle.
   const awayMemberIds = new Set(
     room.members
       .filter((member) => offlineSeatIndexes.has(member.seatIndex))
@@ -131,16 +120,11 @@ export function LobbyScreen({
   const leaving = confirming && (confirmation?.kind === "leave" || confirmation?.kind === "close");
   const busy = confirming || (pendingAction !== null && pendingAction !== "settings");
   const locked = leaving || pendingAction === "start";
-  // One save at a time, and no start during one: whichever settles first would end the other's
-  // pending state.
   const saving = pendingAction === "settings";
   const unreadChatCount = chatOpen
     ? 0
     : chat.messages.filter((message) => !message.isMine && message.sentAt > chatSeenAt).length;
 
-  // The draft is fitted to the crew seated when the save goes out, since someone may have
-  // joined after the edit. Once the save settles the room props are authoritative again:
-  // they hold the saved value, or the old one if the save failed. Newer edits keep their draft.
   const saveDraft = useEffectEvent((next: LobbySettingsValue) => {
     void onSaveSettings(fitToRoom(next, humanCount)).then(() =>
       setDraft((current) => (current === next ? null : current)),
@@ -153,8 +137,6 @@ export function LobbyScreen({
     return () => window.clearTimeout(timer);
   }, [draft, locked, saving]);
 
-  // At rest, the rules end on a whole section: one that only starts in the bottom strip (its
-  // heading and a sliver under the fade) is left out of view until the list scrolls.
   useEffect(() => {
     const list = rulesScrollRef.current;
     if (!list) return;
@@ -189,7 +171,6 @@ export function LobbyScreen({
     };
   }, []);
 
-  // Until wide screens give the chat its own column, it opens from the header in the crew's place.
   const openChat = () => {
     flushSync(() => setChatOpen(true));
     chatPanelRef.current?.focus();
@@ -307,7 +288,6 @@ export function LobbyScreen({
           {room.isHost || !hostName ? (
             "Your table"
           ) : (
-            // Only the name gives way, so a long one still reads as a table.
             <>
               <span className="truncate">{hostName}</span>
               <span className="shrink-0">&apos;s table</span>
@@ -357,7 +337,6 @@ export function LobbyScreen({
         <LobbyPanel
           aside={
             room.isHost ? (
-              // Keeps its space while hidden so the settings do not jump on every save.
               <span className={cn("game-pill", !draft && "invisible")}>Saving…</span>
             ) : (
               <span className="game-pill">Set by host</span>
@@ -375,8 +354,6 @@ export function LobbyScreen({
               value={value}
             />
           </div>
-          {/* A pointer shortcut, shown by CSS only while more rules sit below the fold. Keyboard
-              and screen reader users reach every rule by moving through the list itself. */}
           <button
             aria-hidden="true"
             className="lobby-more-rules"
@@ -537,7 +514,6 @@ function HostLaunch({
   const options = getLobbyStartOptions(value, occupiedSeatCount, humanCount);
   const openSeatCount = value.settings.maxPlayers - occupiedSeatCount;
   const shrinkMap = options.find((option) => option.kind === "shrink")?.value.settings.map;
-  // Seating exactly this crew can mean moving islands: six players leave Grand Isle for Wide Isle.
   const newIsland =
     shrinkMap && shrinkMap !== value.settings.map ? ` on ${GAME_MAP_NAMES[shrinkMap]}` : "";
   const labels: Record<LobbyStartOption["kind"], string> = {
@@ -554,8 +530,6 @@ function HostLaunch({
         : `${openSeats}. Bots fill in when you start.`;
   const buttonSize = "max-md:h-11 max-md:gap-2 max-md:px-3 max-md:text-base";
 
-  // The hint takes the spare room while everything fits on one row. Once the buttons no
-  // longer fit beside it they get a full-width row, where sibling buttons share it equally.
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       <div className="flex min-w-0 grow-999 basis-48 flex-col gap-1">

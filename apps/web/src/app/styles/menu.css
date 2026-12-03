@@ -1,17 +1,3 @@
-/* ============================================================================
-   Game UI kit: backdrop, panels, popovers, headings, buttons, pills, tabs,
-   chips, wells and inputs. Menus and the game share one flat look: the five
-   --g-* colours, no gradients and no shadows.
-
-   These rules are unlayered on purpose, so they beat the utility classes the
-   shadcn primitives carry (border, radius, background, shadow). Height,
-   padding and font size are left to utilities, so callers still size things.
-   Colors come from the tokens in ../styles.css.
-   ========================================================================= */
-
-/* Full-screen island art behind menus, over a plain sea blue that stands in
-   while the picture is still loading. Nothing dims the art: text never sits
-   straight on it, only on panels and plates. */
 .scene-backdrop {
   position: fixed;
   inset: 0;
@@ -22,22 +8,11 @@
 .scene-backdrop-art {
   object-fit: cover;
 }
-/* Upright phones get the tall picture (scene-backdrop.tsx). Its shore runs along the bottom, so
-   a screen less tall than the art crops sky, not the village. */
 @media (max-aspect-ratio: 2/3) {
   .scene-backdrop-art {
     object-position: bottom;
   }
 }
-
-/* ----------------------------------------------------------------------------
-   Panels. One flat navy face with a thin line and a blur of whatever is behind
-   it. Never put a CSS filter (drop-shadow and the like) on anything inside a
-   panel: Chromium then redraws the blur wrongly around that element's box,
-   leaving dark squares or seams across the panel.
-   ------------------------------------------------------------------------- */
-
-/* Home cards, header capsules, lobby panels, auth, dialogs, results. */
 .game-menu-panel {
   border: var(--ui-line) solid var(--ui-hairline);
   border-radius: var(--ui-radius-panel);
@@ -45,9 +20,6 @@
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
   backdrop-filter: var(--ui-glass-blur-game);
 }
-
-/* A whole panel that is one big button (the home mode cards). Hover changes
-   nothing (no lift, no shadow); it settles 1px when pressed. */
 .game-card-button {
   transition: translate 120ms ease-out;
 }
@@ -62,17 +34,9 @@
   opacity: 0.7;
   cursor: not-allowed;
 }
-
-/* The stage an illustration stands on: a raised face, painted before the art
-   arrives, so a card never shows an empty top while its image loads. Callers
-   set the radius (a box or a circle). */
 .game-art-stage {
   background: var(--g-raised);
 }
-
-/* Pickable choices. A tile has art (islands, bots, house rules); an option is
-   a text radio (seats, turn timer). Both share one selected state: a white
-   ring, like a picked card in the game. */
 .game-choice-tile,
 .game-choice-option {
   border: var(--ui-line) solid var(--ui-well-border);
@@ -118,12 +82,9 @@
 :is(.game-choice-tile, .game-choice-option)[data-readonly] {
   cursor: default;
 }
-/* Unpicked art dims a little and keeps its color. */
 .game-choice-tile:not([data-checked]) img {
   opacity: 0.85;
 }
-
-/* A small panel for menus, select lists and tooltips. */
 .game-popover {
   border: var(--ui-line) solid var(--ui-hairline-game);
   border-radius: var(--ui-radius-control);
@@ -132,12 +93,7 @@
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
   backdrop-filter: var(--ui-glass-blur-game);
 }
-
-/* Titles live in the components layer, so a caller's utilities (text size,
-   margin, tracking) win over these defaults, and an owner's own unlayered
-   rule (such as .lobby-panel-title) wins too. */
 @layer components {
-  /* A clean bold title; every dialog, sheet and panel title uses it. */
   .game-heading {
     display: block;
     width: fit-content;
@@ -148,7 +104,7 @@
     box-shadow: none;
     color: var(--foreground);
     font-family: var(--font-display);
-    font-size: 1.375rem; /* 22px; callers may size it */
+    font-size: 1.375rem;
     font-weight: 800;
     letter-spacing: -0.01em;
     line-height: 1.2;
@@ -156,12 +112,9 @@
     text-transform: none;
     text-wrap: balance;
   }
-  /* Zero specificity, so a caller's own position still wins. */
   :where(.game-heading) {
     position: relative;
   }
-
-  /* Display title: home card titles, the rejoin line, results and help. */
   .game-title {
     color: var(--foreground);
     font-family: var(--font-display);
@@ -170,16 +123,11 @@
     text-shadow: none;
     text-transform: none;
   }
-
-  /* A screen title over the scene art stands on its own navy plate, so it
-     reads on sky, sea and sand alike. */
   .game-title-on-art {
     padding: var(--g-space-2) var(--g-space-6);
     border-radius: var(--ui-radius-pill);
     background: var(--g-surface);
   }
-
-  /* A small section label (bank, lobby sections, match map, "Victory!"). */
   .game-eyebrow {
     margin: 0;
     color: var(--ui-text-soft);
@@ -191,14 +139,6 @@
     text-transform: uppercase;
   }
 }
-
-/* ----------------------------------------------------------------------------
-   Buttons (Button variants "game-gold", "game", "game-light", "game-secondary",
-   "game-ghost", "game-danger", "game-icon" and "game-icon-danger"). Every one
-   is a flat pill (the icon ones a circle). Each variant only sets the --btn-*
-   values; hover draws a thin line around the face, a press moves 1px, and
-   focus is a 2px white ring over a 2px navy gap.
-   ------------------------------------------------------------------------- */
 
 .game-button,
 .game-button-secondary,
@@ -230,43 +170,29 @@
     box-shadow 70ms ease-out,
     filter 120ms ease-out;
 }
-
-/* Raised: every button that is not the main one (Host, Join, Cancel, Copy, and
-   Leave or Remove before the dialog that confirms them). */
 .game-button,
 .game-button-secondary,
 .game-button-danger {
   --btn-face: var(--g-raised);
   --btn-ink: var(--g-text);
 }
-
-/* Gold: the one action a screen most wants pressed (Play, Roll, End turn, Rejoin),
-   and in a confirm dialog the step that can't be undone. */
 .game-button-gold,
 [data-slot="alert-dialog-content"] .game-button-danger {
   --btn-face: var(--g-accent);
   --btn-lip: var(--g-lip-accent);
   --btn-ink: var(--g-text);
 }
-
-/* Light: a white face with navy ink, for a third-party sign-in (Continue with
-   Google) that should read as that brand's own button. */
 .game-button-light {
   --btn-face: var(--g-text);
   --btn-lip: var(--g-muted);
   --btn-ink: var(--g-surface);
 }
-
-/* Ghost: see-through with a thin line ("Play as guest"), so no lip. */
 .game-button-ghost {
   --btn-face: transparent;
   --btn-line: var(--g-raised);
   --btn-rise: 0px;
   --btn-ink: var(--g-text);
 }
-
-/* Round icon button on the panel colour (header settings, help, pause, leave,
-   dialog close). */
 .game-button-icon,
 .game-button-icon-danger {
   --btn-face: var(--g-surface);
@@ -276,14 +202,10 @@
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
   backdrop-filter: var(--ui-glass-blur-game);
 }
-/* The pill radius keeps square icon buttons round, and lets a wide one (an
-   icon with a label, the account capsule) stay a pill instead of an oval. */
 .game-button-icon,
 .game-button-icon-danger {
   border-radius: var(--ui-radius-pill);
 }
-
-/* Hover: the face brightens a little. */
 @media (hover: hover) {
   :is(
       .game-button,
@@ -298,8 +220,6 @@
     filter: brightness(1.08);
   }
 }
-
-/* Pressed: the face sinks onto its lip. */
 :is(
     .game-button,
     .game-button-secondary,
@@ -322,9 +242,6 @@
 .game-button-ghost:active:not(:disabled, [data-disabled]) {
   translate: 0 1px;
 }
-
-/* Focus: a white ring over a navy gap. The ring is an outline, so
-   forced-colors mode keeps it. */
 :is(
   .game-button,
   .game-button-secondary,
@@ -339,9 +256,6 @@
   outline: 2px solid var(--ui-focus-ring);
   outline-offset: 2px;
 }
-
-/* Disabled: the raised face with quiet ink, in the same shape. Never
-   see-through, never grayscale. */
 :is(
   .game-button,
   .game-button-secondary,
@@ -392,10 +306,6 @@
     translate: none;
   }
 }
-
-/* Pill or tag ("Playing", "You", "Bot", "Ready", VP, counts): 22px tall,
-   13px bold. Set data-tone for the color; data-edge adds a thin navy ring for
-   a pill that overlaps a portrait or a panel edge. */
 .game-pill {
   display: inline-flex;
   flex: none;
@@ -420,7 +330,6 @@
   text-transform: none;
   white-space: nowrap;
 }
-/* Gold is only for the leader's VP and awards the player holds. */
 .game-pill[data-tone="gold"] {
   --pill-bg: var(--ui-leader);
   --pill-ink: var(--ui-ink-on-leader);
@@ -429,7 +338,6 @@
   --pill-bg: var(--ui-royal);
   --pill-ink: var(--ui-ink-on-primary);
 }
-/* An alert is gold, as in the game. */
 .game-pill[data-tone="danger"] {
   --pill-bg: var(--g-accent);
   --pill-ink: var(--g-surface);
@@ -457,10 +365,6 @@
 .game-pill[data-edge] {
   --pill-ring: 0 0 0 1.5px var(--game-outline);
 }
-
-/* Segmented tabs (Log and Chat, help topics): a 34px well-colored track with
-   the chosen tab as a royal pill. A track that wraps to two rows switches
-   both radii to the control radius. */
 .game-segmented {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -497,13 +401,10 @@
   background: var(--g-text);
   color: var(--g-surface);
 }
-/* Inside the track, so the track never clips it. */
 .game-segment:focus-visible {
   outline: 2px solid var(--ui-focus-ring);
   outline-offset: -2px;
 }
-
-/* Chip: a stat or a count on a surface (a 20px icon and a 14px number). */
 .game-chip {
   display: inline-flex;
   align-items: center;
@@ -527,23 +428,17 @@
   height: 1.25rem;
   object-fit: contain;
 }
-
-/* Inner well: a raised spot inside a panel (rows, tiles, lists). */
 .game-well {
   border: var(--ui-line) solid var(--ui-well-border);
   border-radius: var(--ui-radius-control);
   background: var(--ui-well);
 }
-/* A raised button or tag would vanish on a raised row, so there it takes the panel colour. */
 :is(.game-well, .lobby-seat) :is(.game-button, .game-button-secondary, .game-button-danger) {
   --btn-face: var(--g-surface);
 }
 :is(.game-well, .lobby-seat) .game-pill[data-tone="quiet"] {
   --pill-bg: var(--g-surface);
 }
-
-/* Text input and select trigger: a well with a hairline; focus turns the line
-   white. The transparent outline still shows in forced-colors mode. */
 .game-input {
   border: var(--ui-line) solid var(--ui-well-border);
   border-radius: var(--ui-radius-input);
@@ -573,8 +468,6 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
-
-/* Dialog header: a centered title and description over a thin divider. */
 .game-dialog-header {
   display: grid;
   justify-items: center;
@@ -583,13 +476,6 @@
   border-bottom: 1px solid var(--ui-divider);
   text-align: center;
 }
-
-/* ----------------------------------------------------------------------------
-   Scroll fade: a scroll region fades its content out at whichever end still
-   has more to show, so a clipped list reads as "scroll for more". The fade
-   follows the scroll position (a scroll-driven animation); a region that does
-   not scroll, or a browser without scroll timelines, shows no fade.
-   ------------------------------------------------------------------------- */
 
 @property --scroll-fade-top {
   syntax: "<length>";

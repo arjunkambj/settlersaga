@@ -5,15 +5,10 @@ import { useEffect } from "react";
 const FLASH_INTERVAL_MS = 1_000;
 
 export interface AttentionRequest {
-  /** Changes whenever a new moment needs the player (a new turn, a new offer). */
   key: string;
   title: string;
 }
 
-/**
- * While the tab is in the background, flashes the document title when something new needs the
- * player, and puts the page's own title back once they return (or the moment passes).
- */
 export function useAttentionTitle(request: AttentionRequest | null) {
   const key = request?.key;
   const title = request?.title;

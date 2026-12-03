@@ -4,10 +4,6 @@ import Image from "next/image";
 
 import { cn } from "@/lib/utils";
 
-/**
- * A round portrait in a ring of the player's color (`.game-avatar`, game-hud.css), over initials
- * (or a bot mark) in case the image fails.
- */
 export function PlayerAvatar({
   className,
   imageSize,
@@ -15,9 +11,7 @@ export function PlayerAvatar({
   name,
   src,
 }: {
-  /** Size, ring width and initials font size. */
   className: string;
-  /** Rendered width in CSS pixels; the optimizer serves it at 1x and 2x. */
   imageSize: number;
   isBot: boolean;
   name: string;
@@ -38,7 +32,6 @@ export function PlayerAvatar({
             event.currentTarget.hidden = true;
           }}
           src={src}
-          // Profile photos come from the sign-in provider; only the game's own art is resized.
           unoptimized={!src.startsWith("/")}
           width={imageSize}
         />

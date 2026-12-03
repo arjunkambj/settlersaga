@@ -12,15 +12,6 @@ import { getPlayerColor } from "@/lib/game/view";
 import { DiceRoll } from "./die-face";
 import { DockPortrait } from "./dock-portrait";
 
-/**
- * The turn card: whose turn it is and the one thing to do now, with this turn's dice once they
- * are rolled. It sits beside the action it drives: at the foot of the rail above the clock and
- * the Roll or End turn button (xl), at the dock's right end with them (below xl), and above the
- * hand on phones, where it also says what just happened as a quiet last line
- * (styles/game-layout.css). It carries every prompt the turn has (setup steps, a picked build
- * with its Cancel, the robber, discards, trade replies) and says when the game is paused, a bot
- * is playing or the game is over.
- */
 export function TurnCard({
   botThinking,
   game,
@@ -37,13 +28,11 @@ export function TurnCard({
   game: PlayerGameView;
   isHost: boolean;
   isPaused: boolean;
-  /** What just happened, in a few words ("Peter Bot rolled 6"). Shown on phones only. */
   latestMove?: string | null;
   me: PrivatePlayerState;
   onCancelPlacement(): void;
   phaseCopy: PhaseCopy;
   phaseHeadingRef: Ref<HTMLHeadingElement>;
-  /** The spot the viewer is picking for a piece they chose to build, beside its Cancel. */
   placementLabel?: string | null;
 }) {
   const phase = game.phase;
@@ -52,11 +41,8 @@ export function TurnCard({
     game.players.find(
       (player) => player.id === (isFinished ? game.winnerPlayerId : game.activePlayerId),
     ) ?? me;
-  // A long title shrinks a step. The name is already short (a long one by its first word); if
-  // it still can't fit, only the name shortens and "’s turn" stays whole.
   const titleName = phaseCopy.title.name ?? null;
   const titleText = phaseTitleText(phaseCopy.title);
-  // The dice show once this turn's roll is in (a knight played before rolling keeps them hidden).
   const rolledThisTurn =
     phase.kind === "build_and_trade" ||
     phase.kind === "discard" ||
@@ -68,7 +54,6 @@ export function TurnCard({
       ? "Game paused. Resume it any time"
       : "Game paused. The host can resume it"
     : (placementLabel ?? phaseCopy.detail);
-  // While placing or paused, that line needs the room more than the dice do.
   const showDice =
     rolledThisTurn && game.lastDiceRoll !== null && placementLabel === null && !paused;
 

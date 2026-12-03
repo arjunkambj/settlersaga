@@ -4,10 +4,6 @@ import { getShortPlayerName } from "./view";
 
 export interface PhaseCopy {
   detail: string;
-  /**
-   * "Your turn", or another player's name and the rest ("’s turn"). A long name is given by its
-   * first word ("Bartholomew’s turn"), so the title keeps to one line and the name reads whole.
-   */
   title: { name: string | null; rest: string };
 }
 
@@ -15,10 +11,6 @@ export function phaseTitleText({ name, rest }: PhaseCopy["title"]): string {
   return `${name ?? ""}${rest}`;
 }
 
-/**
- * Whose turn it is, and what is happening or what the viewer should do next. The title names the
- * player on turn, so the detail line doesn't repeat it (long names would wrap it onto more lines).
- */
 export function getPhaseCopy(game: PlayerGameView): PhaseCopy {
   const nameOf = (playerId: string | null) =>
     game.players.find((player) => player.id === playerId)?.displayName ?? "A player";
@@ -89,7 +81,6 @@ export function getPhaseCopy(game: PlayerGameView): PhaseCopy {
         ? { detail: "The island is yours", title: { name: null, rest: "You win!" } }
         : {
             detail: "Better luck next game",
-            // A no-break space: a plain one would be trimmed from the start of the title's end.
             title: { name: getShortPlayerName(nameOf(game.winnerPlayerId)), rest: "\u00a0wins!" },
           };
   }

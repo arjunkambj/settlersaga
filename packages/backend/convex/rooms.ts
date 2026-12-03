@@ -36,7 +36,6 @@ import { seatColor, toRoomView } from "./model/views";
 
 const CHAT_HISTORY_LIMIT = 100;
 const CHAT_COOLDOWN_MS = 700;
-/** Bounds how many lobbies a rename touches; the newest seats come first. */
 const RENAMED_SEAT_LIMIT = 50;
 
 export const createRoom = mutation({
@@ -191,7 +190,6 @@ export const leaveRoom = mutation({
       ? [ctx.db.patch("rooms", room._id, { hostSeatId: nextHost._id })]
       : [];
     if (room.status === "finished") {
-      // The finished game stays untouched; the seat only goes to a bot for a rematch.
       await Promise.all([releaseSeatToBot(ctx, room, seat, seats), ...handOverHost]);
       return null;
     }
@@ -211,7 +209,6 @@ export const leaveRoom = mutation({
   },
 });
 
-/** The host closes the room for good, for everyone in it (see canHostRemoveRoom). */
 export const removeRoom = mutation({
   args: {
     code: v.string(),
@@ -392,7 +389,6 @@ export const listChatMessages = query({
       .order("desc")
       .take(CHAT_HISTORY_LIMIT);
     return messages.reverse().map((message) => {
-      // Lobby seats are renumbered when the host changes the table, so color by the current seat.
       const seatIndex =
         membership.seats.find(
           (seat) => seat._id === message.authorSeatId && seat.authUserId === message.authUserId,

@@ -18,7 +18,6 @@ import "./styles.css";
 export const metadata: Metadata = {
   applicationName: SITE_NAME,
   description: SITE_DESCRIPTION,
-  // Relative links in metadata (canonical, share images) resolve against this.
   metadataBase: new URL(SITE_URL),
   openGraph: {
     description: SITE_DESCRIPTION,
@@ -35,7 +34,6 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-// Tells search engines what the site is: a free browser game for one to eight players.
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
@@ -55,7 +53,6 @@ const structuredData = {
       genre: ["Board game", "Strategy"],
       image: `${SITE_URL}/opengraph-image.jpg`,
       name: SITE_NAME,
-      // Seats at a table, the same range the page copy gives; bots can fill all but one.
       numberOfPlayers: {
         "@type": "QuantitativeValue",
         maxValue: Math.max(...PLAYER_COUNTS),
@@ -72,10 +69,8 @@ const structuredData = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // Full-bleed on notched phones; screens pad themselves with env(safe-area-inset-*).
   viewportFit: "cover",
   colorScheme: "dark",
-  // Mirrors --background in styles.css; the viewport API can't read CSS variables.
   themeColor: "#1a4a94",
 };
 
@@ -84,7 +79,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html className={fontVariables} lang="en">
       <body>
         <script
-          // Built from constants above, so there is no user text to escape.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
           type="application/ld+json"
         />

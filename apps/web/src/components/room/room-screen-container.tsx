@@ -55,9 +55,6 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
   const gameJson = room?.gameJson;
   const game = useMemo(() => parsePlayerView(gameJson), [gameJson]);
 
-  // getRoom only returns a view to seated human members, so a null room means the
-  // visitor has not joined yet (or the room does not exist). Attempt the join; the
-  // server rejects with a specific error when the room is missing, full, or started.
   const [joinError, setJoinError] = useState<string | null>(null);
   const [roomClosed, setRoomClosed] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -65,7 +62,6 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
   const hadRoomRef = useRef(false);
   const joinAttemptedRef = useRef<string | null>(null);
 
-  // A join error or closed notice belongs to its room, so another room never paints with it.
   if (noticeCode !== normalizedCode) {
     setNoticeCode(normalizedCode);
     setJoinError(null);
@@ -77,8 +73,6 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
     joinAttemptedRef.current = null;
   }, [normalizedCode]);
 
-  // The home screen offers to rejoin the stored room, so only remember a room this player
-  // actually sits in, and forget it while its game is over. A rematch makes it rejoinable again.
   const roomStatus = room?.status;
   useEffect(() => {
     if (roomStatus === undefined) return;
@@ -91,10 +85,6 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
     );
   }, [normalizedCode, roomStatus, updateSession]);
 
-  // Once the room view has loaded, a later null means this seat was released (the host
-  // removed the player) or the room closed. Rejoining would fail or silently re-seat the
-  // player, so surface a notice and drop the stored room code. Leaving on purpose nulls the
-  // room too, before the redirect home lands.
   useEffect(() => {
     if (room) {
       hadRoomRef.current = true;
@@ -163,7 +153,6 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
     );
   }
 
-  // Rejects when the server refuses, so each screen can say why in its own way.
   const leaveRoom = async () => {
     setLeaving(true);
     try {
@@ -175,7 +164,6 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
     exitRoomLocally();
   };
 
-  // Like leaving: the room nulls out before the redirect home lands.
   const removeRoom = async () => {
     setLeaving(true);
     try {
@@ -289,10 +277,6 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
   );
 }
 
-/**
- * Whether the socket to the server is up. Unlike useConvexConnectionState it re-renders only when
- * that flips, not on every request the connection counts.
- */
 function useIsWebSocketConnected(): boolean {
   const convex = useConvex();
   return useSyncExternalStore(

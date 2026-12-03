@@ -24,7 +24,6 @@ export function getMissingInventory(
   return missing;
 }
 
-/** "1 Brick, 2 Wheat" for display and screen-reader copy. */
 export function formatInventory(inventory: Readonly<ResourceInventory>): string {
   const parts = RESOURCE_ORDER.flatMap((resource) =>
     inventory[resource] > 0 ? [`${inventory[resource]} ${RESOURCE_LABELS[resource]}`] : [],
@@ -32,7 +31,6 @@ export function formatInventory(inventory: Readonly<ResourceInventory>): string 
   return parts.length > 0 ? parts.join(", ") : "no cards";
 }
 
-/** "You need 1 Sheep and 1 Wheat", or null when the price is covered. */
 export function getMissingResourcesReason(
   cost: Readonly<ResourceInventory>,
   resources: Readonly<ResourceInventory>,
@@ -48,11 +46,6 @@ export function getMissingResourcesReason(
   return `You need ${parts.length > 0 ? `${parts.join(", ")} and ${last}` : last}`;
 }
 
-/**
- * How many of each resource the bank takes for one card from this player: 2 with that resource's
- * port, 3 with an "any" port, otherwise 4. A port counts once the player has a building on one of
- * its two corners.
- */
 export function getBankRates(
   board: PlayerGameView["board"],
   playerId: string,

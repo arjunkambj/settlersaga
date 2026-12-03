@@ -43,7 +43,6 @@ import { useHandDock } from "./hand-dock";
 const TRADE_COMPOSER_ID = "trade-dock";
 const TRADE_OFFER_ID = "trade-offer-surface";
 
-/** The Trade tile and the composer sheet it opens (bank trades and offers to the crew). */
 export function TradeCenter({
   game,
   isPaused,
@@ -64,7 +63,6 @@ export function TradeCenter({
   pending: boolean;
 }) {
   const tileRef = useRef<HTMLDivElement>(null);
-  // The composer belongs to the turn it was opened in and closes itself when that turn ends.
   const [openTurn, setOpenTurn] = useState<number | null>(null);
   const tradeOfferOpen = game.tradeOffer !== null;
   const isOpen = openTurn === game.turnNumber && !tradeOfferOpen && lockReason === undefined;
@@ -137,7 +135,6 @@ export function TradeCenter({
   );
 }
 
-// `autoFocus` only applies to form controls, so sheets take focus when their node attaches.
 function focusOnAttach(node: HTMLElement | null) {
   node?.focus();
 }
@@ -154,7 +151,6 @@ function TradeComposer({
   me: PrivatePlayerState;
   onClose(): void;
   onCommand: SendCommand;
-  /** The offer went out; its sheet takes over (and takes focus). */
   onSent(): void;
   pending: boolean;
 }) {
@@ -306,8 +302,6 @@ function TradeComposer({
               })}
             </div>
           ) : null}
-          {/* One gold button at a time: the bank's when these cards are a bank trade as they
-              stand, otherwise the offer to the crew. */}
           <Button
             aria-describedby="trade-composer-status"
             disabled={busy || !matchingBankTrade}
@@ -336,8 +330,6 @@ function TradeComposer({
       title="Trade"
       titleId="trade-composer-title"
     >
-      {/* Give by tapping cards in the hand just below: they move up into the tray, and a tap on a
-          tray card sends one back. Ask by tapping the small cards under "You get". */}
       <div className="game-trade-composer">
         <section aria-labelledby="trade-give-label" className="game-trade-side">
           <h3 className="game-trade-side-label" id="trade-give-label">
@@ -379,7 +371,6 @@ function TradeComposer({
   );
 }
 
-/** "Bank: 4 for 1" plus any better rate a port gives ("Sheep 2 for 1"). */
 function formatBankRates(rates: Readonly<Record<ResourceType, number>>): string {
   const base = Math.max(...RESOURCE_ORDER.map((resource) => rates[resource]));
   const better = RESOURCE_ORDER.filter((resource) => rates[resource] < base).map(
@@ -401,7 +392,6 @@ function getComposerStatus({
   missing,
   want,
 }: {
-  /** Null when the table hides the bank's stock. */
   bank: Readonly<ResourceInventory> | null;
   bankRejection: string | null;
   canAfford: boolean;
@@ -429,7 +419,6 @@ function getComposerStatus({
   const [onlyGive, ...otherGives] = RESOURCE_ORDER.filter((resource) => give[resource] > 0);
   const [onlyWant, ...otherWants] = RESOURCE_ORDER.filter((resource) => want[resource] > 0);
   const bankRatio = legal.bankTrades.find((option) => option.give === onlyGive)?.ratio;
-  // A visible bank leaves trades for a resource it has run out of off the list.
   if (
     bank &&
     onlyGive &&
@@ -499,11 +488,6 @@ function getReplyState(offer: TradeOffer, playerId: string): ReplyState {
   return offer.rejectedPlayerIds.includes(playerId) ? "declined" : "pending";
 }
 
-/**
- * The open trade offer, as each player sees it: the proposer follows the answers and picks a
- * partner, a recipient accepts, declines or counters (then sees their answer), and everyone else
- * watches.
- */
 export function ActiveTradeOffer({
   disabled,
   game,
@@ -521,7 +505,6 @@ export function ActiveTradeOffer({
 }) {
   const { clearInteraction, setInteraction } = useHandDock();
   const [sent, setSent] = useState<{ actionNumber: number; key: string } | null>(null);
-  // The counter editor belongs to the offer it was opened on, so a new offer starts closed.
   const [counteringOffer, setCounteringOffer] = useState<number | null>(null);
   const offer = game.tradeOffer;
   const role: TradeRole =
@@ -531,8 +514,6 @@ export function ActiveTradeOffer({
         ? "recipient"
         : "observer";
 
-  // Keyed by offer below, so this runs once per new offer; later updates keep focus where it is.
-  // Everyone involved gets focus (the proposer just sent it); onlookers keep theirs.
   const focusIfInvolved = useCallback(
     (node: HTMLElement | null) => {
       if (node && role !== "observer") {
@@ -561,12 +542,10 @@ export function ActiveTradeOffer({
   }
 
   const legal = game.legalActions;
-  // Onlookers and players who already answered only follow along, so the board stays in view.
   const compact = role === "observer" || (role === "recipient" && !legal.canRespondToTrade);
   const playerById = (playerId: string) => game.players.find((player) => player.id === playerId);
   const proposer = playerById(offer.proposerPlayerId);
   const proposerName = proposer?.displayName ?? "A player";
-  // A recipient pays what the proposer wants and gets what the proposer gives.
   const youGive = role === "recipient" ? offer.want : offer.give;
   const youGet = role === "recipient" ? offer.give : offer.want;
   const shortOf = role === "recipient" ? getMissingInventory(offer.want, me.resources) : undefined;
@@ -722,7 +701,6 @@ export function ActiveTradeOffer({
             }
             const name = player.isViewer ? "You" : player.displayName;
             const state = getReplyState(offer, playerId);
-            // A counter-offer gets its own line below, with its cards and its Trade button.
             if (state === "countered" && !compact) {
               return null;
             }
@@ -824,10 +802,6 @@ export function ActiveTradeOffer({
   );
 }
 
-/**
- * One counter-offer as a line: who asks, the cards they want from the proposer, and the cards
- * they would hand over. The proposer gets a Trade button on it; everyone else just reads it.
- */
 function TradeCounterRow({
   canTrade,
   counter,
@@ -843,7 +817,6 @@ function TradeCounterRow({
   disabled: boolean;
   onTrade(): void;
   player: PlayerViewState;
-  /** The viewer's hand when the counter is theirs to accept; null for everyone else. */
   proposerHand: Readonly<ResourceInventory> | null;
   proposerName: string;
   sending: boolean;
@@ -884,11 +857,6 @@ function TradeCounterRow({
   );
 }
 
-/**
- * A recipient changes the offer instead of accepting it. It opens on the offer as it stands, read
- * from the recipient's side, and works like the trade composer: cards tapped in the hand move
- * into "You give", and the small cards under "You get" add to the ask.
- */
 function CounterComposer({
   disabled,
   game,
@@ -904,13 +872,11 @@ function CounterComposer({
   me: PrivatePlayerState;
   offer: TradeOffer;
   onBack(): void;
-  /** In the offer's own terms: what the proposer hands over, then what they get. */
   onSend(give: ResourceInventory, want: ResourceInventory): void;
   proposerName: string;
   sending: boolean;
 }) {
   const { clearInteraction, setInteraction } = useHandDock();
-  // The recipient pays what the proposer wants, as far as their hand goes.
   const [youGive, setYouGive] = useState<ResourceInventory>(() => {
     const affordable = emptyInventory();
     for (const resource of RESOURCE_ORDER) {
@@ -1065,7 +1031,6 @@ function TradeSide({
   );
 }
 
-/** Portrait, name and a state pill; `icon` null shows a spinner (the trade is on its way). */
 function TradeReplyFace({
   icon,
   label,
@@ -1178,7 +1143,6 @@ function getOfferStatus({
   }
 }
 
-/** True when the inventory holds exactly `quantity` of `resource` and nothing else. */
 function isOnly(
   inventory: Readonly<ResourceInventory>,
   resource: ResourceType,

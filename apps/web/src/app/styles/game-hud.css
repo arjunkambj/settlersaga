@@ -1,24 +1,3 @@
-/* ============================================================================
-   Game HUD: header, crew strip, sidebar (crew, bank, log/chat feed), board
-   notices, the results screen, and the surfaces the dock and hand share with
-   it. Where each sits at each breakpoint is in game-layout.css. These rules
-   are unlayered on purpose, so they are the only styling source for the
-   elements they name; markup adds Tailwind utilities only to children these
-   classes do not cover.
-
-   Everything here draws from the in-game system in styles.css (--g-*): one
-   spacing scale, four type steps in two weights, five flat colours. A panel
-   is --g-surface with no line and no shadow; what can be used or is "on" sits
-   on --g-raised; what to read first is --g-text and what can wait --g-muted;
-   gold (--g-accent) is the one button to press, the leader's points and
-   alerts. Numbers are tabular.
-   ========================================================================= */
-
-/* --------------------------------------------------------------------------
-   Shared surfaces
-   ----------------------------------------------------------------------- */
-
-/* A HUD panel: one flat face. */
 .game-panel {
   border-radius: var(--ui-radius-hud);
   background: var(--g-surface);
@@ -26,8 +5,6 @@
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
   backdrop-filter: var(--ui-glass-blur-game);
 }
-
-/* A panel's title ("Bank"): quiet, since the panel's content is what gets read. */
 .game-panel-heading {
   display: flex;
   align-items: center;
@@ -41,8 +18,6 @@
   font-weight: var(--g-weight-strong);
   line-height: var(--g-leading-sm);
 }
-
-/* The "You" tag: a white pill with navy text. The only tag that is a pill. */
 .game-you-tag {
   display: inline-flex;
   flex: none;
@@ -59,8 +34,6 @@
   line-height: 1;
   white-space: nowrap;
 }
-
-/* A portrait in a ring of the seat color (PlayerAvatar). Callers size it. */
 .game-avatar {
   position: relative;
   display: grid;
@@ -74,27 +47,14 @@
   font-family: var(--font-sans);
   font-weight: var(--g-weight-strong);
 }
-
-/* A one-off brightening when a turn passes to this player. Nothing moves or grows. */
 @keyframes game-hud-turn {
   35% {
     filter: brightness(1.15);
   }
 }
-
-/* --------------------------------------------------------------------------
-   The shared kit, in a game. Dialogs, popovers and tooltips open outside the
-   shell (in portals), so these rules hang off the page while a game is on it.
-   The kit is already flat (menu.css); this holds its type to the game's four
-   sizes, where menus may size their own titles.
-   ----------------------------------------------------------------------- */
-
-/* The largest button's label is the scale's top step. */
 :root:has(.game-shell) :is(.game-button, .game-button-secondary, .game-button-gold).text-lg {
   font-size: var(--g-font-lg);
 }
-
-/* Type on the scale: titles 20, tabs and chips 14, tags, tooltips and small labels 12. */
 :root:has(.game-shell) .game-heading {
   font-size: var(--g-font-lg);
   font-weight: var(--g-weight-strong);
@@ -141,20 +101,12 @@
 :root:has(.game-shell) .game-input {
   font-weight: var(--g-weight);
 }
-
-/* The kit's scroll fade is a gradient mask; in a game a list just ends at its edge. */
 :root:has(.game-shell) .game-scroll-fade {
   mask-image: none;
 }
-
-/* A drawer or dialog scrim: the panel colour, thinned, so the board stays readable behind it. */
 :root:has(.game-shell) .game-drawer-scrim {
   opacity: 0.6;
 }
-
-/* --------------------------------------------------------------------------
-   Header (slots and breakpoints in game-layout.css)
-   ----------------------------------------------------------------------- */
 
 .game-header-start,
 .game-header-end,
@@ -168,9 +120,6 @@
 .game-brand-mark {
   height: auto;
 }
-
-/* The goal, beside the table buttons: a capsule as tall as they are, so the row reads as one
-   bar. The points to win are the part to read. */
 .game-goal-chip {
   display: flex;
   align-items: center;
@@ -217,8 +166,6 @@
   top: calc(-1 * var(--g-space-1));
   right: calc(-1 * var(--g-space-1));
 }
-
-/* A gold count pill for unread chat. */
 .game-unread-badge {
   display: inline-grid;
   flex: none;
@@ -237,10 +184,6 @@
   line-height: 1;
 }
 
-/* --------------------------------------------------------------------------
-   Board notices: toasts over the board
-   ----------------------------------------------------------------------- */
-
 .game-toast {
   display: flex;
   align-items: center;
@@ -257,25 +200,16 @@
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
   backdrop-filter: var(--ui-glass-blur-game);
 }
-
-/* Something went wrong: the alert colour, navy ink. */
 .game-toast--error {
   background: var(--g-accent);
   color: var(--g-surface);
 }
-
-/* --------------------------------------------------------------------------
-   Crew strip (tablets and phones; the crew column at lg)
-   ----------------------------------------------------------------------- */
 
 .game-player-strip {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
-/* A flat pill: portrait, name and points. The seat color lives in the portrait ring; the player
-   on turn sits on the raised face inside a 2px white ring. Nothing hangs over the portrait. */
 .game-strip-player {
   position: relative;
   display: flex;
@@ -316,9 +250,6 @@
   height: 2rem;
   font-size: var(--g-font-xs);
 }
-
-/* The name, then "Away" after it when the player's connection has gone quiet. Where the pill is
-   short of room, "Away" drops under the name rather than squeezing it. */
 .game-strip-name-row {
   display: flex;
   flex: 1;
@@ -328,8 +259,6 @@
   min-width: 0;
   gap: 0 var(--g-space-1);
 }
-
-/* An away seat keeps its name to one line, so the name and "Away" fit the pill. */
 .game-strip-player[data-away] .game-strip-name:where([data-name-fit]) {
   -webkit-line-clamp: 1;
 }
@@ -345,13 +274,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* Long names step down before the ellipsis takes over. */
 .game-strip-name[data-name-fit] {
   font-size: var(--g-font-xs);
 }
-
-/* A long name wraps onto a second line (at a space) before it is cut. */
 .game-strip-name:where([data-name-fit]) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -359,8 +284,6 @@
   line-height: var(--g-leading-xs);
   white-space: normal;
 }
-
-/* "Away": quiet words after the name, as on the rail's rows. */
 .game-strip-away {
   flex: none;
   color: var(--g-muted);
@@ -370,8 +293,6 @@
   line-height: var(--g-leading-xs);
   white-space: nowrap;
 }
-
-/* Points, with any held award before them. */
 .game-strip-end {
   display: flex;
   flex: none;
@@ -385,13 +306,9 @@
   align-items: center;
   gap: var(--g-space-0);
 }
-
-/* Wide pills name the viewer "You" already; with no award there is nothing extra to show. */
 .game-strip-extras:not(:has(.game-strip-award)) {
   display: none;
 }
-
-/* A held Longest Road or Largest Army: the award's art in a small raised chip. */
 .game-strip-award {
   display: grid;
   width: 1.5rem;
@@ -407,8 +324,6 @@
   height: 1rem;
   object-fit: contain;
 }
-
-/* "You" under the viewer's points, only where the pill is too narrow for names. */
 .game-strip-you {
   display: none;
   color: var(--g-muted);
@@ -418,9 +333,6 @@
   line-height: 1;
   white-space: nowrap;
 }
-
-/* Victory points as a bare number, as on the rows: gold for the leader (or leaders), white for
-   everyone else. The target lives in the header. */
 .game-strip-points {
   display: inline-flex;
   flex: none;
@@ -446,9 +358,6 @@
   color: var(--g-muted);
   font-size: var(--g-font-xs);
 }
-
-/* Resource and development card counts; only the crew column beside the board
-   (lg, game-layout.css) has room to show them. */
 .game-strip-stats {
   display: none;
   gap: var(--g-space-2);
@@ -472,9 +381,6 @@
   height: 1.25rem;
   border-radius: 0.125rem;
 }
-
-/* Narrow pills keep the portrait and points; the name moves to the drawer. Under the points go
-   "You" on the viewer's pill and a held award as a small icon. */
 @container (width < 7.5rem) {
   .game-strip-name-row {
     display: none;
@@ -484,8 +390,6 @@
     flex-direction: column;
     gap: 0;
   }
-
-  /* The header says what the points are; the pill has room for the number only. */
   .game-strip-vp {
     display: none;
   }
@@ -512,11 +416,7 @@
     display: inline;
   }
 }
-
-/* Very narrow pills (a full table on a phone) hang the points on the portrait, and "You" and the
-   awards wait in the drawer. */
 @container (width < 4.25rem) {
-  /* On the portrait's corner the points get a panel face of their own. */
   .game-strip-points {
     position: absolute;
     right: calc(-1 * var(--g-space-1));
@@ -535,10 +435,6 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Sidebar: the crew, the bank, and the Log/Chat feed
-   ----------------------------------------------------------------------- */
-
 .game-sidebar-head {
   display: flex;
   align-items: center;
@@ -553,9 +449,6 @@
   gap: var(--g-space-2);
   padding: var(--g-space-2) var(--g-space-3) var(--g-space-3);
 }
-
-/* Log | Chat: two plain tabs on a hairline. The chosen one is white over a white underline, the
-   other muted. */
 .game-feed-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -593,8 +486,6 @@
   border-bottom-color: var(--g-text);
   color: var(--g-text);
 }
-
-/* The unread count sits inside the short tab. */
 .game-feed-tab .game-unread-badge {
   min-width: 1rem;
   height: 1rem;
@@ -612,12 +503,6 @@
   flex-direction: column;
   min-height: 0;
 }
-
-/* --------------------------------------------------------------------------
-   The crew (PlayerPanel)
-   ----------------------------------------------------------------------- */
-
-/* One panel for the whole crew, a 56px row per player. */
 .game-player-list {
   display: flex;
   flex-direction: column;
@@ -634,10 +519,6 @@
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
   backdrop-filter: var(--ui-glass-blur-game);
 }
-
-/* Portrait | the name over one quiet line of counts | points. Three things, read left to right:
-   who, what they hold, how close they are. The row on turn sits on the raised face; the seat
-   color lives in the portrait ring. */
 .game-player {
   position: relative;
   display: grid;
@@ -661,8 +542,6 @@
   background: var(--g-raised);
   animation: game-hud-turn 600ms ease-out;
 }
-
-/* The winner: a 2px gold ring. */
 .game-player[data-winner] {
   box-shadow: inset 0 0 0 2px var(--g-accent);
 }
@@ -683,8 +562,6 @@
   height: 2.5rem;
   font-size: var(--g-font-sm);
 }
-
-/* The name, then its small tags on the same line; the name gives way first. */
 .game-player-name-row {
   position: relative;
   display: flex;
@@ -706,8 +583,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* "Bot" and "Away": quiet words beside the name. "You" is the one pill (.game-you-tag). */
 .game-player-flag {
   flex: none;
   color: var(--g-muted);
@@ -722,8 +597,6 @@
   color: var(--g-surface);
   line-height: 1;
 }
-
-/* The room's host: a small crown beside the name. */
 .game-host-crown {
   display: inline-grid;
   flex: none;
@@ -738,10 +611,6 @@
   width: 0.75rem;
   height: 0.75rem;
 }
-
-/* The host's "Use bot" button on another human's row: a small bot icon and those words,
-   with a 44px hit area around it. It shows on an away seat, where handing the seat to a bot is
-   the likely move; on the others it waits for hover or keyboard focus. */
 .game-player-replace {
   position: relative;
   flex: none;
@@ -753,9 +622,6 @@
   font-size: var(--g-font-xs);
   font-weight: var(--g-weight-strong);
 }
-
-/* On a seat that is not away the button waits hidden at the name row's end, over the name rather
-   than taking its width: a long name keeps the whole row. */
 .game-player:not([data-away]) .game-player-replace {
   position: absolute;
   inset-inline-end: 0;
@@ -780,9 +646,6 @@
   position: absolute;
   inset: calc(-1 * var(--g-space-3)) calc(-1 * var(--g-space-1));
 }
-
-/* A narrow row keeps the name: the button drops its words and keeps the bot icon (its tooltip
-   and label still say what it does). */
 @container (width < 21rem) {
   .game-player-replace-label {
     display: none;
@@ -797,9 +660,6 @@
   width: 0.875rem;
   height: 0.875rem;
 }
-
-/* One quiet line of counts: cards in hand and development cards by their card backs, then
-   "Road 5" and "Army 2", the words muted and the numbers white. */
 .game-player-stats {
   display: flex;
   grid-area: stats;
@@ -839,23 +699,15 @@
   color: var(--g-muted);
   font-weight: var(--g-weight);
 }
-
-/* An award this player holds: gold, with the points it is worth. */
 .game-stat[data-held],
 .game-stat[data-held] .game-stat-word {
   color: var(--g-accent);
 }
-
-/* A narrow row (the rail at 1280) keeps every count on the line. */
 @container (width < 20rem) {
   .game-player-stats {
     gap: var(--g-space-2);
   }
 }
-
-/* Victory points, the largest number in the row: gold for the leader (or leaders), white for
-   everyone else, so who is winning reads without comparing numbers. The target lives in the
-   header. */
 .game-player-score {
   display: inline-flex;
   grid-area: score;
@@ -873,8 +725,6 @@
 .game-player[data-leader] .game-player-score {
   color: var(--g-accent);
 }
-
-/* Points that just changed pop up, flash gold and settle (PointsPop). */
 .game-points-pop {
   display: inline-block;
 }
@@ -913,13 +763,6 @@
   font-size: var(--g-font-xs);
   font-weight: var(--g-weight-strong);
 }
-
-/* --------------------------------------------------------------------------
-   Resource bank
-   ----------------------------------------------------------------------- */
-
-/* One short row: the title, then the six cards (five resources and the development deck), each
-   with its count just under it. */
 .game-bank {
   position: relative;
   display: grid;
@@ -971,8 +814,6 @@
   font-variant-numeric: tabular-nums;
   line-height: var(--g-leading-xs);
 }
-
-/* None left: the card dims and keeps its color, and the count turns gold. */
 .game-bank-card[data-empty] img {
   opacity: 0.45;
 }
@@ -980,8 +821,6 @@
 .game-bank-card[data-empty] .game-bank-count {
   color: var(--g-accent);
 }
-
-/* Hidden bank: the locked chest and a line in place of the five resource cards. */
 .game-bank-hidden {
   display: flex;
   grid-column: span 5;
@@ -999,10 +838,6 @@
   width: 2rem;
   height: 2rem;
 }
-
-/* --------------------------------------------------------------------------
-   Game log
-   ----------------------------------------------------------------------- */
 
 .game-event-log {
   position: relative;
@@ -1026,14 +861,9 @@
   scrollbar-width: thin;
   scrollbar-color: var(--g-raised) transparent;
 }
-
-/* The list opens on the newest move, whole, with its name row (event-log.tsx). */
 .game-event-log-list.game-scroll-fade {
   --scroll-fade-size: 0px;
 }
-
-/* A player's back-to-back moves: their portrait beside their name and what they did. No bubble:
-   the panel is the only box. */
 .game-log-entry {
   display: grid;
   flex: none;
@@ -1053,8 +883,6 @@
   min-width: 0;
   gap: var(--g-space-1);
 }
-
-/* The name and its tag, then the time at the end. */
 .game-log-head {
   display: flex;
   align-items: center;
@@ -1093,8 +921,6 @@
   padding: 0;
   list-style: none;
 }
-
-/* Older moves are muted, so the newest one (white) reads first. */
 .game-log-line {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1110,8 +936,6 @@
 .game-log-entry[data-latest] :is(.game-log-name, .game-log-line) {
   color: var(--g-text);
 }
-
-/* A white coin, so dark art (the robber) reads on the navy panel. */
 .game-log-badge {
   display: grid;
   width: 1.25rem;
@@ -1138,8 +962,6 @@
   width: 0.875rem;
   height: 0.875rem;
 }
-
-/* Table-wide happenings (start, pause, a bot taking a seat): one quiet line across the log. */
 .game-log-notice {
   display: flex;
   flex: none;
@@ -1164,8 +986,6 @@
   text-align: center;
   text-wrap: balance;
 }
-
-/* Centered with auto margins, so the kit's press translate still applies. */
 .game-log-jump {
   position: absolute;
   bottom: var(--g-space-2);
@@ -1174,10 +994,6 @@
   width: fit-content;
   margin-inline: auto;
 }
-
-/* --------------------------------------------------------------------------
-   Results (WinOverlay): podium, standings, scoring and the next move
-   ----------------------------------------------------------------------- */
 
 .game-results {
   isolation: isolate;
@@ -1202,8 +1018,6 @@
   inset: 0;
   background: var(--g-surface);
 }
-
-/* The body scrolls on short screens; the buttons stay in view under it. */
 .game-results-panel {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
@@ -1238,13 +1052,6 @@
   line-height: var(--g-leading-md);
   text-align: center;
 }
-
-/* The podium art with room above it for the winner's portrait. Its transparent
-   bottom margin hangs out of the box (the art's rows below 525 are empty). The
-   spots stand on the step tops: centre (1st), left (2nd), right (3rd). The
-   winner's portrait rises 1.5rem above the box, so the top margin keeps it off
-   the headline; the width cap keeps the podium no taller than the standings
-   beside it. */
 .game-podium {
   position: relative;
   width: 100%;
@@ -1253,9 +1060,6 @@
   aspect-ratio: 1024 / 625;
   container-type: inline-size;
 }
-
-/* Phones: a smaller podium, so the standings start higher and the last row peeks above the
-   buttons. */
 @media (width < 48rem) {
   .game-podium {
     max-width: 19rem;
@@ -1274,8 +1078,6 @@
 .game-podium-spot {
   position: absolute;
   display: grid;
-  /* One track exactly the spot's width, so a wide name plate overflows it evenly instead of
-     widening the portrait. */
   grid-template-columns: 100%;
   justify-items: center;
   width: 23%;
@@ -1314,9 +1116,6 @@
   top: 0;
   left: 0;
 }
-
-/* One plate size for every place: a single line, a little wider than the smaller spots, so
-   the plates never overhang the podium or meet each other. A long name shrinks, then shortens. */
 .game-podium-name {
   position: relative;
   width: 27cqw;
@@ -1343,9 +1142,6 @@
 .game-podium-name[data-name-fit="xlong"] {
   font-size: var(--g-font-xs);
 }
-
-/* The phone podium is small: smaller type and a slightly wider plate keep a first name such
-   as "Bartholomew" whole. The plates still clear each other, since each step stands lower. */
 @media (width < 48rem) {
   .game-podium-name {
     width: 29cqw;
@@ -1357,8 +1153,6 @@
     font-size: var(--g-font-xs);
   }
 }
-
-/* A place medal: gold, silver and bronze for the podium, a plain well after. */
 .game-medal {
   display: grid;
   flex: none;
@@ -1405,9 +1199,6 @@
   padding: var(--g-space-1);
   list-style: none;
 }
-
-/* Place | portrait | name and tags | points, one height for every row. Neutral wells; the seat
-   color lives in the portrait ring, and the winner's row has a 2px gold rim (no glow). */
 .game-standing {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -1477,9 +1268,6 @@
   font-size: var(--g-font-xs);
   font-weight: var(--g-weight-strong);
 }
-
-/* Where the featured player's points came from: equal tiles, wrapping 5, 3 + 2 on phones.
-   From md up they share one row as wide as the podium and standings above. */
 .game-score-tiles {
   display: flex;
   flex-wrap: wrap;
@@ -1587,8 +1375,6 @@
   color: var(--g-muted);
   font-weight: var(--g-weight);
 }
-
-/* In the Play again slot while only the host can start one. */
 .game-results-waiting {
   display: flex;
   align-items: center;
@@ -1606,13 +1392,6 @@
   line-height: var(--g-leading-sm);
   text-align: center;
 }
-
-/* --------------------------------------------------------------------------
-   How to play (GameHelpDialog)
-   ----------------------------------------------------------------------- */
-
-/* A compact segmented control (34px), the same as Log | Chat. Topics share the width equally,
-   and scroll sideways rather than shrink below a readable size. */
 .game-guide-tabs {
   display: grid;
   grid-auto-columns: minmax(4rem, 1fr);
@@ -1643,9 +1422,6 @@
     background-color 150ms,
     color 150ms;
 }
-
-/* Phones: one row of tabs that scrolls sideways (the selected tab scrolls into view). Each tab
-   keeps its full name. */
 @media (width < 40rem) {
   .game-guide-tabs {
     grid-auto-columns: max-content;
@@ -1666,8 +1442,6 @@
   outline: 2px solid var(--g-text);
   outline-offset: -2px;
 }
-
-/* Page dots: quiet wells, the current page a wider white pill. */
 .game-guide-dot {
   width: 0.625rem;
   height: 0.625rem;
@@ -1701,15 +1475,11 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
-
-/* The dots say the same from sm up. */
 @media (width >= 40rem) {
   .game-guide-count {
     display: none;
   }
 }
-
-/* One of a page's three tips: a well led by a royal number. */
 .game-guide-tip {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1721,15 +1491,11 @@
   border-radius: var(--ui-radius-control);
   background: var(--g-raised);
 }
-
-/* Phones: tighter tips, so the second one peeks above the footer as a cue to scroll. */
 @media (width < 40rem) {
   .game-guide-tip {
     padding: var(--g-space-3) var(--g-space-4);
   }
 }
-
-/* A lone wide piece of art (the Goal page's crown) fills more of its stage from sm up. */
 .game-guide-art {
   overflow: hidden;
 }

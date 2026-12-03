@@ -87,16 +87,12 @@ export function WinOverlay({
 
   const viewer = game.players.find((player) => player.isViewer);
   const host = game.players.find((player) => player.seatIndex === hostSeatIndex);
-  // The server lets the host start a rematch, or anyone once the host has gone quiet.
   const canRematch =
     hostSeatIndex !== null &&
     (viewer?.seatIndex === hostSeatIndex || offlineSeatIndexes.has(hostSeatIndex));
   const isLastHuman = game.players.every((player) => player.isViewer || player.isBot);
   const primaryActionRef = useRef<HTMLButtonElement>(null);
 
-  // The main action takes focus when the results open, so Enter plays again (or views the
-  // board). Its ring shows only when the player was already moving by keyboard, not on a screen
-  // that simply appeared.
   useEffect(() => {
     const active = document.activeElement;
     const byKeyboard = active instanceof HTMLElement && active.matches(":focus-visible");
@@ -352,7 +348,6 @@ export function WinOverlay({
   );
 }
 
-/** Winner first, then by points, then by turn order; places run 1, 2, 3… */
 function getStandings(game: PlayerGameView): Standing[] {
   const turn = (player: PlayerViewState) => game.turnOrder.indexOf(player.id);
   const isWinner = (player: PlayerViewState) => Number(player.id === game.winnerPlayerId);

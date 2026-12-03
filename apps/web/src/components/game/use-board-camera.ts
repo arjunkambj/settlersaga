@@ -64,7 +64,6 @@ export interface BoardCamera {
   boardShellRef: RefObject<HTMLElement | null>;
   boardStageRef: RefObject<HTMLDivElement | null>;
   boardViewport: BoardViewportState;
-  /** Also handles lost pointer capture: either way the gesture ends without a click. */
   cancelPointerGesture: PointerEventHandler<HTMLElement>;
   changeZoomBy(amount: number): void;
   handleClickCapture: MouseEventHandler<HTMLElement>;
@@ -435,7 +434,6 @@ export function useBoardCamera(): BoardCamera {
     const resizeObserver = new ResizeObserver(updateStageBounds);
     resizeObserver.observe(shell);
     resizeObserver.observe(stage);
-    // The stage can move without resizing, and its left/top anchor wheel and pinch zoom.
     window.addEventListener("resize", updateStageBounds, { passive: true });
     shell.addEventListener("wheel", handleNativeWheel, { passive: false });
 

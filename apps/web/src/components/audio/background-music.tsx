@@ -14,7 +14,6 @@ import {
 import { installAudioUnlock, subscribeToMusicDuck } from "@/components/audio/sound-engine";
 import { syncBackgroundMusic } from "@/lib/background-music";
 
-/** Music dips to about -7 dB under a big cue, quickly, and comes back gently. */
 const DUCK_LEVEL = 0.45;
 const DUCK_ATTACK_MS = 80;
 const DUCK_RELEASE_MS = 450;
@@ -27,18 +26,11 @@ interface Track {
 
 const MusicContext = createContext<Dispatch<SetStateAction<Track | null>> | null>(null);
 
-/**
- * Owns the single <audio> element for background music. It sits above the pages, so screens
- * that play the same track one after another (home, then a lobby) keep it going instead of
- * restarting it, and a track that stops resumes where it left off.
- */
 export function MusicHost({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const baseVolumeRef = useRef(0);
   const [track, setTrack] = useState<Track | null>(null);
 
-  // The first tap anywhere in the app also unlocks the sound effects, so the first in-game cue
-  // plays at once.
   useEffect(() => {
     installAudioUnlock();
   }, []);
@@ -84,7 +76,6 @@ export function MusicHost({ children }: { children: ReactNode }) {
     syncBackgroundMusic(audio, track.volume);
     baseVolumeRef.current = track.volume / 100;
 
-    // Browsers block autoplay until the visitor interacts with the page.
     const startPlayback = () => {
       if (audio.paused && audio.volume > 0) {
         void audio.play().catch(() => undefined);
@@ -114,7 +105,6 @@ function useSetTrack() {
   return setTrack;
 }
 
-/** Plays `src` on loop while mounted. */
 export function BackgroundMusic({ src, volume }: { src: string; volume: number }) {
   const setTrack = useSetTrack();
 
@@ -122,8 +112,6 @@ export function BackgroundMusic({ src, volume }: { src: string; volume: number }
     setTrack({ active: true, src, volume });
   }, [setTrack, src, volume]);
 
-  // Deactivating on unmount (not on every volume change) lets the next screen claim the track in
-  // the same commit without a gap.
   useEffect(
     () => () => setTrack((current) => current && { ...current, active: false }),
     [setTrack],

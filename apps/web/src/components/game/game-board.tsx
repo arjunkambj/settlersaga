@@ -60,11 +60,8 @@ interface BoardInspection {
   title: string;
 }
 
-/** Read-only screen positions on the board under the current camera, for cards that fly from it. */
 export interface BoardScreenPoints {
-  /** The middle of the board's area. */
   getCenterClientPoint(): { x: number; y: number } | null;
-  /** A tile's center in client pixels, kept inside the board's area when it is panned away. */
   getTileClientPoint(tileId: string): { x: number; y: number } | null;
 }
 
@@ -656,7 +653,6 @@ function createRoadInspection(
   };
 }
 
-/** Arrow keys wrap through the items; Home and End jump to either end. */
 function getRovingTarget(
   event: ReactKeyboardEvent<HTMLElement>,
   ids: readonly string[],

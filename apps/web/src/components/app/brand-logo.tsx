@@ -11,7 +11,6 @@ export function BrandWordmark({
   priority = false,
 }: {
   className?: string;
-  /** Preload it: the wordmark is the first thing a menu screen shows. */
   priority?: boolean;
 }) {
   return (
@@ -20,8 +19,6 @@ export function BrandWordmark({
       className={cn("h-auto w-full object-contain drop-shadow-lg", className)}
       height={311}
       preload={priority}
-      // Menus draw it 224-288px wide, and 416px on large screens (lg:w-[26rem]), so the
-      // optimizer never needs the full-size source. `h-auto` keeps the file's own shape.
       sizes="(min-width: 1024px) 416px, 288px"
       src={SETTERSAGA_WORDMARK_ASSET_PATH}
       width={1200}
@@ -29,10 +26,6 @@ export function BrandWordmark({
   );
 }
 
-/**
- * The hex mark on its own: the small lockup for tight spots (the phone game header), where the
- * wordmark's letters would shrink below a readable size.
- */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <Image

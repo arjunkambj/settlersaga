@@ -35,7 +35,6 @@ interface AudioAsset {
 }
 
 export interface AssetSwatch {
-  /** Sets the swatch background from a theme token. */
   className: string;
   label: string;
 }
@@ -123,7 +122,6 @@ function ImagePreview({
           asset.transparent && CHECKERBOARD_CLASS,
         )}
       >
-        {/* The sheet reviews source files, so skip the optimizer and measure the original pixels. */}
         <Image
           alt={`${asset.name} asset preview`}
           className={cn(
@@ -231,7 +229,6 @@ function Swatch({ swatch }: { swatch: AssetSwatch }) {
       title={swatch.label}
       type="button"
     >
-      {/* Floats above the bar: a swatch is narrower than its label. */}
       <span
         className={cn(
           "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 rounded-full px-2 py-1 font-mono text-xs font-bold leading-none whitespace-nowrap opacity-0 shadow-sm transition-opacity group-hover/swatch:opacity-100 group-focus-visible/swatch:opacity-100",

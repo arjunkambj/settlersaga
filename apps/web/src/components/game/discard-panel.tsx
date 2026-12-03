@@ -25,7 +25,6 @@ import {
   type CountdownStatus,
 } from "./use-action-countdown";
 
-/** The robber's discard: pick the cards to give back, here or straight from the hand. */
 export function DiscardPanel({
   autoDiscardAt,
   count,
@@ -36,15 +35,12 @@ export function DiscardPanel({
   pausedRemainingMs,
   pending,
 }: {
-  /** When the server will discard for the viewer; unset while a bot acts first. */
   autoDiscardAt?: number;
   count: number;
-  /** Without a turn timer, human players are never discarded for automatically. */
   hasTurnTimer: boolean;
   isPaused: boolean;
   me: PrivatePlayerState;
   onCommand(command: GameCommand, message: string): void;
-  /** While paused: how long the discard will have once play resumes. */
   pausedRemainingMs?: number;
   pending: boolean;
 }) {

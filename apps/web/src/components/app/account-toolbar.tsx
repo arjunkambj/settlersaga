@@ -20,10 +20,6 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { getPlayerPortraitPath } from "@/constants/game/player-assets";
 import { cn } from "@/lib/utils";
 
-/**
- * Settings and account buttons for the top-right corner of menu screens. `roomy` grows them to
- * 48px on large screens, for the home header's bigger capsules.
- */
 export function AccountToolbar({ roomy = false }: { roomy?: boolean }) {
   const {
     accountLabel,
@@ -37,7 +33,6 @@ export function AccountToolbar({ roomy = false }: { roomy?: boolean }) {
     signOut,
   } = useAppSession();
   const [showPlayerSettings, setShowPlayerSettings] = useState(false);
-  // Guests confirm first; anyone else sees the same dialog only if signing out fails.
   const [showSignOutDialog, setShowSignOutDialog] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");

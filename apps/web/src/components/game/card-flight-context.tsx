@@ -25,33 +25,24 @@ import {
 } from "@/lib/game/card-flights";
 import type { RoomEventView } from "@/lib/game/types";
 
-/** A move's cards, from the view that brings them until the flight layer takes them. */
 export interface IncomingCardFlights {
   actionNumber: number;
-  /** Each count's change, from the burst's start. */
   changes: readonly FlightCountChange[];
   plan: CardFlightPlan;
   viewerPlayerId: string;
 }
 
 export interface CardFlights {
-  /** The newest view's burst; held whole until the layer takes it into the store. */
   incoming: IncomingCardFlights | null;
   store: CardFlightStore;
 }
 
 interface CardFlightState extends CardFlights {
-  /** `incoming`'s changes by count. */
   incomingPending: ReadonlyMap<string, number>;
 }
 
 const CardFlightContext = createContext<CardFlightState | null>(null);
 
-/**
- * Works out, as each view renders, whether its move flies cards (lib/game/card-flights.ts), so
- * the counts the cards will change hold their old numbers from the view's first paint. The flight
- * layer then plays the burst and the store lets each count change as its cards land or leave.
- */
 export function CardFlightProvider({
   children,
   events,
@@ -77,7 +68,7 @@ export function CardFlightProvider({
       events,
       game,
       isConnected,
-      // oxlint-disable-next-line react/purity -- a burst is timed from the render that first shows its move
+      // oxlint-disable-next-line react/purity
       now: performance.now(),
       visible: document.visibilityState !== "hidden",
     });
@@ -102,7 +93,6 @@ export function CardFlightProvider({
     return { incoming, incomingPending, store };
   }, [incoming, store]);
 
-  // After the layer's own layout effect: a burst it did not take (no layer is showing) shows at once.
   useLayoutEffect(() => {
     if (incoming && !store.knows(incoming.plan)) {
       store.hold(incoming.plan, { actionNumber: incoming.actionNumber, carried: [], changes: [] });
@@ -119,11 +109,6 @@ export function useCardFlights(): CardFlights | null {
 
 const subscribeToNothing = () => () => {};
 
-/**
- * The number to show for a count cards fly to or from: the real `count` less what is still in the
- * air, so it changes as they land or leave. Only for what is seen: accessible names and tooltips
- * keep the real count.
- */
 export function useShownCount(target: string | null, count: number): number {
   const state = useContext(CardFlightContext);
   const pending = useSyncExternalStore(
@@ -134,15 +119,10 @@ export function useShownCount(target: string | null, count: number): number {
   return Math.max(0, count - pending);
 }
 
-/**
- * `useShownCount` for a component that shows several counts, re-rendering only when one of
- * `targets` changes: shown(target, count).
- */
 export function useShownCounts(
   targets: readonly string[],
 ): (target: string, count: number) => number {
   const state = useContext(CardFlightContext);
-  // One string, so an unchanged set of counts leaves the component alone.
   const pendingList = useSyncExternalStore(
     state?.store.subscribe ?? subscribeToNothing,
     () =>
@@ -155,7 +135,6 @@ export function useShownCounts(
   return (target, count) => Math.max(0, count - (pending[targets.indexOf(target)] || 0));
 }
 
-/** What is still in the air for `target`: all of the newest view's changes until the layer takes them. */
 function getPending(
   { incoming, incomingPending }: CardFlightState,
   snapshot: CardFlightSnapshot,

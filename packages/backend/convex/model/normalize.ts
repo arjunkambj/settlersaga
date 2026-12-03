@@ -16,7 +16,6 @@ export function normalizeDisplayName(value: string): string {
   return displayName;
 }
 
-/** Appends " 2", " 3", … until the name differs from every other name at the table. */
 export function uniqueDisplayName(
   displayName: string,
   otherSeats: readonly { displayName: string }[],
@@ -55,7 +54,6 @@ export function normalizeChatMessage(value: string): string {
   return body;
 }
 
-/** Checks the settings the Convex validators cannot express: number ranges and map size. */
 export function validateGameSettings(settings: BaseGameSettings): void {
   const problem = getGameSettingsProblem(settings);
   if (problem) fail("INVALID_SETTINGS", problem);

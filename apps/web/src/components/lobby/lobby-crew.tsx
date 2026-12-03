@@ -17,12 +17,10 @@ import type { LobbySeatMember } from "@/lib/lobby/lobby-settings-model";
 import { cn } from "@/lib/utils";
 
 export interface LobbyCrewProps {
-  /** Crew members whose presence heartbeat has gone quiet. */
   readonly awayMemberIds: ReadonlySet<string>;
   readonly botCapacity: number;
   readonly botCount: number;
   readonly botDifficulty: BotDifficulty;
-  /** Whether this viewer hosts the room and may seat bots or remove crew. */
   readonly canManage: boolean;
   readonly disabled: boolean;
   readonly onBotCountChange: (botCount: number) => void;

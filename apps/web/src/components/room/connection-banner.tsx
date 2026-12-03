@@ -5,8 +5,6 @@ import { useEffect, useState } from "react";
 
 import { Spinner } from "@/components/ui/spinner";
 
-// Short drops are common on mobile and recover on their own; only say something once a
-// reconnect is taking long enough that actions will visibly stall.
 const RECONNECT_GRACE_MS = 2_000;
 
 export function ConnectionBanner() {
@@ -22,7 +20,6 @@ export function ConnectionBanner() {
     };
   }, [isWebSocketConnected]);
 
-  // The live region stays mounted so screen readers notice the message appearing inside it.
   return (
     <div className="fixed top-3 left-1/2 z-50 -translate-x-1/2" role="status">
       {!isWebSocketConnected && graceElapsed ? (

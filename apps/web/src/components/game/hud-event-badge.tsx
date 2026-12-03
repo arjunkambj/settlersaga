@@ -23,7 +23,6 @@ const BANK_ART_PATH = "/game-assets/ui/bank.png";
 
 type EventBadge = { art: string } | { die: true } | { icon: IconifyIcon };
 
-/** Game art where the table already has a picture for the move; a glyph for the rest. */
 const EVENT_BADGES: Readonly<Record<RoomEventView["kind"], EventBadge>> = {
   bot_control_started: { icon: botIcon },
   build_city: { art: ACTION_ICON_ASSET_PATHS.city },
@@ -51,7 +50,6 @@ const EVENT_BADGES: Readonly<Record<RoomEventView["kind"], EventBadge>> = {
   trade_bank: { art: BANK_ART_PATH },
 };
 
-/** A round badge that says what kind of move a log line is. */
 export function EventKindBadge({ kind }: { kind: RoomEventView["kind"] }) {
   const badge = EVENT_BADGES[kind];
   return (

@@ -8,11 +8,9 @@ import type { GameId, ReadCtx, RoomDoc, WriteCtx } from "./model/types";
 const HOUR_MS = 60 * 60 * 1_000;
 const WAITING_ROOM_IDLE_MS = 24 * HOUR_MS;
 const PLAYED_ROOM_IDLE_MS = 7 * 24 * HOUR_MS;
-/** Documents deleted per run, far below Convex's per-mutation write limit. */
 const PURGE_BATCH_SIZE = 500;
 const ROOM_SCAN_LIMIT = 100;
 
-/** Deletes up to `budget` of a game's documents, the game last, and returns the unused budget. */
 async function purgeGameDocuments(ctx: WriteCtx, gameId: GameId, budget: number): Promise<number> {
   const actions = await ctx.db
     .query("gameActions")
@@ -25,7 +23,6 @@ async function purgeGameDocuments(ctx: WriteCtx, gameId: GameId, budget: number)
   return remaining - 1;
 }
 
-/** Deletes up to `budget` of a room's documents, the room last, and returns the unused budget. */
 async function purgeRoomDocuments(ctx: WriteCtx, room: RoomDoc, budget: number): Promise<number> {
   let remaining = budget;
   const games = await ctx.db
@@ -63,7 +60,6 @@ async function purgeRoomDocuments(ctx: WriteCtx, room: RoomDoc, budget: number):
   return Math.max(0, remaining - presence.length - seats.length - 1);
 }
 
-/** The latest sign of life: lobby changes, members' heartbeats, or moves in the running game. */
 async function lastActivityAt(ctx: ReadCtx, room: RoomDoc): Promise<number> {
   const { gameId } = room;
   if (room.status === "waiting") {
@@ -106,7 +102,6 @@ export const purgeStaleRooms = internalMutation({
       for (const room of rooms) {
         const activeAt = await lastActivityAt(ctx, room);
         if (activeAt > cutoff) {
-          // Moves the room out of the stale range so later scans skip it.
           await ctx.db.patch("rooms", room._id, { updatedAt: activeAt });
           continue;
         }
@@ -122,7 +117,6 @@ export const purgeStaleRooms = internalMutation({
   },
 });
 
-/** Deletes a game replaced by a rematch, rescheduling itself until its history is gone. */
 export const purgeGame = internalMutation({
   args: {
     gameId: v.id("games"),
