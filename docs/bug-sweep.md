@@ -81,12 +81,13 @@ The biggest risks were deleting an occupied room, applying an old command to a r
 63. A player waiting on someone else's discard could hear a turn reminder. Reminders now check who needs to act.
 64. The Friendly Robber guide promised that protected tiles could never be blocked. It now explains the fallback when there is no safe tile.
 65. An output path ending in a slash could write artwork under the wrong name. The command rejects directory paths.
+66. Link previews said a host could invite up to eight friends. The eight-player limit includes the host. The site and app description now give the total player count.
 
 ## Verification
 
 - The frozen dependency install, lint, formatting, type checks, web build and macOS development build passed. The desktop build produced an app bundle. A release build without a web address stopped as intended.
 - In the first pass, all 72 ten-point bot matches finished. Replaying the 108 thirteen-point matches produced 104 wins and four draws. All 108 final saves and 648 player views passed validation after reloading. In the second pass, the easy bot in `island15` traded for sheep and built a settlement on turn 347.
-- Aside loaded nine game screens at 1366 × 810 and 390 × 844 without horizontal overflow or browser errors. Manual checks covered keyboard placement, invite validation, pausing and switching from trade to construction.
+- Aside loaded all 22 previews at 1366 × 810 and 390 × 844 without horizontal overflow or browser errors. Manual checks covered keyboard placement, invite validation, pausing and switching from trade to construction.
 - The art command was checked in dry-run mode. No paid image requests were made.
 - A fresh install with strict peer checks succeeded. `pnpm peers check` reported no issues.
 - In a local Convex lobby with three players, an early takeover failed. A claim after 65 seconds succeeded, and two competing claims failed. The new host started with a bot, paused and resumed. The original host kept their seat. A stale leave, chat message and check-in were rejected.
