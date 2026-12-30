@@ -29,12 +29,15 @@ interface HandDockContextValue {
 }
 
 const HandDockContext = createContext<HandDockContextValue | null>(null);
+const SheetClockContext = createContext<ReactNode>(null);
 
 export function HandDockProvider({
   children,
+  sheetClock,
   sheetRoot,
 }: {
   children: ReactNode;
+  sheetClock: ReactNode;
   sheetRoot: HTMLElement | null;
 }) {
   const [ownedInteraction, setOwnedInteraction] = useState<OwnedHandInteraction | null>(null);
@@ -60,7 +63,15 @@ export function HandDockProvider({
     [clearInteraction, ownedInteraction, setInteraction, sheetRoot],
   );
 
-  return <HandDockContext.Provider value={value}>{children}</HandDockContext.Provider>;
+  return (
+    <HandDockContext.Provider value={value}>
+      <SheetClockContext.Provider value={sheetClock}>{children}</SheetClockContext.Provider>
+    </HandDockContext.Provider>
+  );
+}
+
+export function useSheetClock(): ReactNode {
+  return useContext(SheetClockContext);
 }
 
 export function useHandDock(): HandDockContextValue {

@@ -7,17 +7,17 @@ export const BOT_DIFFICULTY_DETAILS: Readonly<
   >
 > = {
   easy: {
-    artSrc: "/game-assets/portraits/bot-easy.png",
+    artSrc: "/game-assets/crew/bot-easy.png",
     description: "Relaxed bots, good for learning the game.",
     label: "Easy",
   },
   medium: {
-    artSrc: "/game-assets/portraits/bot-medium.png",
+    artSrc: "/game-assets/crew/bot-medium.png",
     description: "Steady bots that build and trade.",
     label: "Medium",
   },
   hard: {
-    artSrc: "/game-assets/portraits/bot-hard.png",
+    artSrc: "/game-assets/crew/bot-hard.png",
     description: "Sharp bots that plan ahead.",
     label: "Hard",
   },

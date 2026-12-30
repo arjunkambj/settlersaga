@@ -124,9 +124,10 @@
     text-transform: none;
   }
   .game-title-on-art {
-    padding: var(--g-space-2) var(--g-space-6);
-    border-radius: var(--ui-radius-pill);
-    background: var(--g-surface);
+    text-shadow:
+      0 0.08em 0 var(--g-edge),
+      0 0 0.35em color-mix(in srgb, var(--g-edge) 80%, transparent),
+      0 0.1em 0.9em var(--g-edge);
   }
   .game-eyebrow {
     margin: 0;
@@ -143,23 +144,24 @@
 .game-button,
 .game-button-secondary,
 .game-button-gold,
+.game-button-go,
 .game-button-light,
 .game-button-danger,
 .game-button-ghost,
 .game-button-icon,
 .game-button-icon-danger {
-  --btn-line: var(--g-edge);
-  --btn-lip: var(--g-lip-raised);
+  --btn-top: var(--btn-face);
+  --btn-lip: color-mix(in oklab, var(--btn-face) 62%, var(--g-edge));
   --btn-rise: var(--g-lip);
   --btn-focus-gap: 0 0 #0000;
-  border: 2px solid var(--btn-line);
-  border-radius: var(--ui-radius-pill);
-  background: var(--btn-face);
+  border: 0;
+  border-radius: 1rem;
+  background: linear-gradient(var(--btn-top), var(--btn-face) 78%);
   color: var(--btn-ink);
   box-shadow:
-    inset 0 2px 0 var(--g-shine),
+    inset 0 1.5px 0 var(--g-shine),
     0 var(--btn-rise) 0 0 var(--btn-lip),
-    0 var(--btn-rise) 0 2px var(--g-edge),
+    0 calc(var(--btn-rise) + 0.25rem) 0.75rem 0 var(--g-shade),
     var(--btn-focus-gap);
   font-family: var(--font-sans);
   font-weight: var(--g-weight-strong);
@@ -173,14 +175,24 @@
 .game-button,
 .game-button-secondary,
 .game-button-danger {
-  --btn-face: var(--g-raised);
+  --btn-top: var(--g-button-top);
+  --btn-face: var(--g-button);
   --btn-ink: var(--g-text);
 }
-.game-button-gold,
-[data-slot="alert-dialog-content"] .game-button-danger {
-  --btn-face: var(--g-accent);
-  --btn-lip: var(--g-lip-accent);
+.game-button-danger {
+  --btn-top: var(--g-stop-top);
+  --btn-face: var(--g-stop);
+}
+.game-button-go {
+  --btn-top: var(--g-go-top);
+  --btn-face: var(--g-go);
   --btn-ink: var(--g-text);
+}
+.game-button-gold {
+  --btn-top: var(--g-accent-top);
+  --btn-face: var(--g-accent-deep);
+  --btn-lip: var(--g-lip-accent);
+  --btn-ink: var(--g-ink-accent);
 }
 .game-button-light {
   --btn-face: var(--g-text);
@@ -189,14 +201,14 @@
 }
 .game-button-ghost {
   --btn-face: transparent;
-  --btn-line: var(--g-raised);
+  --btn-lip: transparent;
   --btn-rise: 0px;
   --btn-ink: var(--g-text);
 }
 .game-button-icon,
 .game-button-icon-danger {
-  --btn-face: var(--g-surface);
-  --btn-lip: var(--g-edge);
+  --btn-top: var(--g-button);
+  --btn-face: var(--g-raised);
   --btn-rise: 0.1875rem;
   --btn-ink: var(--g-text);
   -webkit-backdrop-filter: var(--ui-glass-blur-game);
@@ -211,6 +223,7 @@
       .game-button,
       .game-button-secondary,
       .game-button-gold,
+      .game-button-go,
       .game-button-light,
       .game-button-danger,
       .game-button-ghost,
@@ -224,6 +237,7 @@
     .game-button,
     .game-button-secondary,
     .game-button-gold,
+    .game-button-go,
     .game-button-light,
     .game-button-danger,
     .game-button-ghost,
@@ -246,6 +260,7 @@
   .game-button,
   .game-button-secondary,
   .game-button-gold,
+  .game-button-go,
   .game-button-light,
   .game-button-danger,
   .game-button-ghost,
@@ -260,14 +275,16 @@
   .game-button,
   .game-button-secondary,
   .game-button-gold,
+  .game-button-go,
   .game-button-light,
   .game-button-danger,
   .game-button-ghost,
   .game-button-icon,
   .game-button-icon-danger
 ):is(:disabled, [data-disabled]) {
+  --btn-top: var(--g-raised);
   --btn-face: var(--g-raised);
-  --btn-lip: var(--g-lip-raised);
+  --btn-rise: 0px;
   --btn-ink: var(--g-muted);
   opacity: 1;
   filter: none;
@@ -279,6 +296,7 @@
     .game-button,
     .game-button-secondary,
     .game-button-gold,
+    .game-button-go,
     .game-button-light,
     .game-button-danger,
     .game-button-icon,
@@ -296,6 +314,7 @@
     .game-button,
     .game-button-secondary,
     .game-button-gold,
+    .game-button-go,
     .game-button-light,
     .game-button-danger,
     .game-button-icon,
@@ -432,9 +451,6 @@
   border: var(--ui-line) solid var(--ui-well-border);
   border-radius: var(--ui-radius-control);
   background: var(--ui-well);
-}
-:is(.game-well, .lobby-seat) :is(.game-button, .game-button-secondary, .game-button-danger) {
-  --btn-face: var(--g-surface);
 }
 :is(.game-well, .lobby-seat) .game-pill[data-tone="quiet"] {
   --pill-bg: var(--g-surface);

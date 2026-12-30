@@ -62,6 +62,7 @@ export function TurnCard({
       aria-labelledby="phase-title"
       className={`game-turn-card player-${getPlayerColor(spotlightPlayer)}`}
       data-finished={isFinished || undefined}
+      data-mine={(!isFinished && spotlightPlayer.isViewer) || undefined}
       data-state={paused ? "paused" : placementLabel ? "placing" : botPlaying ? "bot" : undefined}
     >
       <DockPortrait player={spotlightPlayer} />

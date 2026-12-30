@@ -22,8 +22,10 @@ export function CommandDock({
   onCommand,
   onPausedAction,
   onShowResults,
+  onTradeOpen,
   pausedRemainingMs,
   pending,
+  tradeSuspended,
 }: {
   botThinking: boolean;
   buildMode: BoardBuildMode;
@@ -35,8 +37,10 @@ export function CommandDock({
   onCommand: SendCommand;
   onPausedAction(): void;
   onShowResults?: () => void;
+  onTradeOpen(): void;
   pausedRemainingMs?: number;
   pending: boolean;
+  tradeSuspended: boolean;
 }) {
   const legal = game.legalActions;
   const phase = game.phase;
@@ -75,7 +79,9 @@ export function CommandDock({
           onBuildMode={onBuildMode}
           onCommand={onCommand}
           onPausedAction={onPausedAction}
+          onTradeOpen={onTradeOpen}
           pending={pending}
+          tradeSuspended={tradeSuspended}
         />
       )}
       <div className="game-turn-slot">

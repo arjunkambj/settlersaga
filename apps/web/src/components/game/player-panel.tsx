@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip } from "@/components/ui/tooltip";
+import { AWARD_ASSET_PATHS } from "@/constants/game/award-assets";
 import { nameFit } from "@/lib/app/name-fit";
 import {
   DEVELOPMENT_CARD_BACK_ASSET_PATH,
@@ -163,6 +164,13 @@ export function PlayerPanel({
                 name={player.displayName}
                 src={getPlayerPortraitSrc(player, { botDifficulty, viewerProfileImageUrl })}
               />
+              {isRoomHost ? (
+                <Tooltip label="Host of this game" side="top">
+                  <span aria-label="Host" className="game-host-crown" role="img">
+                    <Icon aria-hidden="true" icon={crownIcon} />
+                  </span>
+                </Tooltip>
+              ) : null}
             </span>
 
             <div className="game-player-name-row">
@@ -173,13 +181,6 @@ export function PlayerPanel({
               >
                 {player.displayName}
               </strong>
-              {isRoomHost ? (
-                <Tooltip label="Host of this game" side="top">
-                  <span aria-label="Host" className="game-host-crown" role="img">
-                    <Icon aria-hidden="true" icon={crownIcon} />
-                  </span>
-                </Tooltip>
-              ) : null}
               {player.isViewer ? <span className="game-player-flag game-you-tag">You</span> : null}
               {player.isBot ? <span className="game-player-flag">Bot</span> : null}
               {isAway ? (
@@ -189,7 +190,7 @@ export function PlayerPanel({
               ) : null}
               {isWinner ? <span className="sr-only">Winner</span> : null}
               {isHost && !isFinished && !player.isViewer && !player.isBot ? (
-                <Tooltip label={replaceLabel}>
+                <Tooltip align="end" label="Hand this seat to a bot" side="top">
                   <Button
                     aria-label={replaceLabel}
                     className="game-player-replace"
@@ -234,8 +235,8 @@ export function PlayerPanel({
                     ? `Holds Longest Road with a road of ${longestRoad}, worth ${LONGEST_ROAD_VICTORY_POINTS} points`
                     : `Longest road: ${longestRoad}. A road of ${LONGEST_ROAD_MINIMUM_LENGTH} or more can take Longest Road (${LONGEST_ROAD_VICTORY_POINTS} points)`
                 }
+                image={AWARD_ASSET_PATHS.longestRoad}
                 shape="award"
-                word="Road"
               />
               <PlayerStat
                 award={holdsLargestArmy ? LARGEST_ARMY_VICTORY_POINTS : null}
@@ -245,12 +246,12 @@ export function PlayerPanel({
                     ? `Holds Largest Army with ${knightCount} ${plural(knightCount, "knight")}, worth ${LARGEST_ARMY_VICTORY_POINTS} points`
                     : `${knightCount} ${plural(knightCount, "knight")} played. ${LARGEST_ARMY_MINIMUM_KNIGHTS} or more can take Largest Army (${LARGEST_ARMY_VICTORY_POINTS} points)`
                 }
+                image={AWARD_ASSET_PATHS.largestArmy}
                 shape="award"
-                word="Army"
               />
             </ul>
 
-            <Tooltip label={scoreLabel} side="left">
+            <Tooltip align="end" label={scoreLabel} side="top">
               <p aria-label={scoreLabel} className="game-player-score" role="img">
                 <span className="game-vp-number">
                   <PointsPop points={points} />
@@ -272,15 +273,13 @@ function PlayerStat({
   label,
   pile,
   shape,
-  word,
 }: {
   award?: number | null;
   count: number;
-  image?: string;
+  image: string;
   label: string;
   pile?: Extract<FlightEndpoint, { kind: "player" }>;
   shape: "award" | "card";
-  word?: string;
 }) {
   const shownCount = useShownCount(pile ? getFlightEndpointKey(pile) : null, count);
   return (
@@ -291,12 +290,13 @@ function PlayerStat({
         data-held={award !== null || undefined}
         data-shape={shape}
       >
-        {image ? <Image alt="" draggable={false} height={48} src={image} width={32} /> : null}
-        {word ? (
-          <span aria-hidden="true" className="game-stat-word">
-            {word}
-          </span>
-        ) : null}
+        <Image
+          alt=""
+          draggable={false}
+          height={48}
+          src={image}
+          width={shape === "card" ? 32 : 48}
+        />
         <span aria-hidden="true">{shownCount}</span>
         {award !== null ? (
           <span aria-hidden="true" className="game-stat-bonus">

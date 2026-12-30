@@ -13,7 +13,7 @@ const SHORTCUT_SELECTORS: Readonly<Record<string, string>> = {
 const TURN_KEY = " ";
 const TURN_KEY_GUARD_MS = 1_200;
 const TYPING_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
-const OPEN_DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
+const OPEN_DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"], #development-card-sheet';
 const SPACE_ACTIVATED_SELECTOR = 'a, button, [role="tab"]';
 
 export function useGameShortcuts() {

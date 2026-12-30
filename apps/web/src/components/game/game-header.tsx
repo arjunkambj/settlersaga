@@ -1,5 +1,6 @@
 import type { PlayerGameView } from "@settersaga/game";
 import chatIcon from "@iconify-icons/solar/chat-round-dots-bold";
+import closeIcon from "@iconify-icons/solar/close-circle-bold";
 import goalIcon from "@iconify-icons/solar/cup-star-bold";
 import helpIcon from "@iconify-icons/solar/help-bold";
 import menuIcon from "@iconify-icons/solar/hamburger-menu-bold";
@@ -7,23 +8,32 @@ import logoutIcon from "@iconify-icons/solar/logout-2-bold";
 import pauseIcon from "@iconify-icons/solar/pause-bold";
 import playIcon from "@iconify-icons/solar/play-bold";
 import settingsIcon from "@iconify-icons/solar/settings-bold";
-import { Icon } from "@iconify/react/offline";
-import type { Ref } from "react";
+import { Icon, type IconifyIcon } from "@iconify/react/offline";
+import { useState, type Ref } from "react";
 
 import { BrandMark, BrandWordmark } from "@/components/app/brand-logo";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { GAME_MAP_NAMES } from "@/lib/lobby/map-names";
 
 import { GAME_HELP_DIALOG_ID } from "./game-help-dialog";
+import { RAIL_LAYOUT_QUERY, useMediaQuery } from "./use-media-query";
 
 export const GAME_SIDEBAR_ID = "game-table-drawer";
+const GAME_TOOLS_ID = "game-header-tools";
+
+interface HeaderTool {
+  controls?: string;
+  danger?: boolean;
+  disabled?: boolean;
+  expanded?: boolean;
+  icon: IconifyIcon;
+  label: string;
+  name: string;
+  onClick(): void;
+  opensDialog?: boolean;
+  pressed?: boolean;
+}
 
 export function GameHeader({
   canPause,
@@ -33,7 +43,7 @@ export function GameHeader({
   isHelpOpen,
   isPaused,
   onLeave,
-  onOpenDrawer,
+  onDrawerChange,
   onOpenHelp,
   onOpenSettings,
   onPauseChange,
@@ -47,7 +57,7 @@ export function GameHeader({
   isHelpOpen: boolean;
   isPaused: boolean;
   onLeave(): void;
-  onOpenDrawer(): void;
+  onDrawerChange(open: boolean): void;
   onOpenHelp(): void;
   onOpenSettings(): void;
   onPauseChange(shouldPause: boolean): void;
@@ -57,107 +67,102 @@ export function GameHeader({
   const isSetup = game.phase.kind === "setup_settlement" || game.phase.kind === "setup_road";
   const pauseLabel = isPaused ? "Resume game" : "Pause game";
   const goalLabel = `${GAME_MAP_NAMES[game.settings.map]}, ${isSetup ? "opening round" : `turn ${game.turnNumber}`}. First to ${game.settings.victoryPoints} victory points wins.`;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hasRail = useMediaQuery(RAIL_LAYOUT_QUERY);
+  const tools: HeaderTool[] = [
+    ...(canPause
+      ? [
+          {
+            disabled: pauseChangePending,
+            icon: isPaused ? playIcon : pauseIcon,
+            label: pauseLabel,
+            name: isPaused ? "Resume" : "Pause",
+            onClick: () => onPauseChange(!isPaused),
+            pressed: isPaused,
+          },
+        ]
+      : []),
+    {
+      icon: settingsIcon,
+      label: "Settings",
+      name: "Settings",
+      onClick: onOpenSettings,
+      opensDialog: true,
+    },
+    {
+      controls: GAME_HELP_DIALOG_ID,
+      expanded: isHelpOpen,
+      icon: helpIcon,
+      label: "How to play",
+      name: "Rules",
+      onClick: onOpenHelp,
+      opensDialog: true,
+    },
+    {
+      danger: true,
+      icon: logoutIcon,
+      label: "Leave game",
+      name: "Leave",
+      onClick: onLeave,
+      opensDialog: true,
+    },
+  ];
 
   return (
     <header className="game-header">
       <div className="game-header-start">
         <BrandMark className="game-brand-mark" />
         <BrandWordmark className="game-brand" priority />
-      </div>
-
-      <div className="game-header-end">
-        <Tooltip label={goalLabel}>
+        <Tooltip label={goalLabel} side={hasRail ? "bottom" : "right"}>
           <p aria-label={goalLabel} className="game-goal-chip" role="img">
             <Icon aria-hidden="true" className="game-goal-icon" icon={goalIcon} />
             <span className="game-goal-turn">{isSetup ? "Setup" : `Turn ${game.turnNumber}`}</span>
             <span className="game-goal-points">
-              <strong>{game.settings.victoryPoints} VP</strong> to win
+              <strong>{game.settings.victoryPoints} VP</strong>
+              <span className="game-goal-rest"> to win</span>
             </span>
           </p>
         </Tooltip>
-        <div className="game-header-tools">
-          {canPause ? (
-            <Tooltip label={pauseLabel}>
-              <Button
-                aria-label={pauseLabel}
-                aria-pressed={isPaused}
-                disabled={pauseChangePending}
-                onClick={() => onPauseChange(!isPaused)}
-                size="game-md"
-                variant="game-icon"
-              >
-                <Icon aria-hidden="true" icon={isPaused ? playIcon : pauseIcon} />
-              </Button>
-            </Tooltip>
-          ) : null}
-          <Tooltip label="Settings">
-            <Button
-              aria-haspopup="dialog"
-              aria-label="Settings"
-              onClick={onOpenSettings}
-              size="game-md"
-              variant="game-icon"
-            >
-              <Icon aria-hidden="true" icon={settingsIcon} />
-            </Button>
-          </Tooltip>
-          <Tooltip label="How to play">
-            <Button
-              aria-controls={GAME_HELP_DIALOG_ID}
-              aria-expanded={isHelpOpen}
-              aria-haspopup="dialog"
-              aria-label="How to play"
-              onClick={onOpenHelp}
-              size="game-md"
-              variant="game-icon"
-            >
-              <Icon aria-hidden="true" icon={helpIcon} />
-            </Button>
-          </Tooltip>
-          <Tooltip label="Leave game">
-            <Button
-              aria-haspopup="dialog"
-              aria-label="Leave game"
-              onClick={onLeave}
-              size="game-md"
-              variant="game-icon-danger"
-            >
-              <Icon aria-hidden="true" icon={logoutIcon} />
-            </Button>
-          </Tooltip>
-        </div>
+      </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label="Game menu"
-            className={`game-header-menu ${buttonVariants({ size: "game-md", variant: "game-icon" })}`}
-          >
-            <Icon aria-hidden="true" icon={menuIcon} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={10}>
-            {canPause ? (
-              <DropdownMenuItem
-                disabled={pauseChangePending}
-                onClick={() => onPauseChange(!isPaused)}
-              >
-                <Icon aria-hidden="true" icon={isPaused ? playIcon : pauseIcon} />
-                {pauseLabel}
-              </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem onClick={onOpenSettings}>
-              <Icon aria-hidden="true" icon={settingsIcon} />
-              Settings
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onOpenHelp}>
-              <Icon aria-hidden="true" icon={helpIcon} />
-              How to play
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onLeave} variant="destructive">
-              <Icon aria-hidden="true" icon={logoutIcon} />
-              Leave game
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div className="game-header-tools" data-open={menuOpen || undefined} id={GAME_TOOLS_ID}>
+        {tools.map((tool) => (
+          <Tooltip key={tool.label} label={tool.label}>
+            <Button
+              aria-controls={tool.controls}
+              aria-expanded={tool.expanded}
+              aria-haspopup={tool.opensDialog ? "dialog" : undefined}
+              aria-label={tool.label}
+              aria-pressed={tool.pressed}
+              disabled={tool.disabled}
+              onClick={() => {
+                setMenuOpen(false);
+                tool.onClick();
+              }}
+              size="game-md"
+              variant={tool.danger ? "game-icon-danger" : "game-icon"}
+            >
+              <Icon aria-hidden="true" icon={tool.icon} />
+              <span aria-hidden="true" className="game-tool-name">
+                {tool.name}
+              </span>
+            </Button>
+          </Tooltip>
+        ))}
+      </div>
+
+      <div className="game-header-end">
+        <Button
+          aria-controls={GAME_TOOLS_ID}
+          aria-expanded={menuOpen}
+          aria-label="Game menu"
+          className="game-header-menu"
+          onClick={() => setMenuOpen((open) => !open)}
+          size="game-md"
+          variant="game-icon"
+        >
+          <Icon aria-hidden="true" icon={menuOpen ? closeIcon : menuIcon} />
+        </Button>
 
         <Button
           aria-controls={GAME_SIDEBAR_ID}
@@ -168,7 +173,7 @@ export function GameHeader({
               : "Crew & chat"
           }
           className="game-drawer-toggle"
-          onClick={onOpenDrawer}
+          onClick={() => onDrawerChange(!drawerOpen)}
           ref={drawerToggleRef}
           size="game-md"
           variant="game-icon"

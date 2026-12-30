@@ -66,6 +66,7 @@ export interface BoardCanvasProps {
   boardLayout: BoardLayout;
   playerThemes: ReadonlyMap<string, PlayerColor>;
   renderScale: number;
+  rolledNumber: number | null;
   targets: readonly BoardCanvasTarget[];
 }
 
@@ -84,6 +85,7 @@ interface DynamicScene {
   renderScale: number;
   roads: Board["roads"];
   robberTileId: string;
+  rolledNumber: number | null;
   targets: readonly BoardCanvasTarget[];
   tiles: Board["tiles"];
 }
@@ -151,6 +153,7 @@ export const BoardCanvas = memo(function BoardCanvas({
   boardLayout,
   playerThemes,
   renderScale,
+  rolledNumber,
   targets,
 }: BoardCanvasProps) {
   const staticCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -179,6 +182,7 @@ export const BoardCanvas = memo(function BoardCanvas({
     renderScale,
     roads: board.roads,
     robberTileId: board.robberTileId,
+    rolledNumber,
     targets,
     tiles: board.tiles,
   };
@@ -372,6 +376,7 @@ async function renderDynamicScene(
     const palette = getBoardPalette(canvas);
     const now = performance.now();
     drawBlockedTile(context, scene, palette);
+    drawRolledTiles(context, scene, palette);
     drawTouchedTiles(context, scene, palette);
     drawRoads(context, scene, images, palette, now);
     drawTargets(context, scene, images, palette, "under-buildings");
@@ -684,6 +689,24 @@ function drawBlockedTile(
   context.fill();
 }
 
+function drawRolledTiles(
+  context: CanvasRenderingContext2D,
+  scene: DynamicScene,
+  palette: BoardPalette,
+) {
+  if (scene.rolledNumber === null) {
+    return;
+  }
+
+  const radius = scene.boardLayout.tileRadius * (1 - TILE_GAP);
+  for (const tile of scene.tiles) {
+    if (tile.numberToken !== scene.rolledNumber || tile.id === scene.robberTileId) {
+      continue;
+    }
+    drawTileGlow(context, getTilePoint(scene.boardLayout, tile), radius, palette);
+  }
+}
+
 function drawTouchedTiles(
   context: CanvasRenderingContext2D,
   scene: DynamicScene,
@@ -705,23 +728,32 @@ function drawTouchedTiles(
       continue;
     }
 
-    const glow = context.createRadialGradient(
-      point.x,
-      point.y,
-      radius * 0.45,
-      point.x,
-      point.y,
-      radius,
-    );
-    glow.addColorStop(0, withAlpha(palette.highlight, 0));
-    glow.addColorStop(1, withAlpha(palette.highlight, 0.8));
-    createRoundedHexagonPath(context, point, radius, 6, 0);
-    context.fillStyle = glow;
-    context.fill();
+    drawTileGlow(context, point, radius, palette);
     if (tile.numberToken !== null) {
       drawNumberToken(context, tile.numberToken, point, tileRadius, palette, TOUCHED_TOKEN_SCALE);
     }
   }
+}
+
+function drawTileGlow(
+  context: CanvasRenderingContext2D,
+  point: PixelCoordinate,
+  radius: number,
+  palette: BoardPalette,
+) {
+  const glow = context.createRadialGradient(
+    point.x,
+    point.y,
+    radius * 0.45,
+    point.x,
+    point.y,
+    radius,
+  );
+  glow.addColorStop(0, withAlpha(palette.highlight, 0));
+  glow.addColorStop(1, withAlpha(palette.highlight, 0.8));
+  createRoundedHexagonPath(context, point, radius, 6, 0);
+  context.fillStyle = glow;
+  context.fill();
 }
 
 function drawPorts(
@@ -1523,6 +1555,7 @@ function createDynamicSceneKey(scene: DynamicScene): string {
     renderScale: scene.renderScale,
     roads: scene.roads.map(({ edgeKey, playerId }) => [edgeKey, playerId]),
     robberTileId: scene.robberTileId,
+    rolledNumber: scene.rolledNumber,
     targets: scene.targets.map(
       ({ angle, armed, asset, disabled, highlighted, point, quiet, theme }) => ({
         angle,

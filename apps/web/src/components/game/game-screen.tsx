@@ -40,7 +40,7 @@ import { getLongestRoadLengths, getViewerAndActivePlayer } from "@/lib/game/view
 import { CardFlightProvider } from "./card-flight-context";
 import { CardFlightLayer } from "./card-flight-layer";
 import { CommandDock } from "./command-dock";
-import { DevelopmentCardDialog, type DevelopmentCardChoice } from "./development-card-dialog";
+import { DevelopmentCardSheet, type DevelopmentCardChoice } from "./development-card-sheet";
 import { DiscardPanel } from "./discard-panel";
 import { GameBoard, type BoardScreenPoints } from "./game-board";
 import { GameHeader } from "./game-header";
@@ -52,9 +52,10 @@ import { PortraitSourcesProvider } from "./portrait-sources-context";
 import { ResourceHand } from "./resource-hand";
 import { ActiveTradeOffer } from "./trade-center";
 import { TurnCard } from "./turn-card";
+import { TurnClock } from "./turn-control";
 import { useAttentionTitle, type AttentionRequest } from "./use-attention-title";
 import { useGameShortcuts } from "./use-game-shortcuts";
-import { useMediaQuery } from "./use-media-query";
+import { RAIL_LAYOUT_QUERY, useMediaQuery } from "./use-media-query";
 import { useRollOutcome } from "./use-roll-outcome";
 import { WinOverlay } from "./win-overlay";
 
@@ -64,7 +65,6 @@ type GameConfirmation =
 
 const ERROR_TOAST_DURATION_MS = 6_000;
 const PAUSED_NOTICE_DURATION_MS = 3_000;
-const RAIL_LAYOUT_QUERY = "(min-width: 80rem)";
 
 export function GameScreen({
   audioSettings,
@@ -139,7 +139,9 @@ export function GameScreen({
   const [resultsHidden, setResultsHidden] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [feedTab, setFeedTab] = useState<GameFeedTab>("log");
-  const [sheetRoot, setSheetRoot] = useState<HTMLDivElement | null>(null);
+  const [stackSheetRoot, setStackSheetRoot] = useState<HTMLDivElement | null>(null);
+  const [railSheetRoot, setRailSheetRoot] = useState<HTMLDivElement | null>(null);
+  const [notesRoot, setNotesRoot] = useState<HTMLDivElement | null>(null);
   const hasRail = useMediaQuery(RAIL_LAYOUT_QUERY);
   const session = useOptionalAppSession();
   const settingsAudio = session?.audioSettings ?? audioSettings;
@@ -166,7 +168,9 @@ export function GameScreen({
     : isGameOver
       ? "A bot takes your seat for the next game."
       : "A bot takes your seat, and you can't come back to it.";
-  const drawerIsModal = drawerOpen && !hasRail;
+  const drawerIsDocked = drawerOpen && !hasRail;
+  const isInTradeOffer =
+    game.legalActions.canRespondToTrade || game.tradeOffer?.proposerPlayerId === me.id;
   const chatVisible = !showResults && feedTab === "chat" && (hasRail || drawerOpen);
   const unreadChatCount = useUnreadChatCount(chat, chatVisible);
 
@@ -213,10 +217,12 @@ export function GameScreen({
     return () => window.clearTimeout(timeoutId);
   }, [error]);
 
-  const closeDrawer = () => {
+  const closeDrawer = useCallback(() => {
     flushSync(() => setDrawerOpen(false));
     drawerToggleRef.current?.focus();
-  };
+  }, []);
+
+  const closeCardChoice = useCallback(() => setDevelopmentSelection(null), []);
 
   const sendCommand: SendCommand = async (command, successMessage) => {
     if (isPaused) {
@@ -388,141 +394,168 @@ export function GameScreen({
         winnerPlayerId={game.winnerPlayerId}
       />
       <div className="contents" inert={showResults}>
-        <HandDockProvider sheetRoot={sheetRoot}>
-          <div className="contents" inert={drawerIsModal}>
-            <GameHeader
-              canPause={canActAsHost && !isGameOver}
-              drawerOpen={drawerOpen}
-              drawerToggleRef={drawerToggleRef}
-              game={game}
-              isHelpOpen={isHelpOpen}
-              isPaused={isPaused}
-              onLeave={() => requestConfirmation({ kind: "leave" })}
-              onOpenHelp={() => setIsHelpOpen(true)}
-              onOpenSettings={() => setIsSettingsOpen(true)}
-              onPauseChange={(shouldPause) => void changePauseState(shouldPause)}
-              onOpenDrawer={() => setDrawerOpen(true)}
-              pauseChangePending={pauseChangePending}
-              unreadChatCount={unreadChatCount}
-            />
-
-            <PlayerStrip
-              activePlayerId={isGameOver ? null : game.activePlayerId}
-              botDifficulty={botDifficulty}
-              largestArmyPlayerId={game.largestArmyPlayerId}
-              longestRoadPlayerId={game.longestRoadPlayerId}
-              offlineSeatIndexes={offlineSeatIndexes}
-              players={game.players}
-              turnOrder={game.turnOrder}
-              victoryTarget={game.settings.victoryPoints}
-              viewerProfileImageUrl={viewerProfileImageUrl}
-            />
-
-            <GameBoard
-              buildMode={buildMode}
-              canBuildFromMap={canBuildFromMap}
-              game={game}
-              longestRoadByPlayerId={longestRoadByPlayerId}
-              onCancelBuildMode={() => setBuildSelection(null)}
-              onCommand={sendCommand}
-              onPlacementExit={restorePlacementFocus}
-              pending={pending}
-              screenPointsRef={boardScreenPointsRef}
-            />
-
-            <div className="game-board-overlay">
-              <div className="game-board-notices">
-                {pausedNoticeVisible && isPaused ? (
-                  <p className="game-toast" role="status">
-                    <Icon aria-hidden="true" className="size-5 shrink-0" icon={pauseIcon} />
-                    {canActAsHost
-                      ? "The game is paused. Choose Resume game to continue."
-                      : "The game is paused. The host can resume it."}
-                  </p>
-                ) : null}
-                {error ? (
-                  <div className="game-toast game-toast--error" role="alert">
-                    <span>{error}</span>
-                    <Button
-                      aria-label="Dismiss"
-                      className="shrink-0"
-                      onClick={() => setError("")}
-                      size="game-md"
-                      variant="game-icon"
-                    >
-                      <Icon aria-hidden="true" icon={closeIcon} />
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-              <div className="game-sheet-root" ref={setSheetRoot} />
-            </div>
-
-            <footer className="game-footer" data-game-footer>
-              <TurnCard
+        <HandDockProvider
+          sheetClock={
+            game.legalActions.discardCount === null && !isGameOver ? (
+              <TurnClock
                 botThinking={botThinking}
-                canResume={canActAsHost}
-                game={game}
+                clockKind="turn"
+                durationMs={game.settings.turnTimerSeconds * 1_000}
                 isPaused={isPaused}
-                latestMove={latestMove}
-                me={me}
-                onCancelPlacement={() => setBuildSelection(null)}
-                phaseCopy={phaseCopy}
-                phaseHeadingRef={phaseHeadingRef}
-                placementLabel={placementLabel}
-              />
-              <ResourceHand
-                actionNumber={game.actionNumber}
-                isViewerTurn={isViewerTurn}
-                me={me}
-                onPlayDevelopmentCard={playDevelopmentCard}
-                pending={pending}
-                playableDevelopmentCards={game.legalActions.playableDevelopmentCards}
-              />
-
-              <CommandDock
-                botThinking={botThinking}
-                buildMode={buildMode}
-                game={game}
-                isPaused={isPaused}
-                me={me}
                 nextActionAt={nextActionAt}
-                onBuildMode={changeBuildMode}
-                onCommand={sendCommand}
-                onPausedAction={showPausedNotice}
-                onShowResults={resultsHidden ? () => setResultsHidden(false) : undefined}
                 pausedRemainingMs={pausedRemainingMs}
-                pending={pending}
               />
-            </footer>
-            {game.tradeOffer ? (
-              <ActiveTradeOffer
-                disabled={pending}
-                game={game}
-                isPaused={isPaused}
-                me={me}
-                onCommand={sendCommand}
-                onPausedAction={showPausedNotice}
-              />
+            ) : null
+          }
+          sheetRoot={hasRail ? railSheetRoot : stackSheetRoot}
+        >
+          <GameHeader
+            canPause={canActAsHost && !isGameOver}
+            drawerOpen={drawerOpen}
+            drawerToggleRef={drawerToggleRef}
+            game={game}
+            isHelpOpen={isHelpOpen}
+            isPaused={isPaused}
+            onLeave={() => requestConfirmation({ kind: "leave" })}
+            onOpenHelp={() => setIsHelpOpen(true)}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+            onPauseChange={(shouldPause) => void changePauseState(shouldPause)}
+            onDrawerChange={setDrawerOpen}
+            pauseChangePending={pauseChangePending}
+            unreadChatCount={unreadChatCount}
+          />
+
+          <PlayerStrip
+            activePlayerId={isGameOver ? null : game.activePlayerId}
+            botDifficulty={botDifficulty}
+            largestArmyPlayerId={game.largestArmyPlayerId}
+            longestRoadPlayerId={game.longestRoadPlayerId}
+            offlineSeatIndexes={offlineSeatIndexes}
+            players={game.players}
+            turnOrder={game.turnOrder}
+            victoryTarget={game.settings.victoryPoints}
+            viewerProfileImageUrl={viewerProfileImageUrl}
+          />
+
+          <GameBoard
+            buildMode={buildMode}
+            canBuildFromMap={canBuildFromMap}
+            game={game}
+            longestRoadByPlayerId={longestRoadByPlayerId}
+            notesRoot={notesRoot}
+            onCancelBuildMode={() => setBuildSelection(null)}
+            onCommand={sendCommand}
+            onPlacementExit={restorePlacementFocus}
+            pending={pending}
+            screenPointsRef={boardScreenPointsRef}
+          />
+
+          <div className="game-sheet-root" ref={setStackSheetRoot} />
+
+          <div className="game-notes" ref={setNotesRoot}>
+            {pausedNoticeVisible && isPaused ? (
+              <p className="game-toast" role="status">
+                <Icon aria-hidden="true" className="size-5 shrink-0" icon={pauseIcon} />
+                {canActAsHost
+                  ? "The game is paused. Choose Resume game to continue."
+                  : "The game is paused. The host can resume it."}
+              </p>
             ) : null}
-            {game.legalActions.discardCount === null ? null : (
-              <DiscardPanel
-                autoDiscardAt={botThinking ? undefined : nextActionAt}
-                count={game.legalActions.discardCount}
-                hasTurnTimer={game.settings.turnTimerSeconds > 0}
-                isPaused={isPaused}
-                key={game.turnNumber}
-                me={me}
-                onCommand={sendCommand}
-                pausedRemainingMs={pausedRemainingMs}
-                pending={pending}
-              />
-            )}
+            {error ? (
+              <div className="game-toast game-toast--error" role="alert">
+                <span>{error}</span>
+                <Button
+                  aria-label="Dismiss"
+                  className="shrink-0"
+                  onClick={() => setError("")}
+                  size="game-md"
+                  variant="game-icon"
+                >
+                  <Icon aria-hidden="true" icon={closeIcon} />
+                </Button>
+              </div>
+            ) : null}
           </div>
 
-          {drawerIsModal ? (
-            <div aria-hidden="true" className="game-drawer-scrim" onClick={closeDrawer} />
+          <footer className="game-footer" data-game-footer>
+            <TurnCard
+              botThinking={botThinking}
+              canResume={canActAsHost}
+              game={game}
+              isPaused={isPaused}
+              latestMove={latestMove}
+              me={me}
+              onCancelPlacement={() => setBuildSelection(null)}
+              phaseCopy={phaseCopy}
+              phaseHeadingRef={phaseHeadingRef}
+              placementLabel={placementLabel}
+            />
+            <ResourceHand
+              actionNumber={game.actionNumber}
+              isViewerTurn={isViewerTurn}
+              me={me}
+              onPlayDevelopmentCard={playDevelopmentCard}
+              pending={pending}
+              playableDevelopmentCards={game.legalActions.playableDevelopmentCards}
+            />
+
+            <CommandDock
+              botThinking={botThinking}
+              buildMode={buildMode}
+              game={game}
+              isPaused={isPaused}
+              me={me}
+              nextActionAt={nextActionAt}
+              onBuildMode={changeBuildMode}
+              onCommand={sendCommand}
+              onPausedAction={showPausedNotice}
+              onShowResults={resultsHidden ? () => setResultsHidden(false) : undefined}
+              onTradeOpen={closeCardChoice}
+              pausedRemainingMs={pausedRemainingMs}
+              pending={pending}
+              tradeSuspended={developmentCardChoice !== null}
+            />
+          </footer>
+          {game.tradeOffer && (!drawerIsDocked || isInTradeOffer) ? (
+            <ActiveTradeOffer
+              disabled={pending}
+              game={game}
+              isPaused={isPaused}
+              me={me}
+              onCommand={sendCommand}
+              onPausedAction={showPausedNotice}
+            />
           ) : null}
+          {game.legalActions.discardCount === null ? null : (
+            <DiscardPanel
+              autoDiscardAt={botThinking ? undefined : nextActionAt}
+              count={game.legalActions.discardCount}
+              hasTurnTimer={game.settings.turnTimerSeconds > 0}
+              isPaused={isPaused}
+              key={game.turnNumber}
+              me={me}
+              onCommand={sendCommand}
+              pausedRemainingMs={pausedRemainingMs}
+              pending={pending}
+            />
+          )}
+          {developmentCardChoice ? (
+            <DevelopmentCardSheet
+              bank={game.bank}
+              card={developmentCardChoice}
+              key={developmentCardChoice}
+              onClose={closeCardChoice}
+              onPlay={async (command, message) => {
+                const rejection = await sendCommand(command, message);
+                if (!rejection) {
+                  closeCardChoice();
+                }
+                return rejection;
+              }}
+              pending={pending}
+            />
+          ) : null}
+
           <GameSidebar
             botDifficulty={botDifficulty}
             chat={chat}
@@ -532,13 +565,14 @@ export function GameScreen({
             hostSeatIndex={hostSeatIndex}
             isHost={isHost}
             longestRoadByPlayerId={longestRoadByPlayerId}
-            modal={drawerIsModal}
+            docked={drawerIsDocked}
             offlineSeatIndexes={offlineSeatIndexes}
             onClose={closeDrawer}
             onFeedTabChange={setFeedTab}
             onReplacePlayer={requestBotReplacement}
             open={drawerOpen}
             pendingReplacementId={pendingReplacementId}
+            sheetRootRef={setRailSheetRoot}
             unreadChatCount={unreadChatCount}
             viewerProfileImageUrl={viewerProfileImageUrl}
           />
@@ -546,22 +580,6 @@ export function GameScreen({
       </div>
 
       <CardFlightLayer isConnected={isConnected} screenPointsRef={boardScreenPointsRef} />
-
-      {developmentCardChoice ? (
-        <DevelopmentCardDialog
-          bank={game.bank}
-          card={developmentCardChoice}
-          onClose={() => setDevelopmentSelection(null)}
-          onPlay={async (command, message) => {
-            const rejection = await sendCommand(command, message);
-            if (!rejection) {
-              setDevelopmentSelection(null);
-            }
-            return rejection;
-          }}
-          pending={pending}
-        />
-      ) : null}
 
       {isHelpOpen ? (
         <GameHelpDialog onClose={() => setIsHelpOpen(false)} settings={game.settings} />

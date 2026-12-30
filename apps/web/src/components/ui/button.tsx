@@ -20,6 +20,7 @@ const buttonVariants = cva(
         game: "game-button",
         "game-secondary": "game-button-secondary",
         "game-gold": "game-button-gold",
+        "game-go": "game-button-go",
         "game-light": "game-button-light",
         "game-danger": "game-button-danger",
         "game-ghost": "game-button-ghost",

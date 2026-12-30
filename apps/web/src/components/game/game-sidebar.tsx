@@ -3,7 +3,7 @@
 import type { BotDifficulty, PlayerGameView } from "@settersaga/game";
 import closeIcon from "@iconify-icons/solar/close-circle-bold";
 import { Icon } from "@iconify/react/offline";
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type Ref } from "react";
 
 import { ChatPanel, type RoomChat } from "@/components/room/chat-panel";
 import { Button } from "@/components/ui/button";
@@ -34,13 +34,14 @@ export function GameSidebar({
   hostSeatIndex,
   isHost,
   longestRoadByPlayerId,
-  modal,
+  docked,
   offlineSeatIndexes,
   onClose,
   onFeedTabChange,
   onReplacePlayer,
   open,
   pendingReplacementId,
+  sheetRootRef,
   unreadChatCount,
   viewerProfileImageUrl,
 }: {
@@ -52,13 +53,14 @@ export function GameSidebar({
   hostSeatIndex: number | null;
   isHost: boolean;
   longestRoadByPlayerId: ReadonlyMap<string, number>;
-  modal: boolean;
+  docked: boolean;
   offlineSeatIndexes: ReadonlySet<number>;
   onClose(): void;
   onFeedTabChange(tab: GameFeedTab): void;
   onReplacePlayer(playerId: string): void;
   open: boolean;
   pendingReplacementId: string | null;
+  sheetRootRef: Ref<HTMLDivElement>;
   unreadChatCount: number;
   viewerProfileImageUrl: string | null;
 }) {
@@ -66,13 +68,13 @@ export function GameSidebar({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (modal) {
+    if (docked) {
       closeButtonRef.current?.focus();
     }
-  }, [modal]);
+  }, [docked]);
 
   useEffect(() => {
-    if (!modal) {
+    if (!docked) {
       return;
     }
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
@@ -87,7 +89,7 @@ export function GameSidebar({
     };
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [modal, onClose]);
+  }, [docked, onClose]);
 
   const moveTabFocus = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
@@ -103,14 +105,12 @@ export function GameSidebar({
 
   return (
     <aside
-      aria-label={modal ? undefined : "Crew & chat"}
-      aria-labelledby={modal ? SIDEBAR_TITLE_ID : undefined}
-      aria-modal={modal || undefined}
+      aria-labelledby={docked ? SIDEBAR_TITLE_ID : undefined}
+      aria-label={docked ? undefined : "Crew & chat"}
       className="game-sidebar"
       data-open={open || undefined}
       id={GAME_SIDEBAR_ID}
       ref={asideRef}
-      role={modal ? "dialog" : undefined}
     >
       <div className="game-sidebar-head">
         <h2 className="game-title m-0 text-xl" id={SIDEBAR_TITLE_ID}>
@@ -147,72 +147,75 @@ export function GameSidebar({
 
       <ResourceBank bank={game.bank} developmentCardSupply={game.developmentCardSupply} />
 
-      <div className="game-feed game-panel">
-        <div aria-label="Table feed" className="game-feed-tabs" role="tablist">
-          {FEED_TABS.map((tab) => {
-            const selected = feedTab === tab.id;
-            const unread = tab.id === "chat" && !selected ? unreadChatCount : 0;
-            return (
-              <button
-                aria-controls={`game-feed-${tab.id}`}
-                aria-selected={selected}
-                className="game-feed-tab"
-                id={`game-feed-tab-${tab.id}`}
-                key={tab.id}
-                onClick={() => onFeedTabChange(tab.id)}
-                onKeyDown={moveTabFocus}
-                role="tab"
-                tabIndex={selected ? 0 : -1}
-                type="button"
-              >
-                {tab.label}
-                {unread > 0 ? (
-                  <span className="game-unread-badge">
-                    {unread > 9 ? "9+" : unread}
-                    <span className="sr-only"> unread</span>
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-        <div
-          aria-labelledby="game-feed-tab-log"
-          className="game-feed-panel"
-          hidden={feedTab !== "log"}
-          id="game-feed-log"
-          role="tabpanel"
-        >
-          <EventLog
-            botDifficulty={botDifficulty}
-            events={events}
-            players={game.players}
-            viewerPlayerId={game.viewerPlayerId}
-            viewerProfileImageUrl={viewerProfileImageUrl}
-          />
-        </div>
-        <div
-          aria-labelledby="game-feed-tab-chat"
-          className="game-feed-panel"
-          hidden={feedTab !== "chat"}
-          id="game-feed-chat"
-          role="tabpanel"
-        >
-          <ChatPanel
-            className="h-full"
-            disabled={false}
-            messages={chat.messages}
-            onSend={chat.onSend}
-          />
-        </div>
-        <div
-          aria-labelledby="game-feed-tab-dice"
-          className="game-feed-panel"
-          hidden={feedTab !== "dice"}
-          id="game-feed-dice"
-          role="tabpanel"
-        >
-          <DiceStats counts={game.diceRollCounts} />
+      <div className="game-rail">
+        <div className="game-sheet-root" ref={sheetRootRef} />
+        <div className="game-feed game-panel">
+          <div aria-label="Table feed" className="game-feed-tabs" role="tablist">
+            {FEED_TABS.map((tab) => {
+              const selected = feedTab === tab.id;
+              const unread = tab.id === "chat" && !selected ? unreadChatCount : 0;
+              return (
+                <button
+                  aria-controls={`game-feed-${tab.id}`}
+                  aria-selected={selected}
+                  className="game-feed-tab"
+                  id={`game-feed-tab-${tab.id}`}
+                  key={tab.id}
+                  onClick={() => onFeedTabChange(tab.id)}
+                  onKeyDown={moveTabFocus}
+                  role="tab"
+                  tabIndex={selected ? 0 : -1}
+                  type="button"
+                >
+                  {tab.label}
+                  {unread > 0 ? (
+                    <span className="game-unread-badge">
+                      {unread > 9 ? "9+" : unread}
+                      <span className="sr-only"> unread</span>
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-labelledby="game-feed-tab-log"
+            className="game-feed-panel"
+            hidden={feedTab !== "log"}
+            id="game-feed-log"
+            role="tabpanel"
+          >
+            <EventLog
+              botDifficulty={botDifficulty}
+              events={events}
+              players={game.players}
+              viewerPlayerId={game.viewerPlayerId}
+              viewerProfileImageUrl={viewerProfileImageUrl}
+            />
+          </div>
+          <div
+            aria-labelledby="game-feed-tab-chat"
+            className="game-feed-panel"
+            hidden={feedTab !== "chat"}
+            id="game-feed-chat"
+            role="tabpanel"
+          >
+            <ChatPanel
+              className="h-full"
+              disabled={false}
+              messages={chat.messages}
+              onSend={chat.onSend}
+            />
+          </div>
+          <div
+            aria-labelledby="game-feed-tab-dice"
+            className="game-feed-panel"
+            hidden={feedTab !== "dice"}
+            id="game-feed-dice"
+            role="tabpanel"
+          >
+            <DiceStats counts={game.diceRollCounts} />
+          </div>
         </div>
       </div>
     </aside>

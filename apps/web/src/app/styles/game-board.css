@@ -211,11 +211,14 @@
 }
 .board-inspector {
   display: grid;
-  gap: var(--g-space-1);
-  padding: var(--g-space-3);
-  border: var(--ui-line) solid var(--g-raised);
+  justify-self: start;
+  width: 100%;
+  gap: var(--g-space-0);
+  padding: var(--g-space-2) var(--g-space-3);
+  border: 0;
   border-radius: var(--ui-radius-control);
   background: var(--g-surface);
+  box-shadow: var(--g-sheet-depth);
   color: var(--g-text);
 }
 
@@ -267,4 +270,18 @@
 
 .die-face__pip {
   fill: var(--die-pip);
+}
+
+@media (width < 80rem), (height < 32rem) {
+  .board-inspector {
+    display: flex;
+    align-items: center;
+    height: 3rem;
+    gap: var(--g-space-3);
+    overflow: hidden;
+  }
+
+  .board-inspector-title {
+    flex: none;
+  }
 }

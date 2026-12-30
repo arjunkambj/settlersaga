@@ -96,6 +96,7 @@ export function ResourcePicker({
   held,
   label,
   mode = "count",
+  note,
   onAdd,
   onRemove,
   quantities,
@@ -105,6 +106,7 @@ export function ResourcePicker({
   held?: Readonly<ResourceInventory>;
   label: string;
   mode?: "choose" | "count";
+  note?(resource: ResourceType): string;
   onAdd(resource: ResourceType): void;
   onRemove?(resource: ResourceType): void;
   quantities: Readonly<ResourceInventory>;
@@ -157,79 +159,10 @@ export function ResourcePicker({
                 <MinusIcon className="size-3" />
               </Button>
             ) : null}
+            {note ? <span className="game-picker-note">{note(resource)}</span> : null}
           </li>
         );
       })}
-    </ul>
-  );
-}
-
-export function ResourceTray({
-  cards,
-  disabled,
-  emptyText,
-  label,
-  onRemove,
-}: {
-  cards: Readonly<ResourceInventory>;
-  disabled: boolean;
-  emptyText: string;
-  label: string;
-  onRemove(resource: ResourceType): void;
-}) {
-  const picked = RESOURCE_ORDER.filter((resource) => cards[resource] > 0);
-  return (
-    <ul aria-label={label} className="game-trade-tray">
-      {picked.length === 0 ? (
-        <li className="game-trade-tray-empty">{emptyText}</li>
-      ) : (
-        picked.map((resource) => (
-          <li key={resource}>
-            <button
-              aria-label={`${RESOURCE_LABELS[resource]}, ${cards[resource]}. Take one back`}
-              className="game-trade-tray-card"
-              disabled={disabled}
-              onClick={() => onRemove(resource)}
-              type="button"
-            >
-              <ResourceArt className="game-trade-tray-art" resource={resource} sizes="2.5rem" />
-              <span aria-hidden="true" className="game-count-chip">
-                {cards[resource]}
-              </span>
-            </button>
-          </li>
-        ))
-      )}
-    </ul>
-  );
-}
-
-export function ResourcePalette({
-  canAdd,
-  disabled,
-  label,
-  onAdd,
-}: {
-  canAdd(resource: ResourceType): boolean;
-  disabled: boolean;
-  label: string;
-  onAdd(resource: ResourceType): void;
-}) {
-  return (
-    <ul aria-label={label} className="game-trade-palette">
-      {RESOURCE_ORDER.map((resource) => (
-        <li key={resource}>
-          <button
-            aria-label={`Add one ${RESOURCE_LABELS[resource]}`}
-            className="game-trade-palette-card"
-            disabled={disabled || !canAdd(resource)}
-            onClick={() => onAdd(resource)}
-            type="button"
-          >
-            <ResourceArt className="game-trade-tray-art" resource={resource} sizes="2rem" />
-          </button>
-        </li>
-      ))}
     </ul>
   );
 }

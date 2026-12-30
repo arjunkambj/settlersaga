@@ -6,33 +6,36 @@ import type { ReactNode, Ref } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { HandDockPortal } from "./hand-dock";
+import { HandDockPortal, useSheetClock } from "./hand-dock";
+
+export type SheetKeepsOnPhone = "hand" | "nothing";
 
 export function DockSheet({
-  blocking = false,
   children,
   footer,
   id,
+  keeps = "hand",
   onClose,
   sheetRef,
   title,
   titleId,
 }: {
-  blocking?: boolean;
   children: ReactNode;
   footer?: ReactNode;
   id: string;
+  keeps?: SheetKeepsOnPhone;
   onClose?: () => void;
   sheetRef?: Ref<HTMLElement>;
   title: string;
   titleId: string;
 }) {
+  const clock = useSheetClock();
   return (
     <HandDockPortal>
       <section
         aria-labelledby={titleId}
         className="game-dock-sheet motion-safe:animate-game-rise"
-        data-blocking={blocking || undefined}
+        data-keeps={keeps}
         id={id}
         ref={sheetRef}
         tabIndex={-1}
@@ -41,6 +44,7 @@ export function DockSheet({
           <h2 className="game-heading" id={titleId}>
             {title}
           </h2>
+          {clock ? <div className="game-dock-sheet-clock">{clock}</div> : null}
           {onClose ? (
             <Button
               aria-label="Close"
@@ -53,7 +57,7 @@ export function DockSheet({
             </Button>
           ) : null}
         </header>
-        {children}
+        <div className="game-dock-sheet-body">{children}</div>
         {footer ? <footer className="game-dock-sheet-foot">{footer}</footer> : null}
       </section>
     </HandDockPortal>

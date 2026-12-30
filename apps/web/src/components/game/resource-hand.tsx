@@ -41,11 +41,9 @@ import { getResourceCardChanges, type ResourceCardChange } from "@/lib/game/reso
 
 import { useCardFlights, useShownCounts } from "./card-flight-context";
 import { useHandDock } from "./hand-dock";
-import { useMediaQuery } from "./use-media-query";
+import { DEVELOPMENT_ROOM_QUERY, DOCK_ROW_QUERY, useMediaQuery } from "./use-media-query";
 
 const DEVELOPMENT_STACK_ID = "game-hand-dev-cards";
-const DOCK_ROW_QUERY = "(min-width: 48rem)";
-const DEVELOPMENT_ROOM_QUERY = "(min-width: 64rem)";
 const VICTORY_POINT_TARGET = getFlightEndpointKey({ kind: "hand-victory-point" });
 const HAND_TARGETS = [...RESOURCE_ORDER.map(getHandTarget), VICTORY_POINT_TARGET];
 
@@ -391,7 +389,7 @@ export function ResourceHand({
     const arriving = shownVictoryPoints === 0;
     const words = describeVictoryPoints(victoryPoints);
     return (
-      <Tooltip key={arriving ? "victory-arriving" : "victory"} label={words} side="top">
+      <Tooltip key={arriving ? "victory-arriving" : "victory"} label={words} overTrigger>
         <li
           aria-label={`+${victoryPoints} VP: ${words}`}
           className={arriving ? "game-hand-card" : "game-hand-card motion-safe:animate-game-pop"}
