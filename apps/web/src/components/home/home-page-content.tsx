@@ -3,7 +3,7 @@
 import { api } from "@settersaga/backend/convex/_generated/api";
 import type { BotDifficulty } from "@settersaga/game";
 import { useConvex, useMutation, useQuery_experimental as useQuery } from "convex/react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { useAppSession } from "@/components/app/app-session-context";
 import { BackgroundMusic } from "@/components/audio/background-music";
@@ -45,6 +45,7 @@ export function HomePageContent({
       ? {
           canRemove: activeRoom.data.canRemove,
           code: activeRoom.data.code,
+          lobbyRevision: activeRoom.data.lobbyRevision,
           sessionId: activeRoom.data.sessionId,
           status: activeRoom.data.status,
         }
@@ -54,8 +55,19 @@ export function HomePageContent({
     action: Exclude<PendingAction, null>;
     rejoinRoom: RejoinRoom | null;
   } | null>(null);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
-  const enterFrom = (action: Exclude<PendingAction, null>, code: string) => {
+  const enterFrom = (action: Exclude<PendingAction, null>, code: string, rejoinable = true) => {
+    if (!mounted.current) return;
+    if (rejoinable) {
+      updateSession((current) => ({ ...current, activeCode: code }));
+    }
     setEntering({ action, rejoinRoom });
     convex.prewarmQuery({ args: { code }, query: api.rooms.getRoom });
     enterRoom(code);
@@ -79,14 +91,16 @@ export function HomePageContent({
 
   const handleJoinRoom = async (code: string) => {
     const result = await runAction("join", () => joinRoom({ code, displayName }));
-    if (result) enterFrom("join", result.code);
+    if (result) enterFrom("join", result.code, result.rejoinable);
   };
 
-  const handleRemoveRoom = async ({ code, sessionId }: RejoinRoom) => {
-    await removeRoom({ code, sessionId });
-    updateSession(({ activeCode, ...current }) =>
-      activeCode === code ? current : { ...current, activeCode },
-    );
+  const handleRemoveRoom = async ({ code, lobbyRevision, sessionId }: RejoinRoom) => {
+    await removeRoom({ code, expectedLobbyRevision: lobbyRevision ?? 0, sessionId });
+    updateSession((current) => {
+      if (current.activeCode !== code) return current;
+      const { activeCode: _activeCode, ...rest } = current;
+      return rest;
+    });
   };
 
   return (

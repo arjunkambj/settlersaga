@@ -55,6 +55,11 @@ export function CommandDock({
   const choosingVictim =
     legal.isRequiredActor && legal.discardCount === null && phase.kind === "steal";
   const showsClock = legal.discardCount === null;
+  const waitingForDiscards =
+    phase.kind === "discard" &&
+    phase.pending.some(({ playerId }) =>
+      game.players.some((player) => player.id === playerId && !player.isBot),
+    );
 
   return (
     <>
@@ -77,6 +82,7 @@ export function CommandDock({
         {showsClock ? (
           <TurnClock
             botThinking={botThinking}
+            clockKind={waitingForDiscards ? "discard" : "turn"}
             durationMs={game.settings.turnTimerSeconds * 1_000}
             isPaused={isPaused}
             nextActionAt={nextActionAt}

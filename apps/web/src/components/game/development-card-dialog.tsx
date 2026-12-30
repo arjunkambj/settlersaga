@@ -94,7 +94,7 @@ export function DevelopmentCardDialog({
       dialogClassName="sm:max-w-lg"
       footer={
         <>
-          <Button onClick={onClose} size="game-md" variant="game-secondary">
+          <Button disabled={pending} onClick={onClose} size="game-md" variant="game-secondary">
             Cancel
           </Button>
           <Button
@@ -114,7 +114,7 @@ export function DevelopmentCardDialog({
           ? "Name a resource. Everyone hands you all of theirs."
           : "Take any two resources from the bank. Two of the same is fine."
       }
-      onClose={onClose}
+      onClose={pending ? undefined : onClose}
       title={isMonopoly ? "Monopoly" : "Year of Plenty"}
     >
       <div className="game-dev-card-body">

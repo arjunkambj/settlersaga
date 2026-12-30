@@ -44,10 +44,11 @@ export async function convertGameSeatToBot(
         : player,
     ),
   };
+  const now = Date.now();
   const schedule =
     game.status === "paused"
       ? { pausedDiscardRemainingMs: resumedRemainingMs(game, state).discardRemainingMs }
-      : await scheduleNextAutomatedAction(ctx, game, nextState, Date.now(), {
+      : await scheduleNextAutomatedAction(ctx, game, nextState, now, {
           discardDeadlineAt: game.discardDeadlineAt,
           jobConsumed: false,
           nextActionAt: game.nextActionAt,
@@ -55,7 +56,11 @@ export async function convertGameSeatToBot(
           turnDeadlineAt: game.turnDeadlineAt,
         });
   await Promise.all([
-    ctx.db.patch("games", game._id, { ...schedule, stateJson: serializeGameState(nextState) }),
+    ctx.db.patch("games", game._id, {
+      ...schedule,
+      lastHumanActionAt: now,
+      stateJson: serializeGameState(nextState),
+    }),
     insertSystemEvent(ctx, game, { actorSeatId: seat._id, kind: "bot_control_started", text }),
   ]);
 }

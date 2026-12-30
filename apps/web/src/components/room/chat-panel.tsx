@@ -25,8 +25,22 @@ export interface ChatMessage {
 }
 
 export interface RoomChat {
+  readonly loaded?: boolean;
   readonly messages: readonly ChatMessage[];
   onSend(body: string): Promise<void>;
+}
+
+export function useUnreadChatCount({ loaded = true, messages }: RoomChat, visible: boolean) {
+  const latestAt = messages.at(-1)?.sentAt ?? 0;
+  const [seenAt, setSeenAt] = useState(loaded ? latestAt : null);
+  if (!loaded) return 0;
+  if (seenAt === null || (visible && latestAt > seenAt)) {
+    setSeenAt(latestAt);
+    return 0;
+  }
+  return visible
+    ? 0
+    : messages.filter((message) => !message.isMine && message.sentAt > seenAt).length;
 }
 
 export interface ChatPanelProps extends RoomChat {

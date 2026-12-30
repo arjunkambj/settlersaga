@@ -23,10 +23,11 @@ import { flushSync } from "react-dom";
 import { AccountToolbar } from "@/components/app/account-toolbar";
 import { SceneBackdrop } from "@/components/app/scene-backdrop";
 import { GameHelpDialog } from "@/components/game/game-help-dialog";
+import { useMediaQuery } from "@/components/game/use-media-query";
 import { CopyButton } from "@/components/lobby/copy-button";
 import { LobbyCrew } from "@/components/lobby/lobby-crew";
 import { LobbySettings } from "@/components/lobby/lobby-settings";
-import { ChatPanel, type RoomChat } from "@/components/room/chat-panel";
+import { ChatPanel, useUnreadChatCount, type RoomChat } from "@/components/room/chat-panel";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { LiveMessage } from "@/components/ui/live-message";
@@ -61,6 +62,11 @@ type LobbyConfirmation =
   | { kind: "leave" }
   | { displayName: string; kind: "remove"; targetSeatId: string };
 
+interface SettingsDraft {
+  revision: number;
+  value: LobbySettingsValue;
+}
+
 export interface LobbyScreenProps {
   chat: RoomChat;
   error: string;
@@ -69,8 +75,8 @@ export interface LobbyScreenProps {
   onLeave(): Promise<void>;
   onRemoveRoom(): Promise<void>;
   onReplacePlayer(targetSeatId: string): Promise<void>;
-  onSaveSettings(value: LobbySettingsValue): Promise<unknown>;
-  onStart(option: LobbyStartOption): Promise<unknown>;
+  onSaveSettings(value: LobbySettingsValue, revision: number): Promise<number | null>;
+  onStart(option: LobbyStartOption, revision: number): Promise<unknown>;
   onTakeOverHost(hostSeatId: string): Promise<unknown>;
   pendingAction: PendingAction;
   room: RoomView;
@@ -90,14 +96,15 @@ export function LobbyScreen({
   pendingAction,
   room,
 }: LobbyScreenProps) {
-  const [draft, setDraft] = useState<LobbySettingsValue | null>(null);
+  const [draft, setDraft] = useState<SettingsDraft | null>(null);
   const [wasHost, setWasHost] = useState(room.isHost);
   const [confirmation, setConfirmation] = useState<LobbyConfirmation | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState("");
   const [showHelp, setShowHelp] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
+  const hasChatColumn = useMediaQuery("(min-width: 80rem)");
+  const unreadChatCount = useUnreadChatCount(chat, hasChatColumn || chatOpen);
   const chatPanelId = useId();
   const chatPanelRef = useRef<HTMLElement>(null);
   const chatToggleRef = useRef<HTMLButtonElement>(null);
@@ -111,7 +118,9 @@ export function LobbyScreen({
 
   const saved = roomToLobbyValue(room);
   const humanCount = room.members.length - saved.botCount;
-  const value = draft ? fitToRoom(draft, humanCount) : saved;
+  const value = draft ? fitToRoom(draft.value, humanCount) : saved;
+  const revision = draft?.revision ?? room.lobbyRevision ?? 0;
+  const editSettings = (next: LobbySettingsValue) => setDraft({ revision, value: next });
   const seats = createLobbySeatPreview({
     botCount: value.botCount,
     maxPlayers: value.settings.maxPlayers,
@@ -133,21 +142,23 @@ export function LobbyScreen({
   const busy = confirming || (pendingAction !== null && pendingAction !== "settings");
   const locked = leaving || pendingAction === "start";
   const saving = pendingAction === "settings";
-  const unreadChatCount = chatOpen
-    ? 0
-    : chat.messages.filter((message) => !message.isMine && message.sentAt > chatSeenAt).length;
 
-  const saveDraft = useEffectEvent((next: LobbySettingsValue) => {
-    void onSaveSettings(fitToRoom(next, humanCount)).then(() =>
-      setDraft((current) => (current === next ? null : current)),
-    );
+  const saveDraft = useEffectEvent((next: SettingsDraft) => {
+    void onSaveSettings(fitToRoom(next.value, humanCount), next.revision).then((savedRevision) => {
+      setDraft((current) => {
+        if (!current || current.revision !== next.revision) return current;
+        if (current === next) return null;
+        if (savedRevision === null) return current;
+        return { ...current, revision: savedRevision };
+      });
+    });
   });
 
   useEffect(() => {
-    if (!draft || locked || saving) return;
+    if (!draft || locked || saving || !isConnected) return;
     const timer = window.setTimeout(() => saveDraft(draft), SETTINGS_SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [draft, locked, saving]);
+  }, [draft, isConnected, locked, saving]);
 
   useEffect(() => {
     const list = rulesScrollRef.current;
@@ -190,7 +201,6 @@ export function LobbyScreen({
 
   const closeChat = () => {
     setChatOpen(false);
-    setChatSeenAt(chat.messages.at(-1)?.sentAt ?? chatSeenAt);
     chatToggleRef.current?.focus();
   };
 
@@ -333,7 +343,7 @@ export function LobbyScreen({
             botDifficulty={value.botDifficulty}
             canManage={room.isHost}
             disabled={locked}
-            onBotCountChange={(botCount) => setDraft(withBotCount(value, botCount, humanCount))}
+            onBotCountChange={(botCount) => editSettings(withBotCount(value, botCount, humanCount))}
             onRemoveMember={(member) =>
               openConfirmation({
                 displayName: member.displayName,
@@ -361,7 +371,7 @@ export function LobbyScreen({
             <LobbySettings
               disabled={locked}
               humanCount={humanCount}
-              onChange={setDraft}
+              onChange={editSettings}
               readOnly={!room.isHost}
               value={value}
             />
@@ -413,11 +423,11 @@ export function LobbyScreen({
         <section aria-label="Start the game" className="lobby-launch game-menu-panel">
           {room.isHost ? (
             <HostLaunch
-              busy={busy || saving}
+              busy={busy || saving || !isConnected}
               error={error}
               humanCount={humanCount}
               occupiedSeatCount={occupiedSeatCount}
-              onStart={(option) => void onStart(option)}
+              onStart={(option) => void onStart(option, revision)}
               starting={pendingAction === "start"}
               value={value}
             />

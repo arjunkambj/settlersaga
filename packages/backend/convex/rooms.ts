@@ -78,17 +78,24 @@ export const claimLobbyHost = mutation({
   },
 });
 
+function requireLobbyRevision(current: number | undefined, expected: number | undefined) {
+  if (expected !== undefined && expected !== (current ?? 0)) {
+    fail("STALE_LOBBY_SETTINGS", "The lobby settings or host have changed.");
+  }
+}
+
 const lobbyConfigurationArgs = {
   botCount: v.number(),
   botDifficulty: botDifficultyValidator,
   code: v.string(),
+  expectedLobbyRevision: v.optional(v.number()),
   sessionId: v.string(),
   settings: baseGameSettingsValidator,
 };
 
 export const updateLobbyConfiguration = mutation({
   args: lobbyConfigurationArgs,
-  returns: v.null(),
+  returns: v.number(),
   handler: async (ctx, args) => {
     const user = await requireCurrentHexclaveUser(ctx);
     const { room, seat, seats } = await requireWaitingHost(
@@ -98,16 +105,19 @@ export const updateLobbyConfiguration = mutation({
       "Only the room host can change lobby settings.",
     );
     requireCurrentSession(room, args.sessionId, seat);
+    requireLobbyRevision(room.lobbyRevision, args.expectedLobbyRevision);
     validateGameSettings(args.settings);
+    const lobbyRevision = (room.lobbyRevision ?? 0) + 1;
     await Promise.all([
       reconcileWaitingSeats(ctx, room, args.settings, args.botCount, seats),
       ctx.db.patch("rooms", room._id, {
         botDifficulty: args.botDifficulty,
+        lobbyRevision,
         settings: args.settings,
         updatedAt: Date.now(),
       }),
     ]);
-    return null;
+    return lobbyRevision;
   },
 });
 
@@ -130,6 +140,7 @@ export const startGame = mutation({
     }
 
     const { botDifficulty, settings } = args;
+    requireLobbyRevision(room.lobbyRevision, args.expectedLobbyRevision);
     validateGameSettings(settings);
     const botCount = args.fillEmptySeatsWithBots
       ? settings.maxPlayers - seats.filter((seat) => seat.kind === "human").length
@@ -145,12 +156,14 @@ export const joinRoom = mutation({
     code: v.string(),
     displayName: v.string(),
   },
-  returns: v.object({ code: v.string() }),
+  returns: v.object({ code: v.string(), rejoinable: v.boolean() }),
   handler: async (ctx, args) => {
     const user = await requireCurrentHexclaveUser(ctx);
     const room = await requireRoom(ctx, args.code);
     const seats = await listSeats(ctx, room._id);
-    if (seats.some((seat) => seat.authUserId === user.id)) return { code: room.code };
+    if (seats.some((seat) => seat.authUserId === user.id)) {
+      return { code: room.code, rejoinable: room.status !== "finished" };
+    }
     if (room.kickedAuthUserIds.includes(user.id)) {
       fail("KICKED", "The host removed you from this room.");
     }
@@ -173,8 +186,11 @@ export const joinRoom = mutation({
       roomId: room._id,
       seatIndex,
     });
-    await ctx.db.patch("rooms", room._id, { updatedAt: Date.now() });
-    return { code: room.code };
+    await ctx.db.patch("rooms", room._id, {
+      ...(replacedBot ? { lobbyRevision: (room.lobbyRevision ?? 0) + 1 } : {}),
+      updatedAt: Date.now(),
+    });
+    return { code: room.code, rejoinable: true };
   },
 });
 
@@ -202,7 +218,9 @@ export const leaveRoom = mutation({
         ctx.db.delete("seats", seat._id),
         clearPresence(ctx, room._id, user.id),
         ctx.db.patch("rooms", room._id, {
-          ...(isHost ? { hostSeatId: nextHost._id } : {}),
+          ...(isHost
+            ? { hostSeatId: nextHost._id, lobbyRevision: (room.lobbyRevision ?? 0) + 1 }
+            : {}),
           updatedAt: Date.now(),
         }),
       ]);
@@ -235,6 +253,7 @@ export const leaveRoom = mutation({
 export const removeRoom = mutation({
   args: {
     code: v.string(),
+    expectedLobbyRevision: v.optional(v.number()),
     sessionId: v.string(),
   },
   returns: v.null(),
@@ -245,6 +264,8 @@ export const removeRoom = mutation({
     const { room, seat, seats } = membership;
     requireHost(room, seat, "Only the host can remove this game.");
     requireCurrentSession(room, args.sessionId, seat);
+    if (room.status === "waiting")
+      requireLobbyRevision(room.lobbyRevision, args.expectedLobbyRevision);
     if (!canHostRemoveRoom(room, seats, seat)) {
       fail("ROOM_HAS_PLAYERS", "Other players are still in this game, so it can't be removed.");
     }
@@ -256,6 +277,7 @@ export const removeRoom = mutation({
 export const replacePlayerWithBot = mutation({
   args: {
     code: v.string(),
+    expectedLobbyRevision: v.optional(v.number()),
     sessionId: v.string(),
     targetSeatId: v.string(),
   },
@@ -267,6 +289,8 @@ export const replacePlayerWithBot = mutation({
     const hostSeat = requireHumanSeatFromList(seats, user.id);
     requireHost(room, hostSeat, "Only the room host can replace a player with a bot.");
     requireCurrentSession(room, args.sessionId, hostSeat);
+    if (room.status === "waiting")
+      requireLobbyRevision(room.lobbyRevision, args.expectedLobbyRevision);
 
     const targetSeatId = ctx.db.normalizeId("seats", args.targetSeatId);
     const targetSeat = seats.find((seat) => seat._id === targetSeatId);
@@ -290,6 +314,7 @@ export const replacePlayerWithBot = mutation({
           kickedAuthUserIds: targetSeat.authUserId
             ? [...room.kickedAuthUserIds, targetSeat.authUserId]
             : room.kickedAuthUserIds,
+          lobbyRevision: (room.lobbyRevision ?? 0) + 1,
           updatedAt: Date.now(),
         }),
       ]);
@@ -508,6 +533,7 @@ export const getRoomSummary = query({
     return {
       canRemove: seat._id === room.hostSeatId && canHostRemoveRoom(room, seats, seat),
       code: room.code,
+      lobbyRevision: room.lobbyRevision ?? 0,
       sessionId: roomSessionId(room, seat),
       status: room.status,
     };

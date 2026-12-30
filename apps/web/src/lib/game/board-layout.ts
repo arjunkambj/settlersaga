@@ -20,6 +20,8 @@ const BOARD_FRAME_PIECE_MARGIN = 48;
 const ROBBER_OFFSET_Y = -0.4;
 const ROBBER_OFFSET_Y_NO_NUMBER = 0.05;
 export const ROBBER_SIZE = 0.9;
+export const ROAD_WIDTH = 0.17;
+export const ROAD_MARKER_LENGTH = 0.62 + ROAD_WIDTH;
 
 export interface BoardFrame {
   height: number;

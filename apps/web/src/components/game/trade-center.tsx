@@ -199,7 +199,10 @@ function TradeComposer({
     opponents.map((player) => player.id),
   );
   const [sending, setSending] = useState<"bank" | "offer" | null>(null);
-  const [bankRejection, setBankRejection] = useState<string | null>(null);
+  const [bankRejection, setBankRejection] = useState<{
+    actionNumber: number;
+    message: string;
+  } | null>(null);
   const missing = getMissingInventory(give, me.resources);
   const canAfford = totalResources(missing) === 0;
   const hasGive = totalResources(give) > 0;
@@ -236,11 +239,8 @@ function TradeComposer({
     setInteraction("trade", {
       disabled: busy,
       label: "your offer",
-      onSelect: (resource) => {
-        if (want[resource] === 0) {
-          addGive(resource);
-        }
-      },
+      onSelect: addGive,
+      requested: want,
       selected: give,
       sourceResources: me.resources,
     });
@@ -267,7 +267,7 @@ function TradeComposer({
       setGive(emptyInventory());
       setWant(emptyInventory());
     } else if (isShownBesideControl(rejection)) {
-      setBankRejection(rejection.message);
+      setBankRejection({ actionNumber: game.actionNumber, message: rejection.message });
     }
   };
 
@@ -285,7 +285,7 @@ function TradeComposer({
 
   const status = getComposerStatus({
     bank: game.bank,
-    bankRejection,
+    bankRejection: bankRejection?.actionNumber === game.actionNumber ? bankRejection.message : null,
     canAfford,
     give,
     hasGive,
@@ -549,9 +549,16 @@ export function ActiveTradeOffer({
 
   const focusIfInvolved = useCallback(
     (node: HTMLElement | null) => {
-      if (node && role !== "observer") {
-        node.focus();
+      if (
+        !node ||
+        role === "observer" ||
+        document.activeElement?.closest(
+          'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="alertdialog"]',
+        )
+      ) {
+        return;
       }
+      node.focus();
     },
     [role],
   );
@@ -936,14 +943,13 @@ function CounterComposer({
       disabled,
       label: "your counter-offer",
       onSelect: (resource) => {
-        if (youGet[resource] === 0) {
-          setYouGive((current) =>
-            current[resource] >= me.resources[resource]
-              ? current
-              : { ...current, [resource]: current[resource] + 1 },
-          );
-        }
+        setYouGive((current) =>
+          current[resource] >= me.resources[resource]
+            ? current
+            : { ...current, [resource]: current[resource] + 1 },
+        );
       },
+      requested: youGet,
       selected: youGive,
       sourceResources: me.resources,
     });

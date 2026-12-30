@@ -35,6 +35,8 @@ import {
 } from "@/constants/game/board-assets";
 import {
   BOARD_CANVAS,
+  ROAD_MARKER_LENGTH,
+  ROAD_WIDTH,
   ROBBER_SIZE,
   getPortPlacement,
   getRobberPoint,
@@ -104,7 +106,6 @@ const TOKEN_OFFSET_Y = 0.25;
 const TOUCHED_TOKEN_SCALE = 1.14;
 const SETTLEMENT_ART_SIZE = 0.72;
 const CITY_ART_SIZE = 0.94;
-const ROAD_WIDTH = 0.17;
 const ROAD_DEPTH = 0.05;
 const ROAD_OUTLINE = 0.03;
 const ROAD_END_GAP = 0.13;
@@ -1301,16 +1302,9 @@ function drawRoadTarget(
     context.save();
     context.translate(target.point.x, target.point.y);
     context.rotate((target.angle * Math.PI) / 180);
-    const length = tileRadius * 0.62;
+    const length = tileRadius * ROAD_MARKER_LENGTH;
     const width = tileRadius * ROAD_WIDTH;
-    createRoundedRectPath(
-      context,
-      -length / 2 - width / 2,
-      -width / 2,
-      length + width,
-      width,
-      width / 2,
-    );
+    createRoundedRectPath(context, -length / 2, -width / 2, length, width, width / 2);
     context.shadowBlur = 6;
     context.shadowColor = withAlpha(palette.pieceShadow, 0.55);
     context.shadowOffsetY = 1.5;

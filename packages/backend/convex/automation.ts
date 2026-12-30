@@ -59,7 +59,8 @@ export const runAutomatedAction = internalMutation({
       return null;
     }
     const state = parseGameState(game.stateJson);
-    const actor = requiredAutomatedActor(state);
+    const turnExpired = game.turnDeadlineAt !== undefined && Date.now() >= game.turnDeadlineAt;
+    const actor = requiredAutomatedActor(state, turnExpired);
     if (!actor) return null;
 
     const actorSeatId = ctx.db.normalizeId("seats", actor.playerId);
@@ -87,6 +88,7 @@ export const runAutomatedAction = internalMutation({
         await ctx.db.patch("games", game._id, {
           discardDeadlineAt: undefined,
           nextActionAt: undefined,
+          turnDeadlineAt: state.phase.kind === "discard" ? game.turnDeadlineAt : undefined,
         });
       }
       return null;

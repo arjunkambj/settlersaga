@@ -4,7 +4,7 @@ import type { CurrentUser } from "@hexclave/js";
 import { DEFAULT_BASE_GAME_SETTINGS } from "@settersaga/game";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { MenuScreen, MenuScreenText } from "@/components/app/menu-screen";
 import { HomeLanding } from "@/components/home/home-landing";
@@ -19,6 +19,15 @@ export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }
   const introduce = usePathname() === "/";
   const [pending, setPending] = useState<PendingAuth>(null);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const resetGoogleSignIn = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending((current) => (current === "google" ? null : current));
+    };
+    window.addEventListener("pageshow", resetGoogleSignIn);
+    return () => window.removeEventListener("pageshow", resetGoogleSignIn);
+  }, []);
+
   const signInWithGoogle = async () => {
     if (pending) return;
     setError("");

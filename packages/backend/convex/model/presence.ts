@@ -68,5 +68,9 @@ export async function requireActingHost(
   const now = Date.now();
   if (now - hostLastSeenAt < PRESENCE_AWAY_AFTER_MS) fail("HOST_PRESENT", message);
   await recordHeartbeat(ctx, room._id, seat.authUserId, seats, now);
-  await ctx.db.patch("rooms", room._id, { hostSeatId: seat._id, updatedAt: now });
+  await ctx.db.patch("rooms", room._id, {
+    hostSeatId: seat._id,
+    ...(room.status === "waiting" ? { lobbyRevision: (room.lobbyRevision ?? 0) + 1 } : {}),
+    updatedAt: now,
+  });
 }

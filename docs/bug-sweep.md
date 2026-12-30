@@ -1,6 +1,6 @@
 # SetterSaga bug sweep
 
-The biggest risks were deleting an occupied room, applying an old command to a rematch, and leaving a game running after nobody could score.
+Items 1–66 record the first two rounds of fixes. The third round starts at 67. A later dependency upgrade replaced the original desktop build patch and changed the sign-in library.
 
 ## Rooms and reconnects
 
@@ -83,6 +83,58 @@ The biggest risks were deleting an occupied room, applying an old command to a r
 65. An output path ending in a slash could write artwork under the wrong name. The command rejects directory paths.
 66. Link previews said a host could invite up to eight friends. The eight-player limit includes the host. The site and app description now give the total player count.
 
+## Third review
+
+### Sign-in and reconnects
+
+67. A slow reply from Home could reopen an old room or show an error on the next screen. The app ignores replies after the player moves on.
+68. Going Back during room loading could lose Rejoin. Home saves successful joins, hosted rooms and quick games before opening them. Viewing a finished game keeps the previous shortcut.
+69. Leaving a room or changing a name could overwrite a newer shortcut in another tab. Updates check the current account and merge changed fields.
+70. Full browser storage could undo a name change. The tab remembers unsaved changes until a newer value arrives.
+71. The skip link added a history entry that could reopen a room after leaving. It now moves keyboard focus without changing the address.
+72. Going Back from Google could leave sign-in stuck. A restored sign-in screen clears the pending request.
+73. Returning to a tab after changing accounts elsewhere could keep the old player connected. The app checks the account again on return.
+74. Choosing Guest after signing in elsewhere could join under the signed-in account. The app warns that the account changed.
+75. A failed download of the optional visit tracker could cause an unhandled browser error. Tracking can fail without interrupting sign-in.
+
+### Lobbies and games
+
+76. An older host tab could overwrite newer settings or undo a bot replacement. Saving and starting now check the lobby version the host saw.
+77. A delayed player or room removal could run after host control changed hands twice. The server checks the lobby version on those requests too.
+78. An old resume command could end a later pause. Each pause now has a number which the server checks.
+79. A late move could count while the server prepared an automatic move. It checks the deadline when a move arrives, including during bot replies and shared discards.
+80. The clock could call discard time ordinary turn time. It now identifies the deadline, including during a pause.
+81. Automatic moves could keep abandoned games alive indefinitely. The seven-day cleanup window now follows player activity.
+82. Older solo games without a recorded player move could miss the idle pause. They now get a starting time for that clock.
+83. A reopened solo game could expire during play. A visible game checks in when opened and once an hour without extending the move clock.
+84. Old chat history could count as new messages after reconnecting. Unread counts now start when history arrives.
+85. Visible lobby chat could show unread messages after resizing the window. Read status follows visible messages and their server times.
+86. Loading older moves could scroll a player away from the latest move. The log stays at the bottom while following play.
+
+### Controls and summaries
+
+87. Closing a development card while the server checked the bank could hide an error. The card stays open until the reply.
+88. A card choice could reappear if the card became playable again that turn. The app clears expired choices.
+89. An incoming offer could interrupt typing in chat. It leaves text fields and dialogs alone.
+90. A hand button could do nothing when the same resource was already requested. The button now shows it is unavailable.
+91. An old bank rejection could remain after the next move. It now belongs to the move that caused it.
+92. Escape could discard a trade behind the card stack or build controls. The open control handles Escape first.
+93. A mouse resting on the board could hide the keyboard selection. Keyboard focus takes priority until the next pointer press.
+94. Visible road ends could fall outside the button. The button and road marker share the same length.
+95. Skipped updates could show resources from unrelated moves as dice gains. The summary skips gains when it cannot isolate one roll.
+96. Names containing commas or resource names could scramble the last move. The summary matches whole names and omits ambiguous details.
+
+### Desktop and tools
+
+97. The art command ignored extra arguments and could misread a path ending in a dot segment. It rejects both.
+98. A bad input or unusable output path could waste a paid request. The command checks files and prepares the output directory first.
+99. A desktop address containing credentials could leave the app retrying indefinitely. The build rejects it.
+100.  The macOS build could finish without an app icon. It now packages the existing game logo.
+
+### Map shortcuts
+
+101. After a mouse click, starting a build with R, S or C could leave the first spot focused but invisible. These shortcuts now highlight the keyboard selection before Enter places a piece.
+
 ## Verification
 
 - The frozen dependency install, lint, formatting, type checks, web build and macOS development build passed. The desktop build produced an app bundle. A release build without a web address stopped as intended.
@@ -92,7 +144,9 @@ The biggest risks were deleting an occupied room, applying an old command to a r
 - A fresh install with strict peer checks succeeded. `pnpm peers check` reported no issues.
 - In a local Convex lobby with three players, an early takeover failed. A claim after 65 seconds succeeded, and two competing claims failed. The new host started with a bot, paused and resumed. The original host kept their seat. A stale leave, chat message and check-in were rejected.
 - Aside showed the takeover and start controls on desktop and phone. The counter-offer editor opened without horizontal overflow on the phone.
+- In the third round, local Convex rejected outdated saves, game starts and room removals. A human replaced a bot and the host replaced a human with a bot. Both changes advanced the lobby version. A delayed resume from the first pause left the second pause intact. The current resume succeeded.
+- The macOS app contained the icon referenced by its property list. Dry runs rejected invalid artwork paths and extra arguments.
 
 ## Limits
 
-The local browser used previews. The local Convex checks used three simulated player identities. Live Google sign-in and a network outage between real players were not exercised. Tabs opened before the session ID change need a refresh.
+The browser checks used local previews. Local Convex checks used simulated players. Live Google sign-in and a network outage between real players were not exercised. Refresh older tabs to send the new lobby and pause numbers.

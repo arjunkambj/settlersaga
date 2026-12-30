@@ -4,8 +4,17 @@ import type { CurrentUser } from "@hexclave/js";
 import { api } from "@settersaga/backend/convex/_generated/api";
 import { useConvex, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { AuthScreen, RestrictedAccountScreen } from "@/components/auth/auth-screen";
 import { MusicHost } from "@/components/audio/background-music";
@@ -24,9 +33,9 @@ import {
 import {
   browserStorage,
   hasPlayerSession,
+  loadPlayerSession,
   type PlayerSession,
-  readPlayerSession,
-  writePlayerSession,
+  updatePlayerSession,
 } from "@/lib/session";
 
 type AuthClaims = Pick<
@@ -66,9 +75,7 @@ const AppSessionContext = createContext<AppSessionContextValue | null>(null);
 export const PreviewAppSessionProvider = AppSessionContext.Provider;
 
 const canPlay = (claims: AuthClaims) => claims.isAnonymous || !claims.isRestricted;
-
-const choseToPlay = (claims: AuthClaims) =>
-  !claims.isAnonymous || hasPlayerSession(browserStorage, claims.id);
+const canRestore = (claims: AuthClaims) => !claims.isAnonymous || hasPlayerSession(claims.id);
 
 const getDefaultDisplayName = (claims: AuthClaims) =>
   claims.isAnonymous
@@ -84,6 +91,7 @@ export function AppSessionProvider({
 }) {
   const convex = useConvex();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [loadedUser, setLoadedUser] = useState<AuthClaims | null | undefined>(
     initiallySignedOut ? null : undefined,
@@ -96,15 +104,26 @@ export function AppSessionProvider({
   const [userLoadFailed, setUserLoadFailed] = useState(false);
   const [audioSettings, setAudioSettings] = useState(DEFAULT_AUDIO_SETTINGS);
   const [session, setSession] = useState<PlayerSession | null>(null);
+  const currentSession = useRef<PlayerSession | null>(null);
+  const connectedPlayerId = !accountChanged && authenticatedId === playerId ? playerId : null;
+  const actionScope = JSON.stringify([connectedPlayerId, pathname, searchParams.toString()]);
+  const currentAction = useRef<symbol | null>(null);
   const [error, setError] = useState("");
-  const [errorPathname, setErrorPathname] = useState(pathname);
+  const [previousScope, setPreviousScope] = useState(actionScope);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const renameSeats = useMutation(api.rooms.updateDisplayName);
 
-  if (pathname !== errorPathname) {
-    setErrorPathname(pathname);
+  if (actionScope !== previousScope) {
+    setPreviousScope(actionScope);
     setError("");
+    setPendingAction(null);
   }
+
+  useLayoutEffect(() => {
+    return () => {
+      currentAction.current = null;
+    };
+  }, [actionScope]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
@@ -128,7 +147,7 @@ export function AppSessionProvider({
           from: "token",
           or: "anonymous-if-exists",
         });
-        if (!cancelled && partial && choseToPlay(partial)) {
+        if (!cancelled && partial && canRestore(partial)) {
           setLoadedUser(partial);
         }
       } catch {}
@@ -136,7 +155,7 @@ export function AppSessionProvider({
       try {
         const currentUser = await getCurrentUser();
         if (!cancelled) {
-          setLoadedUser(currentUser && choseToPlay(currentUser) ? currentUser : null);
+          setLoadedUser(currentUser && canRestore(currentUser) ? currentUser : null);
         }
       } catch {
         if (!cancelled) {
@@ -153,7 +172,7 @@ export function AppSessionProvider({
   }, [getCurrentUser]);
 
   useEffect(() => {
-    if (!playerId) return;
+    if (!playerId || accountChanged) return;
     let cancelled = false;
     const hexclave = getHexclaveClientApp();
     const fetchToken = hexclave.getConvexClientAuth({});
@@ -185,7 +204,38 @@ export function AppSessionProvider({
       cancelled = true;
       convex.clearAuth();
     };
-  }, [convex, playerId]);
+  }, [accountChanged, convex, playerId]);
+
+  useEffect(() => {
+    if (!connectedPlayerId) return;
+    let cancelled = false;
+    const hexclave = getHexclaveClientApp();
+    const fetchToken = hexclave.getConvexClientAuth({});
+    const checkAccount = async () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      const accessToken = await fetchToken({ forceRefreshToken: false });
+      const user =
+        accessToken &&
+        (await hexclave.getPartialUser({
+          from: "token",
+          or: "anonymous-if-exists",
+          tokenStore: { accessToken, refreshToken: "" },
+        }));
+      if (!cancelled && (!user || user.id !== connectedPlayerId || !canPlay(user))) {
+        setAccountChanged(true);
+      }
+    };
+    const onReturn = () => void checkAccount().catch(() => undefined);
+    window.addEventListener("focus", onReturn);
+    window.addEventListener("pageshow", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onReturn);
+      window.removeEventListener("pageshow", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, [connectedPlayerId]);
 
   const connectionFailed =
     (userLoadFailed && claims === undefined) || (playerId !== null && authenticatedId === null);
@@ -197,29 +247,36 @@ export function AppSessionProvider({
     return () => window.removeEventListener("online", reconnect);
   }, [accountChanged, connectionFailed]);
 
-  useEffect(() => {
-    if (!claims || !canPlay(claims)) {
+  useLayoutEffect(() => {
+    if (!connectedPlayerId || !claims) return;
+    if (session?.userId !== connectedPlayerId) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setSession(
+        loadPlayerSession(browserStorage, connectedPlayerId, getDefaultDisplayName(claims)),
+      );
       return;
     }
-    if (session?.userId === claims.id) return;
-    // oxlint-disable-next-line react/set-state-in-effect
-    setSession(readPlayerSession(browserStorage, claims.id, getDefaultDisplayName(claims)));
-  }, [claims, session?.userId]);
-
-  useEffect(() => {
-    if (session) {
-      writePlayerSession(browserStorage, session);
-    }
-  }, [session]);
+    currentSession.current = session;
+    return () => {
+      currentSession.current = null;
+    };
+  }, [claims, connectedPlayerId, session]);
 
   const updateAudioSettings = useCallback((settings: AudioSettings) => {
     setAudioSettings(settings);
     writeAudioSettings(browserStorage, settings);
   }, []);
 
-  const updateSession = useCallback((update: (current: PlayerSession) => PlayerSession) => {
-    setSession((current) => current && update(current));
-  }, []);
+  const updateSession = useCallback(
+    (update: (current: PlayerSession) => PlayerSession) => {
+      const current = currentSession.current;
+      if (!current || current.userId !== connectedPlayerId) return;
+      const next = updatePlayerSession(browserStorage, current, update);
+      currentSession.current = next;
+      setSession(next);
+    },
+    [connectedPlayerId],
+  );
 
   const updateDisplayName = useCallback(
     async (value: string) => {
@@ -232,14 +289,14 @@ export function AppSessionProvider({
 
   const enterRoom = useCallback(
     (code: string) => {
-      updateSession((current) => ({ ...current, activeCode: code }));
       router.push(`/room/${encodeURIComponent(code)}`);
     },
-    [router, updateSession],
+    [router],
   );
 
   const exitRoomLocally = useCallback(
     (code: string) => {
+      if (currentSession.current?.userId !== connectedPlayerId) return;
       updateSession((current) => {
         if (current.activeCode !== code) return current;
         const { activeCode: _activeCode, ...rest } = current;
@@ -247,7 +304,7 @@ export function AppSessionProvider({
       });
       if (window.location.pathname === pathname) router.replace("/");
     },
-    [pathname, router, updateSession],
+    [connectedPlayerId, pathname, router, updateSession],
   );
 
   const runAction = useCallback(
@@ -255,15 +312,25 @@ export function AppSessionProvider({
       action: Exclude<PendingAction, null>,
       work: () => Promise<Result>,
     ): Promise<Result | null> => {
+      const request = Symbol(action);
+      const url = window.location.pathname + window.location.search;
+      const isCurrent = () =>
+        currentAction.current === request &&
+        window.location.pathname + window.location.search === url;
+      currentAction.current = request;
       setError("");
       setPendingAction(action);
       try {
-        return await work();
+        const result = await work();
+        return isCurrent() ? result : null;
       } catch (cause) {
-        setError(toActionableError(cause));
+        if (isCurrent()) setError(toActionableError(cause));
         return null;
       } finally {
-        setPendingAction((current) => (current === action ? null : current));
+        if (currentAction.current === request) {
+          currentAction.current = null;
+          setPendingAction(null);
+        }
       }
     },
     [],
@@ -275,7 +342,12 @@ export function AppSessionProvider({
   );
 
   const playAsGuest = async () => {
-    setGuest(await getHexclaveClientApp().getUser({ or: "anonymous" }));
+    const user = await getHexclaveClientApp().getUser({ or: "anonymous" });
+    if (!user.isAnonymous) {
+      setAccountChanged(true);
+      return;
+    }
+    setGuest(user);
   };
 
   const signOut = useCallback(async () => {
