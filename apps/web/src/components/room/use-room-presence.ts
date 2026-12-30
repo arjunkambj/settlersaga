@@ -10,17 +10,19 @@ import type { RoomView } from "@/lib/game/types";
 const HEARTBEAT_INTERVAL_MS = 15_000;
 
 export function useRoomPresence(
-  room: Pick<RoomView, "code" | "members"> | null | undefined,
+  room: Pick<RoomView, "code" | "members" | "sessionId"> | null | undefined,
+  isConnected: boolean,
 ): ReadonlySet<number> {
   const code = room?.code;
+  const sessionId = room?.sessionId;
   const heartbeat = useMutation(api.rooms.heartbeat);
   const presence = useQuery(api.rooms.listPresence, code ? { code } : "skip");
 
   useEffect(() => {
-    if (!code) return;
+    if (!code || !sessionId || !isConnected) return;
     const beat = () => {
       if (document.visibilityState !== "visible") return;
-      heartbeat({ code }).catch(() => undefined);
+      heartbeat({ code, sessionId }).catch(() => undefined);
     };
     beat();
     const timer = window.setInterval(beat, HEARTBEAT_INTERVAL_MS);
@@ -29,7 +31,7 @@ export function useRoomPresence(
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", beat);
     };
-  }, [code, heartbeat]);
+  }, [code, heartbeat, isConnected, sessionId]);
 
   const latestSeenAt = Math.max(0, ...(presence ?? []).map(({ lastSeenAt }) => lastSeenAt));
   const otherHumanSeats = new Set(
@@ -40,7 +42,7 @@ export function useRoomPresence(
   const awayKey = (presence ?? [])
     .filter(
       ({ lastSeenAt, seatIndex }) =>
-        otherHumanSeats.has(seatIndex) && latestSeenAt - lastSeenAt > PRESENCE_AWAY_AFTER_MS,
+        otherHumanSeats.has(seatIndex) && latestSeenAt - lastSeenAt >= PRESENCE_AWAY_AFTER_MS,
     )
     .map(({ seatIndex }) => seatIndex)
     .sort((a, b) => a - b)

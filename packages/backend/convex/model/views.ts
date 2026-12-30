@@ -8,7 +8,7 @@ import {
 
 import { commandTargetPlayerId } from "./commands";
 import { fail } from "./errors";
-import { canHostRemoveRoom } from "./roomQueries";
+import { canHostRemoveRoom, roomSessionId } from "./roomQueries";
 import { requiredAutomatedActor, resumedRemainingMs } from "./scheduling";
 import { parseGameState } from "./storage";
 import type { GameDoc, GameEventView, GameId, ReadCtx, RoomDoc, RoomView, SeatDoc } from "./types";
@@ -44,10 +44,8 @@ async function listGameEvents(ctx: ReadCtx, gameId: GameId): Promise<GameEventVi
 }
 
 function pausedClockMs(game: GameDoc, state: GameState): number | undefined {
-  const { nextActionMs, turnDeadlineMs } = resumedRemainingMs(game, state);
-  return requiredAutomatedActor(state)?.isBot
-    ? (turnDeadlineMs ?? nextActionMs)
-    : (nextActionMs ?? turnDeadlineMs);
+  const { discardRemainingMs, turnDeadlineMs } = resumedRemainingMs(game, state);
+  return discardRemainingMs ?? turnDeadlineMs;
 }
 
 export async function toRoomView(
@@ -74,6 +72,7 @@ export async function toRoomView(
       role: member._id === room.hostSeatId ? "host" : "player",
       seatIndex: member.seatIndex,
     })),
+    sessionId: roomSessionId(room, viewerSeat),
     settings: room.settings,
     status: room.status,
   };
@@ -86,16 +85,22 @@ export async function toRoomView(
   if (!game) fail("CORRUPT_GAME_STATE", "Room points to a missing game.");
   const state = parseGameState(game.stateJson);
   const isPaused = game.status === "paused";
+  const actor = requiredAutomatedActor(state);
+  const discardDeadlineAt =
+    game.discardDeadlineAt ??
+    (state.phase.kind === "discard" && actor?.isBot === false ? game.nextActionAt : undefined);
+  const humanDeadlineAt = discardDeadlineAt ?? game.turnDeadlineAt;
   return {
     ...base,
     botThinking:
       game.status === "active" &&
-      requiredAutomatedActor(state)?.isBot === true &&
+      humanDeadlineAt === undefined &&
+      actor?.isBot === true &&
       game.nextActionAt !== undefined,
     events,
     gameJson: JSON.stringify(toPlayerView(state, viewerSeat._id)),
     isPaused,
-    nextActionAt: game.nextActionAt,
+    nextActionAt: humanDeadlineAt ?? game.nextActionAt,
     pausedRemainingMs: isPaused ? pausedClockMs(game, state) : undefined,
   };
 }

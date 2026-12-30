@@ -65,7 +65,10 @@ export const runAutomatedAction = internalMutation({
           text: `${actorSeat.displayName} couldn't make a move, so the game paused.`,
         });
       } else {
-        await ctx.db.patch("games", game._id, { nextActionAt: undefined });
+        await ctx.db.patch("games", game._id, {
+          discardDeadlineAt: undefined,
+          nextActionAt: undefined,
+        });
       }
       return null;
     }

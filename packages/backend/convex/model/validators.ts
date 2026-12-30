@@ -171,6 +171,7 @@ export const roomViewValidator = v.object({
   members: v.array(roomMemberViewValidator),
   nextActionAt: v.optional(v.number()),
   pausedRemainingMs: v.optional(v.number()),
+  sessionId: v.string(),
   settings: baseGameSettingsValidator,
   status: roomStatusValidator,
 });

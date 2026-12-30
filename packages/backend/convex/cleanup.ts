@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import { MAX_SEATS } from "./model/constants";
+import { closeRoom } from "./model/lobby";
 import type { GameId, ReadCtx, RoomDoc, WriteCtx } from "./model/types";
 
 const HOUR_MS = 60 * 60 * 1_000;
@@ -24,6 +25,7 @@ async function purgeGameDocuments(ctx: WriteCtx, gameId: GameId, budget: number)
 }
 
 async function purgeRoomDocuments(ctx: WriteCtx, room: RoomDoc, budget: number): Promise<number> {
+  if (room.status !== "closed") await closeRoom(ctx, room);
   let remaining = budget;
   const games = await ctx.db
     .query("games")
@@ -42,42 +44,52 @@ async function purgeRoomDocuments(ctx: WriteCtx, room: RoomDoc, budget: number):
   remaining -= messages.length;
   if (remaining === 0) return 0;
 
-  const [presence, seats] = await Promise.all([
-    ctx.db
-      .query("presence")
-      .withIndex("by_room_and_auth_user_id", (index) => index.eq("roomId", room._id))
-      .take(MAX_SEATS),
-    ctx.db
-      .query("seats")
-      .withIndex("by_room_and_seat_index", (index) => index.eq("roomId", room._id))
-      .take(MAX_SEATS),
-  ]);
-  await Promise.all([
-    ...presence.map((row) => ctx.db.delete("presence", row._id)),
-    ...seats.map((seat) => ctx.db.delete("seats", seat._id)),
-    ctx.db.delete("rooms", room._id),
-  ]);
-  return Math.max(0, remaining - presence.length - seats.length - 1);
+  const presence = await ctx.db
+    .query("presence")
+    .withIndex("by_room_and_auth_user_id", (index) => index.eq("roomId", room._id))
+    .take(remaining);
+  await Promise.all(presence.map((row) => ctx.db.delete("presence", row._id)));
+  remaining -= presence.length;
+  if (remaining === 0) return 0;
+
+  const seats = await ctx.db
+    .query("seats")
+    .withIndex("by_room_and_seat_index", (index) => index.eq("roomId", room._id))
+    .take(remaining);
+  await Promise.all(seats.map((seat) => ctx.db.delete("seats", seat._id)));
+  remaining -= seats.length;
+  if (remaining === 0) return 0;
+  await ctx.db.delete("rooms", room._id);
+  return remaining - 1;
 }
 
 async function lastActivityAt(ctx: ReadCtx, room: RoomDoc): Promise<number> {
+  if (room.status === "closed") return room.updatedAt;
   const { gameId } = room;
-  if (room.status === "waiting") {
-    const presence = await ctx.db
+  const [presence, latestMessage, latestEvent] = await Promise.all([
+    ctx.db
       .query("presence")
       .withIndex("by_room_and_auth_user_id", (index) => index.eq("roomId", room._id))
-      .take(MAX_SEATS);
-    return Math.max(room.updatedAt, ...presence.map((row) => row.lastSeenAt));
-  }
-  if (room.status === "active" && gameId) {
-    const latestEvent = await ctx.db
-      .query("gameActions")
-      .withIndex("by_game_and_after_revision", (index) => index.eq("gameId", gameId))
+      .take(MAX_SEATS),
+    ctx.db
+      .query("roomMessages")
+      .withIndex("by_room_id", (index) => index.eq("roomId", room._id))
       .order("desc")
-      .first();
-    return Math.max(room.updatedAt, latestEvent?._creationTime ?? 0);
-  }
-  return room.updatedAt;
+      .first(),
+    gameId
+      ? ctx.db
+          .query("gameActions")
+          .withIndex("by_game_and_after_revision", (index) => index.eq("gameId", gameId))
+          .order("desc")
+          .first()
+      : null,
+  ]);
+  return Math.max(
+    room.updatedAt,
+    latestMessage?._creationTime ?? 0,
+    latestEvent?._creationTime ?? 0,
+    ...presence.map((row) => row.lastSeenAt),
+  );
 }
 
 export const purgeStaleRooms = internalMutation({

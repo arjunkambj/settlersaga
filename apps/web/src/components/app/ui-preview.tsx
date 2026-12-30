@@ -127,7 +127,9 @@ export function UiPreview({ mode, seed }: { mode: UiPreviewMode; seed?: string }
             onRemoveRoom={async () => undefined}
             pendingAction={null}
             rejoinRoom={
-              mode === "home" ? { canRemove: true, code: "DGZ9J6", status: "active" } : null
+              mode === "home"
+                ? { canRemove: true, code: "DGZ9J6", sessionId: "preview-game", status: "active" }
+                : null
             }
           />
         </PreviewAppSessionProvider>
@@ -142,6 +144,7 @@ export function UiPreview({ mode, seed }: { mode: UiPreviewMode; seed?: string }
     case "action-preset":
       return <ActionPresetPreview />;
     case "lobby":
+    case "lobby-away":
     case "lobby-full":
     case "lobby-guest":
       return <LobbyPreview fixture={LOBBY_PREVIEWS[mode]} key={mode} />;
@@ -262,6 +265,7 @@ function createLobbyRoom({
     botThinking: false,
     canRemove: isHost,
     code: "SPUA6U",
+    sessionId: "preview-lobby",
     events: [],
     isHost,
     isPaused: false,
@@ -270,6 +274,15 @@ function createLobbyRoom({
     status: "waiting",
   };
 }
+
+const GUEST_LOBBY_ROOM = createLobbyRoom({
+  botDifficulty: "hard",
+  seats: [
+    { controller: "player", displayName: "Bartholomew Longbeard", role: "host" },
+    { controller: "player", displayName: VIEWER_NAME, isViewer: true },
+    { controller: "bot", displayName: "Clark Bot" },
+  ],
+});
 
 const LOBBY_PREVIEWS: Record<LobbyPreviewMode, LobbyPreviewFixture> = {
   lobby: {
@@ -287,6 +300,11 @@ const LOBBY_PREVIEWS: Record<LobbyPreviewMode, LobbyPreviewFixture> = {
       ],
     }),
   },
+  "lobby-away": {
+    awayMemberIds: new Set([previewSeatId(0)]),
+    chat: [],
+    room: GUEST_LOBBY_ROOM,
+  },
   "lobby-guest": {
     awayMemberIds: new Set(),
     chat: [
@@ -300,14 +318,7 @@ const LOBBY_PREVIEWS: Record<LobbyPreviewMode, LobbyPreviewFixture> = {
       isMine: false,
       playerColor: "red",
     },
-    room: createLobbyRoom({
-      botDifficulty: "hard",
-      seats: [
-        { controller: "player", displayName: "Bartholomew Longbeard", role: "host" },
-        { controller: "player", displayName: VIEWER_NAME, isViewer: true },
-        { controller: "bot", displayName: "Clark Bot" },
-      ],
-    }),
+    room: GUEST_LOBBY_ROOM,
   },
   "lobby-full": {
     awayMemberIds: new Set([previewSeatId(1)]),
@@ -389,12 +400,24 @@ function LobbyPreview({ fixture }: { fixture: LobbyPreviewFixture }) {
       <LobbyScreen
         chat={chat}
         error=""
+        isConnected
         offlineSeatIndexes={offlineSeatIndexes}
         onLeave={async () => undefined}
         onRemoveRoom={async () => undefined}
         onReplacePlayer={removeMember}
         onSaveSettings={saveSettings}
         onStart={async () => undefined}
+        onTakeOverHost={async () =>
+          setRoom((current) => ({
+            ...current,
+            canRemove: true,
+            isHost: true,
+            members: current.members.map((member) => ({
+              ...member,
+              role: member.isViewer ? "host" : "player",
+            })),
+          }))
+        }
         pendingAction={null}
         room={room}
       />
