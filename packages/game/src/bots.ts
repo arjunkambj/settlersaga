@@ -5,6 +5,7 @@ import {
   RESOURCE_ORDER,
   TERRAIN_RESOURCE,
 } from "./constants";
+import { getGameMapDefinition } from "./maps";
 import { deterministicInteger } from "./random";
 import {
   addResources,
@@ -14,6 +15,7 @@ import {
   totalResources,
 } from "./resources";
 import {
+  applyCommand,
   boardTopology,
   getCityVertexKeys,
   getLegalActions,
@@ -237,6 +239,36 @@ function chooseTargetBuildCost(state: GameState, player: PlayerState) {
   return null;
 }
 
+function preservesTarget(
+  resources: ResourceInventory,
+  cost: Readonly<ResourceInventory>,
+  targetCost: Readonly<ResourceInventory> | null,
+) {
+  return (
+    targetCost === cost ||
+    costDeficit(subtractResources(resources, cost), targetCost) <=
+      costDeficit(resources, targetCost)
+  );
+}
+
+function choosePaidRoad(
+  state: GameState,
+  player: PlayerState,
+  edgeKey: string | undefined,
+  targetCost: Readonly<ResourceInventory> | null,
+) {
+  if (!edgeKey) return null;
+  const road = { edgeKey, kind: "place_road" } as const;
+  if (
+    preservesTarget(player.resources, BUILD_COSTS.road, targetCost) ||
+    (state.longestRoadPlayerId !== player.id &&
+      applyCommand(state, player.id, road).longestRoadPlayerId === player.id)
+  ) {
+    return road;
+  }
+  return null;
+}
+
 function chooseBuildCommand(
   state: GameState,
   player: PlayerState,
@@ -256,9 +288,7 @@ function chooseBuildCommand(
   const targetCost = chooseTargetBuildCost(state, player);
   if (
     legal.canBuyDevelopmentCard &&
-    (targetCost === DEVELOPMENT_CARD_COST ||
-      costDeficit(subtractResources(player.resources, DEVELOPMENT_CARD_COST), targetCost) <=
-        costDeficit(player.resources, targetCost))
+    preservesTarget(player.resources, DEVELOPMENT_CARD_COST, targetCost)
   ) {
     return { kind: "buy_development_card" };
   }
@@ -271,7 +301,7 @@ function chooseBuildCommand(
   }
 
   const roadEdge = chooseRoad(state, player.id, legal.roadEdgeKeys, difficulty);
-  return roadEdge ? { edgeKey: roadEdge, kind: "place_road" } : { kind: "end_turn" };
+  return choosePaidRoad(state, player, roadEdge, targetCost) ?? { kind: "end_turn" };
 }
 
 function acceptsTrade(state: GameState, bot: PlayerState, offer: TradeOffer) {
@@ -311,9 +341,14 @@ function chooseCounterOffer(state: GameState, bot: PlayerState, offer: TradeOffe
   }
 
   const afterPaying = subtractResources(bot.resources, offer.want);
+  const count = totalResources(offer.give);
+  const { bankResourceCount } = getGameMapDefinition(state.settings.map);
   const shortBy = (resource: ResourceType) => target[resource] - afterPaying[resource];
   const needed = RESOURCE_TYPES.filter(
-    (resource) => offer.want[resource] === 0 && shortBy(resource) > 0,
+    (resource) =>
+      offer.want[resource] === 0 &&
+      shortBy(resource) > 0 &&
+      count <= bankResourceCount - bot.resources[resource],
   ).reduce<ResourceType | null>(
     (best, resource) => (best === null || shortBy(resource) > shortBy(best) ? resource : best),
     null,
@@ -322,7 +357,7 @@ function chooseCounterOffer(state: GameState, bot: PlayerState, offer: TradeOffe
     return null;
   }
 
-  const give = { ...emptyInventory(), [needed]: totalResources(offer.give) };
+  const give = { ...emptyInventory(), [needed]: count };
   const sameAsOffer = RESOURCE_TYPES.every((resource) => give[resource] === offer.give[resource]);
   const helps =
     costDeficit(addResources(afterPaying, give), target) < costDeficit(bot.resources, target);
@@ -454,9 +489,9 @@ function chooseFirstLegalCommand(
       const settlementVertex = legal.settlementVertexKeys[0];
       if (settlementVertex) return { kind: "place_settlement", vertexKey: settlementVertex };
       if (legal.canBuyDevelopmentCard) return { kind: "buy_development_card" };
-      const roadEdge = legal.roadEdgeKeys[0];
-      if (roadEdge) return { edgeKey: roadEdge, kind: "place_road" };
       const targetCost = chooseTargetBuildCost(state, player);
+      const road = choosePaidRoad(state, player, legal.roadEdgeKeys[0], targetCost);
+      if (road) return road;
       const trade = targetCost
         ? chooseTradeTowardCost(player.resources, legal.bankTrades, targetCost)
         : undefined;
