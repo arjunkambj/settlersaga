@@ -90,6 +90,7 @@ export async function persistAppliedCommand(
   await Promise.all([
     ctx.db.patch("games", game._id, {
       ...schedule,
+      ...(clientActionId === undefined ? {} : { lastHumanActionAt: now }),
       revision: nextState.actionNumber,
       stateJson: serializeGameState(nextState),
       status: gameStatus(nextState),

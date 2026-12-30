@@ -123,10 +123,12 @@ export const resumeGame = mutation({
     await requireActingHost(ctx, room, seats, seat, "Only the room host can resume the game.");
 
     const state = parseGameState(game.stateJson);
-    const schedule = await resumeAutomatedActionSchedule(ctx, game, state, Date.now());
+    const now = Date.now();
+    const schedule = await resumeAutomatedActionSchedule(ctx, game, state, now);
     await Promise.all([
       ctx.db.patch("games", game._id, {
         ...schedule,
+        lastHumanActionAt: now,
         pausedNextActionRemainingMs: undefined,
         pausedTurnDeadlineRemainingMs: undefined,
         status: "active",

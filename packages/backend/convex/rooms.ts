@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./_generated/server";
 import { requireCurrentHexclaveUser } from "./hexclave/auth";
+import { EVENT_HISTORY_LIMIT } from "./model/constants";
 import { fail } from "./model/errors";
 import { closeRoom, createRoomRecord, reconcileWaitingSeats, startRoomGame } from "./model/lobby";
 import {
@@ -29,10 +30,12 @@ import {
   baseGameSettingsValidator,
   botDifficultyValidator,
   chatMessageViewValidator,
+  gameEventViewValidator,
   presenceViewValidator,
+  roomSummaryValidator,
   roomViewValidator,
 } from "./model/validators";
-import { seatColor, toRoomView } from "./model/views";
+import { listLatestEvents, seatColor, toRoomView } from "./model/views";
 
 const CHAT_HISTORY_LIMIT = 100;
 const CHAT_COOLDOWN_MS = 700;
@@ -414,7 +417,10 @@ export const heartbeat = mutation({
   handler: async (ctx, args) => {
     const user = await requireCurrentHexclaveUser(ctx);
     const membership = await findHumanMembership(ctx, args.code, user.id);
-    if (membership) await recordHeartbeat(ctx, membership.room._id, user.id, Date.now());
+    if (membership) {
+      const { room, seats } = membership;
+      await recordHeartbeat(ctx, room._id, user.id, seats, Date.now());
+    }
     return null;
   },
 });
@@ -438,6 +444,37 @@ export const listPresence = query({
       }),
     );
     return presence.flat();
+  },
+});
+
+export const listGameEvents = query({
+  args: {
+    code: v.string(),
+  },
+  returns: v.array(gameEventViewValidator),
+  handler: async (ctx, args) => {
+    const user = await requireCurrentHexclaveUser(ctx);
+    const membership = await findHumanMembership(ctx, args.code, user.id);
+    if (!membership?.room.gameId) return [];
+    return await listLatestEvents(ctx, membership.room.gameId, EVENT_HISTORY_LIMIT);
+  },
+});
+
+export const getRoomSummary = query({
+  args: {
+    code: v.string(),
+  },
+  returns: v.union(v.null(), roomSummaryValidator),
+  handler: async (ctx, args) => {
+    const user = await requireCurrentHexclaveUser(ctx);
+    const membership = await findHumanMembership(ctx, args.code, user.id);
+    if (!membership) return null;
+    const { room, seat, seats } = membership;
+    return {
+      canRemove: seat._id === room.hostSeatId && canHostRemoveRoom(room, seats, seat),
+      code: room.code,
+      status: room.status,
+    };
   },
 });
 

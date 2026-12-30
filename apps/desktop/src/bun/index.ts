@@ -1,4 +1,4 @@
-import { BrowserWindow, BuildConfig, Updater } from "electrobun/bun";
+import { BrowserWindow, BuildConfig, Updater } from "electrobun/main";
 
 const { runtime } = await BuildConfig.get();
 const webUrl = runtime?.webUrl;

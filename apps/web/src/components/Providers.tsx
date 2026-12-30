@@ -1,30 +1,25 @@
 "use client";
 
 import { ConvexProvider, ConvexReactClient, useConvex } from "convex/react";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect } from "react";
 
 import { hexclaveClientApp } from "@/hexclave/client";
+
+const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
+const convexClient = convexUrl ? new ConvexReactClient(convexUrl) : null;
 
 const authenticateConvex = (client: ConvexReactClient) => {
   client.setAuth(hexclaveClientApp.getConvexClientAuth({}));
 };
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-
-  const client = useMemo(() => {
-    if (!convexUrl) return null;
-    return new ConvexReactClient(convexUrl);
-  }, [convexUrl]);
-
   useEffect(() => {
-    if (!client) return;
-    authenticateConvex(client);
-  }, [client]);
+    if (convexClient) authenticateConvex(convexClient);
+  }, []);
 
-  if (!client) return <>{children}</>;
+  if (!convexClient) return <>{children}</>;
 
-  return <ConvexProvider client={client}>{children}</ConvexProvider>;
+  return <ConvexProvider client={convexClient}>{children}</ConvexProvider>;
 }
 
 export function useReauthenticateConvex() {

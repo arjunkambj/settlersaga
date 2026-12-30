@@ -46,7 +46,7 @@ packages/
 
 ## Getting started
 
-Requires [Bun](https://bun.sh) (for the art script), pnpm 11, and Node 22+.
+Requires [Bun](https://bun.sh) (for the art script), pnpm 12, and Node 22+.
 
 ```bash
 pnpm install
@@ -70,12 +70,11 @@ Copy the web environment template and fill it in:
 cp apps/web/.env.example apps/web/.env.local
 ```
 
-| Variable                                      | Purpose                                                        |
-| --------------------------------------------- | -------------------------------------------------------------- |
-| `NEXT_PUBLIC_CONVEX_URL`                      | Convex deployment URL (the `CONVEX_URL` written by setup)      |
-| `NEXT_PUBLIC_HEXCLAVE_PROJECT_ID`             | Hexclave project ID                                            |
-| `NEXT_PUBLIC_HEXCLAVE_PUBLISHABLE_CLIENT_KEY` | Hexclave publishable client key                                |
-| `HEXCLAVE_SECRET_SERVER_KEY`                  | Hexclave secret server key — server only, never `NEXT_PUBLIC_` |
+| Variable                                      | Purpose                                                   |
+| --------------------------------------------- | --------------------------------------------------------- |
+| `NEXT_PUBLIC_CONVEX_URL`                      | Convex deployment URL (the `CONVEX_URL` written by setup) |
+| `NEXT_PUBLIC_HEXCLAVE_PROJECT_ID`             | Hexclave project ID                                       |
+| `NEXT_PUBLIC_HEXCLAVE_PUBLISHABLE_CLIENT_KEY` | Hexclave publishable client key                           |
 
 Then run everything:
 

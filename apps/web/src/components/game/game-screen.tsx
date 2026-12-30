@@ -90,7 +90,7 @@ export function GameScreen({
   botDifficulty: BotDifficulty;
   botThinking: boolean;
   chat: RoomChat;
-  events: RoomEventView[];
+  events: readonly RoomEventView[];
   game: PlayerGameView;
   hostSeatIndex: number | null;
   isConnected?: boolean;

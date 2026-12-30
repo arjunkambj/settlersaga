@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { BrandWordmark } from "@/components/app/brand-logo";
 import { SceneBackdrop } from "@/components/app/scene-backdrop";
+import { VisitTracker } from "@/components/app/visit-tracker";
 import { buttonVariants } from "@/components/ui/button";
 import { COMMON_QUESTIONS } from "@/lib/game/common-questions";
 import { getGuidePages, type GuidePage } from "@/lib/game/guide-pages";
@@ -38,6 +39,7 @@ export default function HowToPlayPage() {
       id="main-content"
     >
       <SceneBackdrop />
+      <VisitTracker />
       <div className="flex w-full max-w-3xl flex-col gap-5">
         <header className="flex items-center justify-between gap-4">
           <Link href="/">

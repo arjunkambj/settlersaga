@@ -9,6 +9,7 @@ import { BackgroundMusic } from "@/components/audio/background-music";
 import { GameScreen } from "@/components/game/game-screen";
 import { LobbyScreen } from "@/components/lobby/lobby-screen";
 import { ConnectionBanner } from "@/components/room/connection-banner";
+import { useGameEvents } from "@/components/room/use-game-events";
 import { useRoomPresence } from "@/components/room/use-room-presence";
 import { FullPageStatus } from "@/components/ui/full-page-status";
 import { NoticeScreen } from "@/components/ui/notice-screen";
@@ -51,6 +52,7 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
     room ? { code: normalizedCode } : "skip",
   );
   const offlineSeatIndexes = useRoomPresence(room);
+  const events = useGameEvents(normalizedCode, room?.events);
   const isWebSocketConnected = useIsWebSocketConnected();
   const gameJson = room?.gameJson;
   const game = useMemo(() => parsePlayerView(gameJson), [gameJson]);
@@ -246,7 +248,7 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
         botDifficulty={room.botDifficulty}
         botThinking={room.botThinking}
         chat={chat}
-        events={room.events}
+        events={events}
         game={game}
         hostSeatIndex={room.members.find((member) => member.role === "host")?.seatIndex ?? null}
         isConnected={isWebSocketConnected}

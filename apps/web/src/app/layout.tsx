@@ -1,9 +1,6 @@
 import { PLAYER_COUNTS } from "@settersaga/game";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { HexclaveProvider, HexclaveTheme } from "@hexclave/next";
-import { hexclaveServerApp } from "@/hexclave/server";
-import Providers from "@/components/Providers";
 import { fontVariables } from "@/components/app/fonts";
 import {
   SITE_ALTERNATE_NAMES,
@@ -82,13 +79,10 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
           type="application/ld+json"
         />
-        <HexclaveProvider app={hexclaveServerApp}>
-          <HexclaveTheme />
-          <a className="skip-link" href="#main-content">
-            Skip to content
-          </a>
-          <Providers>{children}</Providers>
-        </HexclaveProvider>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        {children}
       </body>
     </html>
   );

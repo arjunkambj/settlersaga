@@ -15,7 +15,12 @@ export async function releaseSeatToBot(
 ): Promise<string> {
   const displayName = createBotDisplayName(room._id, seat.seatIndex, seats);
   await Promise.all([
-    ctx.db.patch("seats", seat._id, { authUserId: undefined, displayName, kind: "bot" }),
+    ctx.db.patch("seats", seat._id, {
+      authUserId: undefined,
+      displayName,
+      isAway: undefined,
+      kind: "bot",
+    }),
     clearPresence(ctx, room._id, seat.authUserId),
   ]);
   return displayName;

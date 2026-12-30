@@ -1,6 +1,6 @@
 "use client";
 
-import { type CurrentUser, useHexclaveApp } from "@hexclave/next";
+import type { CurrentUser } from "@hexclave/js";
 import { api } from "@settersaga/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { usePathname, useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { AuthScreen, RestrictedAccountScreen } from "@/components/auth/auth-scre
 import { MusicHost } from "@/components/audio/background-music";
 import { FullPageStatus } from "@/components/ui/full-page-status";
 import { NoticeScreen } from "@/components/ui/notice-screen";
+import { hexclaveClientApp } from "@/hexclave/client";
 import { toActionableError } from "@/lib/app/action-errors";
 import { cleanDisplayName } from "@/lib/app/display-name";
 import type { PendingAction } from "@/lib/app/pending-action";
@@ -84,7 +85,6 @@ export function AppSessionProvider({
   children: ReactNode;
   initiallySignedOut: boolean;
 }) {
-  const hexclave = useHexclaveApp();
   const reauthenticateConvex = useReauthenticateConvex();
   const pathname = usePathname();
   const router = useRouter();
@@ -114,13 +114,19 @@ export function AppSessionProvider({
     let cancelled = false;
 
     const loadExistingGuest = async () => {
-      const partial = await hexclave.getPartialUser({ from: "token", or: "anonymous-if-exists" });
-      return partial?.isAnonymous ? await hexclave.getUser({ or: "anonymous" }) : null;
+      const partial = await hexclaveClientApp.getPartialUser({
+        from: "token",
+        or: "anonymous-if-exists",
+      });
+      return partial?.isAnonymous ? await hexclaveClientApp.getUser({ or: "anonymous" }) : null;
     };
 
     const loadUser = async () => {
       try {
-        const partial = await hexclave.getPartialUser({ from: "token", or: "anonymous-if-exists" });
+        const partial = await hexclaveClientApp.getPartialUser({
+          from: "token",
+          or: "anonymous-if-exists",
+        });
         if (!cancelled && partial) {
           setClaims(toClaims(partial));
         }
@@ -128,7 +134,8 @@ export function AppSessionProvider({
 
       try {
         const currentUser =
-          (await hexclave.getUser({ includeRestricted: true })) ?? (await loadExistingGuest());
+          (await hexclaveClientApp.getUser({ includeRestricted: true })) ??
+          (await loadExistingGuest());
         if (!cancelled) {
           setProfileImageUrl(currentUser?.profileImageUrl ?? null);
           setClaims(currentUser ? toClaims(currentUser) : null);
@@ -145,7 +152,7 @@ export function AppSessionProvider({
     return () => {
       cancelled = true;
     };
-  }, [hexclave]);
+  }, []);
 
   useEffect(() => {
     if (!claims || !canPlay(claims)) {
@@ -212,15 +219,15 @@ export function AppSessionProvider({
   );
 
   const playAsGuest = async () => {
-    const guest = await hexclave.getUser({ or: "anonymous" });
+    const guest = await hexclaveClientApp.getUser({ or: "anonymous" });
     reauthenticateConvex();
     setProfileImageUrl(guest.profileImageUrl);
     setClaims(toClaims(guest));
   };
 
   const signOut = useCallback(async () => {
-    await hexclave.signOut({ redirectUrl: "/" });
-  }, [hexclave]);
+    await hexclaveClientApp.signOut({ redirectUrl: "/" });
+  }, []);
 
   if (userLoadFailed && claims === undefined) {
     return (

@@ -27,6 +27,7 @@ export default defineSchema({
   seats: defineTable({
     authUserId: v.optional(v.string()),
     displayName: v.string(),
+    isAway: v.optional(v.boolean()),
     kind: seatKindValidator,
     roomId: v.id("rooms"),
     seatIndex: v.number(),
@@ -36,7 +37,9 @@ export default defineSchema({
     .index("by_auth_user_id", ["authUserId"]),
 
   games: defineTable({
+    automationJobId: v.optional(v.id("_scheduled_functions")),
     automationToken: v.number(),
+    lastHumanActionAt: v.optional(v.number()),
     nextActionAt: v.optional(v.number()),
     pausedNextActionRemainingMs: v.optional(v.number()),
     pausedTurnDeadlineRemainingMs: v.optional(v.number()),

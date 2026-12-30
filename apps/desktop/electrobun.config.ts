@@ -11,6 +11,7 @@ export default {
     webUrl: process.env.SETTERSAGA_WEB_URL || "http://localhost:3000",
   },
   build: {
+    mainProcess: "bun",
     bun: {
       entrypoint: "src/bun/index.ts",
     },

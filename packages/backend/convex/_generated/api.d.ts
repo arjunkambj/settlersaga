@@ -85,5 +85,5 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
-  stack_auth: import("@hexclave/next/_generated/component.js").ComponentApi<"stack_auth">;
+  stack_auth: import("@hexclave/js/_generated/component.js").ComponentApi<"stack_auth">;
 };

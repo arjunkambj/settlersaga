@@ -18,10 +18,7 @@ export interface LobbySettingsValue {
   readonly settings: Readonly<BaseGameSettings>;
 }
 
-export type LobbySeatMember = Pick<
-  RoomView["members"][number],
-  "controller" | "displayName" | "id" | "isViewer" | "playerColor" | "role" | "seatIndex"
->;
+export type LobbySeatMember = RoomView["members"][number];
 
 export interface LobbyStartOption {
   readonly kind: "start" | "shrink" | "fill";
@@ -191,6 +188,7 @@ function createDraftBot(seatIndex: number, unavailableNames: readonly string[]):
     controller: "bot",
     displayName: chooseBotName(`draft-bot:${seatIndex}`, unavailableNames),
     id: `draft-bot-${seatIndex}`,
+    isAway: false,
     isViewer: false,
     playerColor: seatColor(seatIndex),
     role: "player",

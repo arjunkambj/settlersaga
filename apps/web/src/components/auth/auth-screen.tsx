@@ -1,6 +1,6 @@
 "use client";
 
-import { type CurrentUser, useHexclaveApp } from "@hexclave/next";
+import type { CurrentUser } from "@hexclave/js";
 import { DEFAULT_BASE_GAME_SETTINGS } from "@settersaga/game";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,11 +11,11 @@ import { HomeLanding } from "@/components/home/home-landing";
 import { Button } from "@/components/ui/button";
 import { LiveMessage } from "@/components/ui/live-message";
 import { Spinner } from "@/components/ui/spinner";
+import { hexclaveClientApp } from "@/hexclave/client";
 
 type PendingAuth = "google" | "guest" | null;
 
 export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }) {
-  const hexclave = useHexclaveApp();
   const introduce = usePathname() === "/";
   const [pending, setPending] = useState<PendingAuth>(null);
   const [error, setError] = useState("");
@@ -24,7 +24,7 @@ export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }
     setError("");
     setPending("google");
     try {
-      await hexclave.signInWithOAuth("google", { returnTo: window.location.href });
+      await hexclaveClientApp.signInWithOAuth("google", { returnTo: window.location.href });
     } catch (error) {
       console.error("Failed to start Google sign-in", error);
       setError("Google sign-in didn't open. Check your connection and try again.");

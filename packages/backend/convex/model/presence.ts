@@ -1,4 +1,4 @@
-import { PRESENCE_AWAY_AFTER_MS } from "./constants";
+import { MAX_SEATS, PRESENCE_AWAY_AFTER_MS } from "./constants";
 import { fail } from "./errors";
 import type { ReadCtx, RoomDoc, RoomId, SeatDoc, WriteCtx } from "./types";
 
@@ -17,16 +17,31 @@ export async function recordHeartbeat(
   ctx: WriteCtx,
   roomId: RoomId,
   authUserId: string,
+  seats: readonly SeatDoc[],
   now: number,
 ): Promise<void> {
-  const presence = await findPresence(ctx, roomId, authUserId);
-  if (!presence) {
+  const presence = await ctx.db
+    .query("presence")
+    .withIndex("by_room_and_auth_user_id", (index) => index.eq("roomId", roomId))
+    .take(MAX_SEATS);
+  const own = presence.find((row) => row.authUserId === authUserId);
+  if (!own) {
     await ctx.db.insert("presence", { authUserId, lastSeenAt: now, roomId });
-    return;
+  } else if (now - own.lastSeenAt >= PRESENCE_WRITE_INTERVAL_MS) {
+    await ctx.db.patch("presence", own._id, { lastSeenAt: now });
   }
-  if (now - presence.lastSeenAt >= PRESENCE_WRITE_INTERVAL_MS) {
-    await ctx.db.patch("presence", presence._id, { lastSeenAt: now });
-  }
+
+  const awayUserIds = new Set(
+    presence
+      .filter((row) => row !== own && now - row.lastSeenAt > PRESENCE_AWAY_AFTER_MS)
+      .map((row) => row.authUserId),
+  );
+  await Promise.all(
+    seats.flatMap((seat) => {
+      const isAway = seat.authUserId !== undefined && awayUserIds.has(seat.authUserId);
+      return isAway === (seat.isAway ?? false) ? [] : [ctx.db.patch("seats", seat._id, { isAway })];
+    }),
+  );
 }
 
 export async function clearPresence(

@@ -29,6 +29,7 @@ interface ScheduleTimes {
 }
 
 interface GameSchedule extends ScheduleTimes {
+  automationJobId?: GameDoc["automationJobId"];
   automationToken: number;
 }
 
@@ -37,7 +38,7 @@ interface PreviousSchedule extends ScheduleTimes {
   jobConsumed: boolean;
 }
 
-type AutomationGame = Pick<GameDoc, "_id" | "automationToken">;
+type AutomationGame = Pick<GameDoc, "_id" | "automationJobId" | "automationToken" | "nextActionAt">;
 type PausedClocks = Pick<GameDoc, "pausedNextActionRemainingMs" | "pausedTurnDeadlineRemainingMs">;
 
 export function logicalTurnId(state: GameState): string {
@@ -191,15 +192,20 @@ async function replaceAutomationJob(
   ctx: WriteCtx,
   game: AutomationGame,
   times: ScheduleTimes,
+  { jobConsumed }: { jobConsumed: boolean },
 ): Promise<GameSchedule> {
   const automationToken = game.automationToken + 1;
-  if (times.nextActionAt !== undefined) {
-    await ctx.scheduler.runAt(times.nextActionAt, internal.automation.runAutomatedAction, {
-      automationToken,
-      gameId: game._id,
-    });
+  if (!jobConsumed && game.automationJobId && game.nextActionAt !== undefined) {
+    await ctx.scheduler.cancel(game.automationJobId);
   }
-  return { ...times, automationToken };
+  const automationJobId =
+    times.nextActionAt === undefined
+      ? undefined
+      : await ctx.scheduler.runAt(times.nextActionAt, internal.automation.runAutomatedAction, {
+          automationToken,
+          gameId: game._id,
+        });
+  return { ...times, automationJobId, automationToken };
 }
 
 export async function scheduleNextAutomatedAction(
@@ -211,8 +217,10 @@ export async function scheduleNextAutomatedAction(
 ): Promise<GameSchedule> {
   const { keepsPendingJob, ...times } = planNextSchedule(state, now, previous);
   return keepsPendingJob
-    ? { ...times, automationToken: game.automationToken }
-    : await replaceAutomationJob(ctx, game, times);
+    ? { ...times, automationJobId: game.automationJobId, automationToken: game.automationToken }
+    : await replaceAutomationJob(ctx, game, times, {
+        jobConsumed: previous?.jobConsumed ?? false,
+      });
 }
 
 export async function resumeAutomatedActionSchedule(
@@ -221,5 +229,7 @@ export async function resumeAutomatedActionSchedule(
   state: GameState,
   now: number,
 ): Promise<GameSchedule> {
-  return await replaceAutomationJob(ctx, game, resumedScheduleTimes(game, state, now));
+  return await replaceAutomationJob(ctx, game, resumedScheduleTimes(game, state, now), {
+    jobConsumed: false,
+  });
 }
