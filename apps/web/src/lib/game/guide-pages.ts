@@ -138,7 +138,7 @@ export function getGuidePages(settings: GuideSettings): readonly GuidePage[] {
           title: "Roll",
         },
         {
-          copy: "Trade, build, or buy a development card. Do as many of those as you can afford.",
+          copy: "Trade, build, or buy a development card, as often as you can afford. To build, tap a spot on the map or pick a piece below it. Keyboard: Space rolls and ends your turn, R, S and C build, T trades.",
           title: "Take actions",
         },
         {

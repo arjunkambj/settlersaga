@@ -1,5 +1,6 @@
 import { createBoard } from "./board";
 import { INITIAL_PIECES } from "./constants";
+import { createDiceRollCounts } from "./dice";
 import { AVAILABLE_GAME_MAPS, getGameMapDefinition } from "./maps";
 import { deterministicShuffle } from "./random";
 import { emptyInventory, filledInventory } from "./resources";
@@ -89,6 +90,7 @@ export function createDefaultGame(
     developmentCardPlayedThisTurn: false,
     developmentCardsBoughtThisTurn: 0,
     developmentDeck: deterministicShuffle(developmentCards, `${seed}:development-deck`),
+    diceRollCounts: createDiceRollCounts(),
     lastDiceRoll: null,
     largestArmyPlayerId: null,
     longestRoadPlayerId: null,

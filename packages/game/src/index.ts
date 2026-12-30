@@ -10,6 +10,7 @@ export {
   RESOURCE_ORDER,
   RESOURCE_PORT_TRADE_RATIO,
 } from "./constants";
+export { DICE_SUMS, createDiceRollCounts, getDiceSumChance } from "./dice";
 export {
   LARGEST_ARMY_MINIMUM_KNIGHTS,
   LARGEST_ARMY_VICTORY_POINTS,

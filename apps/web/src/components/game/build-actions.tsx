@@ -321,7 +321,7 @@ export function BuildActions({
             pressed={active}
             state={view.state}
             title={rule.label}
-            tooltip={`${rule.label}: ${words}. ${left} left`}
+            tooltip={`${rule.label}: ${words}. ${left} left. Press ${rule.label.charAt(0)}`}
           />
         );
       })}

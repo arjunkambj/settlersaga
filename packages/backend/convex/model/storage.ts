@@ -1,4 +1,4 @@
-import { assertGameState, createBoard } from "@settersaga/game";
+import { assertGameState, createBoard, createDiceRollCounts } from "@settersaga/game";
 import type { GameState } from "@settersaga/game";
 
 import { fail } from "./errors";
@@ -11,13 +11,14 @@ type PackedBuilding = readonly [vertex: string, playerIndex: number, kind: Build
 type PackedDiceRoll = readonly [first: number, second: number];
 type PackedRoad = readonly [edge: string, playerIndex: number];
 
-type StoredGameState = Omit<GameState, "balancedDiceBag" | "board"> & {
+type StoredGameState = Omit<GameState, "balancedDiceBag" | "board" | "diceRollCounts"> & {
   balancedDiceBag: readonly (DiceRoll | PackedDiceRoll)[];
   board: {
     buildings: readonly (Building | PackedBuilding)[];
     roads: readonly (PackedRoad | Road)[];
     robberTileId: string;
   };
+  diceRollCounts?: number[];
 };
 
 const VERTEX_PREFIX = "vertex:";
@@ -88,6 +89,7 @@ export function parseGameState(stateJson: string): GameState {
       ),
       robberTileId,
     },
+    diceRollCounts: stored.diceRollCounts ?? createDiceRollCounts(),
     tradeOffer: stored.tradeOffer
       ? { ...stored.tradeOffer, counterOffers: stored.tradeOffer.counterOffers ?? [] }
       : null,

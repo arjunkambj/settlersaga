@@ -1,4 +1,5 @@
 import { INITIAL_PIECES, TERRAIN_RESOURCE } from "./constants";
+import { DICE_SUMS, createDiceRollCounts } from "./dice";
 import { LARGEST_ARMY_VICTORY_POINTS, getLargestArmyPlayerId } from "./largest-army";
 import { LONGEST_ROAD_VICTORY_POINTS, getLongestRoadPlayerId } from "./longest-road";
 import { getGameMapDefinition } from "./maps";
@@ -203,6 +204,19 @@ function parsePieces(value: unknown, path: string): PlayerPieces {
     roads: expectInteger(pieces.roads, `${path}.roads`, 0),
     settlements: expectInteger(pieces.settlements, `${path}.settlements`, 0),
   };
+}
+
+function parseDiceRollCounts(value: unknown, path: string): number[] {
+  if (value === undefined) {
+    return createDiceRollCounts();
+  }
+  const counts = expectArray(value, path).map((count, index) =>
+    expectInteger(count, `${path}[${index}]`, 0),
+  );
+  if (counts.length !== DICE_SUMS.length) {
+    invalid(path, `must hold ${DICE_SUMS.length} counts`);
+  }
+  return counts;
 }
 
 function parseDiceRoll(value: unknown, path: string): DiceRoll {
@@ -614,6 +628,7 @@ function parseSharedGame(
       `${path}.developmentCardsBoughtThisTurn`,
       0,
     ),
+    diceRollCounts: parseDiceRollCounts(game.diceRollCounts, `${path}.diceRollCounts`),
     lastDiceRoll:
       game.lastDiceRoll === null ? null : parseDiceRoll(game.lastDiceRoll, `${path}.lastDiceRoll`),
     largestArmyPlayerId: expectNullableKnownId(
