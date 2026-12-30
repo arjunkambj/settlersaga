@@ -28,6 +28,7 @@ export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }
     } catch (error) {
       console.error("Failed to start Google sign-in", error);
       setError("Google sign-in didn't open. Check your connection and try again.");
+    } finally {
       setPending(null);
     }
   };
@@ -75,7 +76,7 @@ export function AuthScreenView({
       <MenuScreenText>
         {introduce
           ? `Settle an island, trade with friends or bots, and race to ${DEFAULT_BASE_GAME_SETTINGS.victoryPoints} points. It runs in your browser, with nothing to download.`
-          : "Sign in to keep your name and games on every device, or jump straight in as a guest."}
+          : "Sign in to rejoin with the same game code on another device, or play as a guest."}
       </MenuScreenText>
 
       <div className="flex w-full flex-col gap-3">

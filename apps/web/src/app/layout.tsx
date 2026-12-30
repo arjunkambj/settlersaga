@@ -82,13 +82,17 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
           type="application/ld+json"
         />
-        <HexclaveProvider app={hexclaveServerApp}>
-          <HexclaveTheme />
-          <a className="skip-link" href="#main-content">
-            Skip to content
-          </a>
-          <Providers>{children}</Providers>
-        </HexclaveProvider>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        {hexclaveServerApp ? (
+          <HexclaveProvider app={hexclaveServerApp}>
+            <HexclaveTheme />
+            <Providers>{children}</Providers>
+          </HexclaveProvider>
+        ) : (
+          children
+        )}
       </body>
     </html>
   );

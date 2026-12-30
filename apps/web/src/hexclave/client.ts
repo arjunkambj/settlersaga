@@ -1,6 +1,4 @@
-import { HexclaveClientApp } from "@hexclave/next";
-
-export const hexclaveClientApp = new HexclaveClientApp({
+export const hexclaveClientOptions = {
   tokenStore: "nextjs-cookie",
   urls: {
     default: {
@@ -8,4 +6,4 @@ export const hexclaveClientApp = new HexclaveClientApp({
     },
   },
   analytics: process.env.NODE_ENV === "development" ? { enabled: false } : undefined,
-});
+} as const;
