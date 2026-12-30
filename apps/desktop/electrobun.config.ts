@@ -8,7 +8,7 @@ export default {
   },
   runtime: {
     exitOnLastWindowClosed: true,
-    webUrl: process.env.SETTERSAGA_WEB_URL || "http://localhost:3000",
+    webUrl: process.env.SETTERSAGA_WEB_URL?.trim() || "http://localhost:3000",
   },
   build: {
     mainProcess: "bun",

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -121,6 +121,7 @@ function sizeProblem(size: string, format: Format): string | undefined {
   if (!match) return `--size must be "auto" or WIDTHxHEIGHT (got "${size}")`;
   const width = Number(match[1]);
   const height = Number(match[2]);
+  if (width === 0 || height === 0) return "--size width and height must be positive";
   if (width % 16 !== 0 || height % 16 !== 0) {
     return "--size width and height must be multiples of 16";
   }
@@ -154,7 +155,7 @@ async function defaultSize(
 }
 
 function resolveModel(name: string): string {
-  return name in MODELS ? MODELS[name as keyof typeof MODELS] : name;
+  return Object.hasOwn(MODELS, name) ? MODELS[name as keyof typeof MODELS] : name;
 }
 
 function describeError(status: number, requestId: string, body: ApiErrorBody): string {
@@ -277,8 +278,11 @@ async function main(): Promise<void> {
     : values.prompt?.trim();
   if (!prompt) fail("a prompt is required (--prompt or --prompt-file)");
   if (!values.out) fail("--out is required");
+  if (/[\\/]$/.test(values.out)) fail("--out must name a file, not a directory");
 
-  const outExtension = path.extname(values.out).slice(1).toLowerCase();
+  const suffix = path.extname(values.out);
+  if (suffix === ".") fail("--out needs a file name or a supported extension");
+  const outExtension = suffix.slice(1).toLowerCase();
   const extensionFormat = outExtension === "jpg" ? "jpeg" : outExtension;
   const format =
     oneOf("--format", values.format, FORMATS) ??
@@ -325,13 +329,13 @@ async function main(): Promise<void> {
   }
 
   const size = values.size ?? (await defaultSize(command, format, images[0]));
-  const problem = size ? sizeProblem(size, format) : undefined;
+  const problem = size === undefined ? undefined : sizeProblem(size, format);
   if (problem) fail(problem);
 
-  const fileExtension = format === "jpeg" ? "jpg" : format;
+  const fileExtension = suffix || `.${format === "jpeg" ? "jpg" : format}`;
   const base = outExtension ? values.out.slice(0, -(outExtension.length + 1)) : values.out;
   const outputs = Array.from({ length: n }, (_, index) =>
-    n === 1 ? `${base}.${fileExtension}` : `${base}-${index + 1}.${fileExtension}`,
+    n === 1 ? `${base}${fileExtension}` : `${base}-${index + 1}${fileExtension}`,
   );
   const existing = outputs.filter((file) => existsSync(file));
   if (existing.length && !values.force) {
@@ -391,14 +395,16 @@ async function main(): Promise<void> {
   const { result, requestId } = await send(endpoint, body, apiKey);
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
 
-  if (result.data.length !== outputs.length) {
-    console.error(`game-art: asked for ${outputs.length} images, got ${result.data.length}`);
-  }
-  for (const [index, item] of result.data.entries()) {
-    const file = outputs[index] ?? `${base}-${index + 1}.${fileExtension}`;
+  for (const [index, item] of result.data.slice(0, outputs.length).entries()) {
+    const file = outputs[index]!;
     await mkdir(path.dirname(file), { recursive: true });
-    await Bun.write(file, Buffer.from(item.b64_json, "base64"));
+    await writeFile(file, Buffer.from(item.b64_json, "base64"), {
+      flag: values.force ? "w" : "wx",
+    });
     console.log(`saved ${file}`);
+  }
+  if (result.data.length !== outputs.length) {
+    fail(`asked for ${outputs.length} images, got ${result.data.length}`);
   }
 
   const cost = result.usage ? ` · about $${estimateUsd(result.usage).toFixed(3)}` : "";

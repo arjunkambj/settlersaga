@@ -46,7 +46,7 @@ packages/
 
 ## Getting started
 
-Requires [Bun](https://bun.sh) (for the art script), pnpm 12, and Node 22+.
+Requires [Bun](https://bun.sh) for the art script, pnpm 12, and Node 22+.
 
 ```bash
 pnpm install
