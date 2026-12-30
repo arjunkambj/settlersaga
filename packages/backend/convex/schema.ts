@@ -17,6 +17,7 @@ export default defineSchema({
     gameId: v.optional(v.id("games")),
     hostSeatId: v.optional(v.id("seats")),
     kickedAuthUserIds: v.array(v.string()),
+    lobbyNumber: v.optional(v.number()),
     settings: baseGameSettingsValidator,
     status: roomStatusValidator,
     updatedAt: v.number(),
@@ -39,8 +40,10 @@ export default defineSchema({
   games: defineTable({
     automationJobId: v.optional(v.id("_scheduled_functions")),
     automationToken: v.number(),
+    discardDeadlineAt: v.optional(v.number()),
     lastHumanActionAt: v.optional(v.number()),
     nextActionAt: v.optional(v.number()),
+    pausedDiscardRemainingMs: v.optional(v.number()),
     pausedNextActionRemainingMs: v.optional(v.number()),
     pausedTurnDeadlineRemainingMs: v.optional(v.number()),
     revision: v.number(),

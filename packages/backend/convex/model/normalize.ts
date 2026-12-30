@@ -20,11 +20,15 @@ export function uniqueDisplayName(
   displayName: string,
   otherSeats: readonly { displayName: string }[],
 ): string {
-  const taken = new Set(otherSeats.map((seat) => seat.displayName.toLocaleLowerCase()));
+  const taken = new Set(otherSeats.map((seat) => seat.displayName.toLowerCase()));
   let candidate = displayName;
-  for (let suffix = 2; taken.has(candidate.toLocaleLowerCase()); suffix += 1) {
+  for (let suffix = 2; taken.has(candidate.toLowerCase()); suffix += 1) {
     const tail = ` ${suffix}`;
-    candidate = `${displayName.slice(0, DISPLAY_NAME_MAX_LENGTH - tail.length).trimEnd()}${tail}`;
+    const prefix = displayName
+      .slice(0, DISPLAY_NAME_MAX_LENGTH - tail.length)
+      .replace(/[\uD800-\uDBFF]$/, "")
+      .trimEnd();
+    candidate = `${prefix}${tail}`;
   }
   return candidate;
 }

@@ -22,6 +22,7 @@ import { RESOURCE_CARD_ASSET_PATHS } from "@/constants/game/card-assets";
 import { RESOURCE_LABELS } from "@/constants/game/labels";
 import {
   BOARD_CANVAS,
+  ROBBER_SIZE,
   createBoardLayout,
   getBoardFrame,
   getBoardPlaneStyle,
@@ -159,7 +160,9 @@ export function GameBoard({
   const [focusedTargetId, setFocusedTargetId] = useState<string | null>(null);
   const [hoveredTargetId, setHoveredTargetId] = useState<string | null>(null);
   const [keyboardTargetId, setKeyboardTargetId] = useState<string | null>(null);
-  const activeTargetId = hoveredTargetId ?? focusedTargetId;
+  const activeTargetId = boardTargets.some((target) => target.id === hoveredTargetId)
+    ? hoveredTargetId
+    : focusedTargetId;
   const effectiveKeyboardTargetId = boardTargets.some((target) => target.id === keyboardTargetId)
     ? keyboardTargetId
     : firstBoardTargetId;
@@ -227,7 +230,10 @@ export function GameBoard({
     }),
     [boardLayout, boardShellRef, game.board.tiles],
   );
-  const previousTargetModeRef = useRef<BoardTargetMode | null>(null);
+  const previousPlacementRef = useRef<{
+    actionNumber: number;
+    mode: BoardTargetMode | null;
+  } | null>(null);
   const [inspectedItemId, setInspectedItemId] = useState<string | null>(null);
   const [keyboardInspectionId, setKeyboardInspectionId] = useState<string | null>(null);
   const inspectedItem = inspectedItemId ? (inspectionById.get(inspectedItemId) ?? null) : null;
@@ -241,21 +247,30 @@ export function GameBoard({
       : (inspectionOrder[0] ?? null);
 
   useEffect(() => {
-    const previousTargetMode = previousTargetModeRef.current;
-    previousTargetModeRef.current = targetMode;
-
-    if (previousTargetMode !== null && targetMode === null) {
-      onPlacementExit(previousTargetMode);
+    if (pending) {
       return;
     }
 
-    if (targetMode === null || previousTargetMode === targetMode || firstBoardTargetId === null) {
+    const previous = previousPlacementRef.current;
+    if (previous?.mode === targetMode && previous.actionNumber === game.actionNumber) {
+      return;
+    }
+    previousPlacementRef.current = { actionNumber: game.actionNumber, mode: targetMode };
+
+    if (
+      document.activeElement?.closest(
+        'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="alertdialog"]',
+      )
+    ) {
       return;
     }
 
-    setKeyboardTargetId(firstBoardTargetId);
-    focusBoardElement(boardShellRef.current, "data-board-target-id", firstBoardTargetId);
-  }, [boardShellRef, firstBoardTargetId, onPlacementExit, targetMode]);
+    if (targetMode !== null && firstBoardTargetId !== null) {
+      focusBoardElement(boardShellRef.current, "data-board-target-id", firstBoardTargetId);
+    } else if (previous?.mode) {
+      onPlacementExit(previous.mode);
+    }
+  }, [boardShellRef, firstBoardTargetId, game.actionNumber, onPlacementExit, pending, targetMode]);
 
   const inspectBoardItem = (id: string | null) => {
     if (id !== null && isInteracting()) {
@@ -289,6 +304,7 @@ export function GameBoard({
       return;
     }
 
+    setHoveredTargetId(null);
     setKeyboardTargetId(nextId);
     focusBoardElement(boardShellRef.current, "data-board-target-id", nextId);
   };
@@ -415,6 +431,7 @@ export function GameBoard({
                   setHoveredTargetId(findPointerTarget(clientX, clientY)?.id ?? null);
                 }}
                 target={target}
+                tileRadius={boardLayout.tileRadius}
               />
             ))}
           </div>
@@ -527,6 +544,7 @@ function BuildTarget({
   onKeyboardNavigate,
   onPointerMove,
   target,
+  tileRadius,
 }: {
   disabled: boolean;
   isKeyboardTarget: boolean;
@@ -536,7 +554,9 @@ function BuildTarget({
   onKeyboardNavigate(event: ReactKeyboardEvent<HTMLButtonElement>, id: string): void;
   onPointerMove(clientX: number, clientY: number): void;
   target: BoardCanvasTargetModel;
+  tileRadius: number;
 }) {
+  const robberSize = target.asset === "robber" ? tileRadius * ROBBER_SIZE : null;
   return (
     <button
       aria-label={target.label}
@@ -546,7 +566,12 @@ function BuildTarget({
       disabled={disabled}
       onBlur={() => onFocus(null)}
       onClick={onClick}
-      onFocus={() => onFocus(target.id)}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(":focus-visible")) {
+          onHover(null);
+        }
+        onFocus(target.id);
+      }}
       onKeyDown={(event) => onKeyboardNavigate(event, target.id)}
       onPointerEnter={(event) => onPointerMove(event.clientX, event.clientY)}
       onPointerLeave={() => onHover(null)}
@@ -554,6 +579,8 @@ function BuildTarget({
       style={
         {
           ...getPointStyle(target.point),
+          minHeight: robberSize ? `${(robberSize / BOARD_CANVAS.height) * 100}%` : undefined,
+          minWidth: robberSize ? `${(robberSize / BOARD_CANVAS.width) * 100}%` : undefined,
           "--target-rotation": `${target.angle}deg`,
         } as CSSProperties
       }

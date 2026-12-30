@@ -5,6 +5,21 @@ import { cleanDisplayName } from "@/lib/app/display-name";
 const SESSION_STORAGE_KEY = "settersaga:session";
 const ROOM_CODE_PATTERN = new RegExp(`^[A-Z0-9]{${ROOM_CODE_LENGTH}}$`);
 
+export const browserStorage: Pick<Storage, "getItem" | "setItem"> = {
+  getItem(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {}
+  },
+};
+
 export interface PlayerSession {
   activeCode?: string;
   displayName: string;
@@ -12,10 +27,7 @@ export interface PlayerSession {
 }
 
 export function normalizeRoomCode(value: string): string {
-  return value
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
-    .slice(0, ROOM_CODE_LENGTH);
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 export function isRoomCode(value: string): boolean {

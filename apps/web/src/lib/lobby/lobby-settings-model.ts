@@ -103,9 +103,11 @@ export function withBotCount(
 export function fitToRoom(value: LobbySettingsValue, humanCount: number): LobbySettingsValue {
   const { map, maxPlayers } = value.settings;
   const fittedPlayerCount = getCompatiblePlayerCount(map, humanCount, maxPlayers);
-  return fittedPlayerCount === null
-    ? value
-    : withTableSize(value, { map, maxPlayers: fittedPlayerCount }, humanCount);
+  const size =
+    fittedPlayerCount === null
+      ? tableSizeForPlayerCount(humanCount)
+      : { map, maxPlayers: fittedPlayerCount };
+  return size ? withTableSize(value, size, humanCount) : value;
 }
 
 export function getLobbyStartOptions(

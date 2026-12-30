@@ -31,14 +31,14 @@ export async function recordHeartbeat(
     await ctx.db.patch("presence", own._id, { lastSeenAt: now });
   }
 
-  const awayUserIds = new Set(
-    presence
-      .filter((row) => row !== own && now - row.lastSeenAt > PRESENCE_AWAY_AFTER_MS)
-      .map((row) => row.authUserId),
-  );
+  const lastSeenByUserId = new Map(presence.map((row) => [row.authUserId, row.lastSeenAt]));
   await Promise.all(
     seats.flatMap((seat) => {
-      const isAway = seat.authUserId !== undefined && awayUserIds.has(seat.authUserId);
+      const isAway =
+        seat.authUserId !== undefined &&
+        seat.authUserId !== authUserId &&
+        now - (lastSeenByUserId.get(seat.authUserId) ?? seat._creationTime) >=
+          PRESENCE_AWAY_AFTER_MS;
       return isAway === (seat.isAway ?? false) ? [] : [ctx.db.patch("seats", seat._id, { isAway })];
     }),
   );
@@ -62,9 +62,11 @@ export async function requireActingHost(
 ): Promise<void> {
   if (seat._id === room.hostSeatId) return;
   const host = seats.find((candidate) => candidate._id === room.hostSeatId);
-  if (host?.authUserId === undefined) fail("NOT_HOST", message);
+  if (host?.authUserId === undefined || seat.authUserId === undefined) fail("NOT_HOST", message);
   const hostPresence = await findPresence(ctx, room._id, host.authUserId);
-  const hostLastSeenAt = hostPresence?.lastSeenAt ?? room._creationTime;
-  if (Date.now() - hostLastSeenAt < PRESENCE_AWAY_AFTER_MS) fail("NOT_HOST", message);
-  await ctx.db.patch("rooms", room._id, { hostSeatId: seat._id });
+  const hostLastSeenAt = hostPresence?.lastSeenAt ?? host._creationTime;
+  const now = Date.now();
+  if (now - hostLastSeenAt < PRESENCE_AWAY_AFTER_MS) fail("HOST_PRESENT", message);
+  await recordHeartbeat(ctx, room._id, seat.authUserId, seats, now);
+  await ctx.db.patch("rooms", room._id, { hostSeatId: seat._id, updatedAt: now });
 }

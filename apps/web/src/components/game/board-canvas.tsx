@@ -35,7 +35,9 @@ import {
 } from "@/constants/game/board-assets";
 import {
   BOARD_CANVAS,
+  ROBBER_SIZE,
   getPortPlacement,
+  getRobberPoint,
   getTilePoint,
   getVertexPoint,
   type BoardLayout,
@@ -103,9 +105,6 @@ const ROAD_WIDTH = 0.13;
 const ROAD_DEPTH = 0.05;
 const ROAD_OUTLINE = 0.03;
 const ROAD_END_GAP = 0.13;
-const ROBBER_SIZE = 0.9;
-const ROBBER_OFFSET_Y = -0.4;
-const ROBBER_OFFSET_Y_NO_NUMBER = 0.05;
 const PORT_WALKWAY_WIDTH = 0.2;
 
 const PIECE_ARRIVAL_MS = 520;
@@ -1020,25 +1019,6 @@ function applyShadow(context: CanvasRenderingContext2D, shadow: PieceShadow) {
   context.shadowOffsetY = shadow.offsetY;
 }
 
-function getRobberPoint(
-  tilePoint: PixelCoordinate,
-  tileRadius: number,
-  hasNumber: boolean,
-): PixelCoordinate {
-  return {
-    x: tilePoint.x,
-    y: tilePoint.y + tileRadius * (hasNumber ? ROBBER_OFFSET_Y : ROBBER_OFFSET_Y_NO_NUMBER),
-  };
-}
-
-function tileHasNumber(scene: DynamicScene, tilePoint: PixelCoordinate): boolean {
-  const tile = scene.tiles.find((candidate) => {
-    const point = getTilePoint(scene.boardLayout, candidate);
-    return Math.abs(point.x - tilePoint.x) < 1 && Math.abs(point.y - tilePoint.y) < 1;
-  });
-  return tile?.numberToken != null;
-}
-
 function drawRobber(
   context: CanvasRenderingContext2D,
   scene: DynamicScene,
@@ -1055,11 +1035,7 @@ function drawRobber(
   }
 
   const { tileRadius } = scene.boardLayout;
-  const point = getRobberPoint(
-    getTilePoint(scene.boardLayout, tile),
-    tileRadius,
-    tile.numberToken !== null,
-  );
+  const point = getRobberPoint(scene.boardLayout, tile);
   const size = tileRadius * ROBBER_SIZE;
   context.save();
   context.shadowBlur = 5;
@@ -1082,14 +1058,7 @@ function drawTargets(
 
   for (const target of ordered) {
     if (target.asset === "robber") {
-      drawRobberTarget(
-        context,
-        target,
-        tileRadius,
-        tileHasNumber(scene, target.point),
-        images.get(ROBBER_ASSET_PATH) ?? null,
-        palette,
-      );
+      drawRobberTarget(context, target, tileRadius, images.get(ROBBER_ASSET_PATH) ?? null, palette);
     } else if (target.asset === "road") {
       drawRoadTarget(
         context,
@@ -1202,15 +1171,13 @@ function drawRobberTarget(
   context: CanvasRenderingContext2D,
   target: BoardCanvasTarget,
   tileRadius: number,
-  hasNumber: boolean,
   image: HTMLImageElement | null,
   palette: BoardPalette,
 ) {
-  const point = getRobberPoint(target.point, tileRadius, hasNumber);
   const size = tileRadius * ROBBER_SIZE;
 
   context.save();
-  context.translate(point.x, point.y);
+  context.translate(target.point.x, target.point.y);
   context.globalAlpha = target.disabled ? TARGET_DISABLED_ALPHA : 1;
 
   if (target.highlighted) {
@@ -1418,7 +1385,7 @@ function createDynamicSceneKey(scene: DynamicScene): string {
       point,
       theme,
     })),
-    tiles: scene.tiles.map(({ id, q, r }) => [id, q, r]),
+    tiles: scene.tiles.map(({ id, numberToken, q, r }) => [id, numberToken, q, r]),
   });
 }
 

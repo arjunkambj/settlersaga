@@ -12,7 +12,14 @@ export default async function PlayLayout({ children }: { children: ReactNode }) 
 
   return (
     <Providers>
-      <AppProviders signedOut={signedOut}>{children}</AppProviders>
+      <AppProviders
+        configured={Boolean(
+          process.env.NEXT_PUBLIC_HEXCLAVE_PROJECT_ID && process.env.NEXT_PUBLIC_CONVEX_URL,
+        )}
+        signedOut={signedOut}
+      >
+        {children}
+      </AppProviders>
     </Providers>
   );
 }

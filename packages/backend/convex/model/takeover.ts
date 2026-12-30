@@ -3,7 +3,7 @@ import type { GameState } from "@settersaga/game";
 import { insertSystemEvent, requireRoomGame } from "./gameRecords";
 import { createBotDisplayName } from "./lobby";
 import { clearPresence } from "./presence";
-import { scheduleNextAutomatedAction } from "./scheduling";
+import { resumedRemainingMs, scheduleNextAutomatedAction } from "./scheduling";
 import { parseGameState, serializeGameState } from "./storage";
 import type { RoomDoc, SeatDoc, WriteCtx } from "./types";
 
@@ -46,8 +46,9 @@ export async function convertGameSeatToBot(
   };
   const schedule =
     game.status === "paused"
-      ? {}
+      ? { pausedDiscardRemainingMs: resumedRemainingMs(game, state).discardRemainingMs }
       : await scheduleNextAutomatedAction(ctx, game, nextState, Date.now(), {
+          discardDeadlineAt: game.discardDeadlineAt,
           jobConsumed: false,
           nextActionAt: game.nextActionAt,
           state,

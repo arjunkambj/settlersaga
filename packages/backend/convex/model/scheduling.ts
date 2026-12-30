@@ -18,12 +18,14 @@ interface HumanDeadline {
 }
 
 interface SchedulingContext {
+  discardDeadlineAt?: number;
   previousHumanDeadline?: HumanDeadline;
   turnDeadlineAt?: number;
   turnId?: string;
 }
 
 interface ScheduleTimes {
+  discardDeadlineAt?: number;
   nextActionAt?: number;
   turnDeadlineAt?: number;
 }
@@ -39,7 +41,10 @@ interface PreviousSchedule extends ScheduleTimes {
 }
 
 type AutomationGame = Pick<GameDoc, "_id" | "automationJobId" | "automationToken" | "nextActionAt">;
-type PausedClocks = Pick<GameDoc, "pausedNextActionRemainingMs" | "pausedTurnDeadlineRemainingMs">;
+type PausedClocks = Pick<
+  GameDoc,
+  "pausedDiscardRemainingMs" | "pausedNextActionRemainingMs" | "pausedTurnDeadlineRemainingMs"
+>;
 
 export function logicalTurnId(state: GameState): string {
   if (state.phase.kind === "setup_settlement" || state.phase.kind === "setup_road") {
@@ -62,6 +67,16 @@ function activeTurnOwner(state: GameState): AutomatedActor | null {
   if (state.phase.kind === "finished") return null;
   const player = state.players.find((candidate) => candidate.id === state.activePlayerId);
   return player ? { isBot: player.isBot, playerId: player.id } : null;
+}
+
+function hasTimedHumanDiscard(state: GameState): boolean {
+  return (
+    state.phase.kind === "discard" &&
+    state.settings.turnTimerSeconds > 0 &&
+    state.phase.pending.some(({ playerId }) =>
+      state.players.some((player) => player.id === playerId && !player.isBot),
+    )
+  );
 }
 
 export function nextTurnDeadlineAt(
@@ -89,17 +104,17 @@ export function nextScheduledActionAt(
     return undefined;
   }
   if (actor.isBot) {
-    const delayedActionAt = now + BOT_ACTION_DELAY_MS;
-    return context.turnDeadlineAt === undefined
-      ? delayedActionAt
-      : Math.min(delayedActionAt, context.turnDeadlineAt);
+    return Math.min(
+      now + BOT_ACTION_DELAY_MS,
+      context.turnDeadlineAt ?? Infinity,
+      context.discardDeadlineAt ?? Infinity,
+    );
   }
   if (settings.turnTimerSeconds === 0) {
     return undefined;
   }
-  if (context.turnDeadlineAt !== undefined) {
-    return context.turnDeadlineAt;
-  }
+  const deadline = context.discardDeadlineAt ?? context.turnDeadlineAt;
+  if (deadline !== undefined) return deadline;
   return context.previousHumanDeadline?.actorPlayerId === actor.playerId &&
     context.previousHumanDeadline.turnId === context.turnId
     ? context.previousHumanDeadline.deadlineAt
@@ -131,29 +146,27 @@ export function planNextSchedule(
           turnId: before.turnId,
         },
   );
-  const humanIsDiscarding =
-    actor?.isBot === false && state.phase.kind === "discard" && state.settings.turnTimerSeconds > 0;
-  const sharedDiscardDeadlineAt =
-    before?.state.phase.kind === "discard" &&
-    before.actor?.isBot === false &&
-    before.nextActionAt !== undefined
-      ? before.nextActionAt
-      : now + state.settings.turnTimerSeconds * 1_000;
-  const discardDeadlineAt = humanIsDiscarding ? sharedDiscardDeadlineAt : undefined;
-  const nextActionAt =
-    discardDeadlineAt ??
-    nextScheduledActionAt(actor, state.settings, now, {
-      previousHumanDeadline:
-        before?.actor && !before.actor.isBot && before.nextActionAt !== undefined
-          ? {
-              actorPlayerId: before.actor.playerId,
-              deadlineAt: before.nextActionAt,
-              turnId: before.turnId,
-            }
-          : undefined,
-      turnDeadlineAt,
-      turnId,
-    });
+  const previousDiscardDeadlineAt =
+    before?.state.phase.kind === "discard"
+      ? (before.discardDeadlineAt ??
+        (before.actor?.isBot === false ? before.nextActionAt : undefined))
+      : undefined;
+  const discardDeadlineAt = hasTimedHumanDiscard(state)
+    ? (previousDiscardDeadlineAt ?? now + state.settings.turnTimerSeconds * 1_000)
+    : undefined;
+  const nextActionAt = nextScheduledActionAt(actor, state.settings, now, {
+    discardDeadlineAt,
+    previousHumanDeadline:
+      before?.actor && !before.actor.isBot && before.nextActionAt !== undefined
+        ? {
+            actorPlayerId: before.actor.playerId,
+            deadlineAt: before.nextActionAt,
+            turnId: before.turnId,
+          }
+        : undefined,
+    turnDeadlineAt,
+    turnId,
+  });
   const keepsPendingJob =
     before !== undefined &&
     !before.jobConsumed &&
@@ -161,20 +174,25 @@ export function planNextSchedule(
     before.actor?.playerId === actor?.playerId &&
     (before.state.actionNumber === state.actionNumber ||
       (actor?.isBot === false && before.turnId === turnId));
-  return { keepsPendingJob, nextActionAt, turnDeadlineAt };
+  return { discardDeadlineAt, keepsPendingJob, nextActionAt, turnDeadlineAt };
 }
 
 export function resumedRemainingMs(
   game: PausedClocks,
   state: GameState,
-): { nextActionMs?: number; turnDeadlineMs?: number } {
+): { discardRemainingMs?: number; nextActionMs?: number; turnDeadlineMs?: number } {
   const activePlayer = activeTurnOwner(state);
+  const actor = requiredAutomatedActor(state);
   const turnDeadlineMs =
     activePlayer && !activePlayer.isBot ? game.pausedTurnDeadlineRemainingMs : undefined;
-  const nextActionMs = requiredAutomatedActor(state)?.isBot
-    ? Math.min(BOT_ACTION_DELAY_MS, turnDeadlineMs ?? BOT_ACTION_DELAY_MS)
-    : game.pausedNextActionRemainingMs;
-  return { nextActionMs, turnDeadlineMs };
+  const discardRemainingMs = hasTimedHumanDiscard(state)
+    ? (game.pausedDiscardRemainingMs ??
+      (actor?.isBot ? state.settings.turnTimerSeconds * 1_000 : game.pausedNextActionRemainingMs))
+    : undefined;
+  const nextActionMs = actor?.isBot
+    ? Math.min(BOT_ACTION_DELAY_MS, turnDeadlineMs ?? Infinity, discardRemainingMs ?? Infinity)
+    : (discardRemainingMs ?? game.pausedNextActionRemainingMs);
+  return { discardRemainingMs, nextActionMs, turnDeadlineMs };
 }
 
 export function resumedScheduleTimes(
@@ -182,10 +200,14 @@ export function resumedScheduleTimes(
   state: GameState,
   now: number,
 ): ScheduleTimes {
-  const { nextActionMs, turnDeadlineMs } = resumedRemainingMs(game, state);
+  const { discardRemainingMs, nextActionMs, turnDeadlineMs } = resumedRemainingMs(game, state);
   const fromNow = (remainingMs: number | undefined) =>
     remainingMs === undefined ? undefined : now + remainingMs;
-  return { nextActionAt: fromNow(nextActionMs), turnDeadlineAt: fromNow(turnDeadlineMs) };
+  return {
+    discardDeadlineAt: fromNow(discardRemainingMs),
+    nextActionAt: fromNow(nextActionMs),
+    turnDeadlineAt: fromNow(turnDeadlineMs),
+  };
 }
 
 async function replaceAutomationJob(

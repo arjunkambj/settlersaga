@@ -45,6 +45,7 @@ export function HomePageContent({
       ? {
           canRemove: activeRoom.data.canRemove,
           code: activeRoom.data.code,
+          sessionId: activeRoom.data.sessionId,
           status: activeRoom.data.status,
         }
       : null;
@@ -81,8 +82,8 @@ export function HomePageContent({
     if (result) enterFrom("join", result.code);
   };
 
-  const handleRemoveRoom = async (code: string) => {
-    await removeRoom({ code });
+  const handleRemoveRoom = async ({ code, sessionId }: RejoinRoom) => {
+    await removeRoom({ code, sessionId });
     updateSession(({ activeCode, ...current }) =>
       activeCode === code ? current : { ...current, activeCode },
     );
@@ -95,6 +96,7 @@ export function HomePageContent({
         error={error}
         initialJoinCode={initialJoinCode}
         initialJoinOpen={initialJoinOpen}
+        key={initialJoinCode}
         onCreateRoom={handleCreateRoom}
         onDismissError={() => setError("")}
         onJoinRoom={handleJoinRoom}

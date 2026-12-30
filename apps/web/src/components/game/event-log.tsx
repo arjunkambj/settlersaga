@@ -171,12 +171,5 @@ export function EventLog({
 }
 
 function getLatestScrollTop(list: HTMLElement): number {
-  const end = list.scrollHeight - list.clientHeight;
-  const newest = list.lastElementChild;
-  if (!(newest instanceof HTMLElement)) {
-    return end;
-  }
-  const fade = Number.parseFloat(getComputedStyle(list).getPropertyValue("--scroll-fade-size"));
-  const newestTop = newest.offsetTop - (Number.isFinite(fade) ? fade : 0);
-  return Math.max(0, Math.min(end, newestTop));
+  return Math.max(0, list.scrollHeight - list.clientHeight);
 }

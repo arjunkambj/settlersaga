@@ -172,11 +172,17 @@ export const roomViewValidator = v.object({
   members: v.array(roomMemberViewValidator),
   nextActionAt: v.optional(v.number()),
   pausedRemainingMs: v.optional(v.number()),
+  sessionId: v.string(),
   settings: baseGameSettingsValidator,
   status: roomStatusValidator,
 });
 
-export const roomSummaryValidator = roomViewValidator.pick("canRemove", "code", "status");
+export const roomSummaryValidator = roomViewValidator.pick(
+  "canRemove",
+  "code",
+  "sessionId",
+  "status",
+);
 
 export const presenceViewValidator = v.object({
   lastSeenAt: v.number(),

@@ -11,7 +11,7 @@ import { HomeLanding } from "@/components/home/home-landing";
 import { Button } from "@/components/ui/button";
 import { LiveMessage } from "@/components/ui/live-message";
 import { Spinner } from "@/components/ui/spinner";
-import { hexclaveClientApp } from "@/hexclave/client";
+import { getHexclaveClientApp } from "@/hexclave/client";
 
 type PendingAuth = "google" | "guest" | null;
 
@@ -24,10 +24,11 @@ export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }
     setError("");
     setPending("google");
     try {
-      await hexclaveClientApp.signInWithOAuth("google", { returnTo: window.location.href });
+      await getHexclaveClientApp().signInWithOAuth("google", { returnTo: window.location.href });
     } catch (error) {
       console.error("Failed to start Google sign-in", error);
       setError("Google sign-in didn't open. Check your connection and try again.");
+    } finally {
       setPending(null);
     }
   };
@@ -75,7 +76,7 @@ export function AuthScreenView({
       <MenuScreenText>
         {introduce
           ? `Settle an island, trade with friends or bots, and race to ${DEFAULT_BASE_GAME_SETTINGS.victoryPoints} points. It runs in your browser, with nothing to download.`
-          : "Sign in to keep your name and games on every device, or jump straight in as a guest."}
+          : "Sign in to rejoin with the same game code on another device, or play as a guest."}
       </MenuScreenText>
 
       <div className="flex w-full flex-col gap-3">

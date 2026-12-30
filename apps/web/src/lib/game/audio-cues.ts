@@ -220,12 +220,8 @@ export function getTradeOfferSound(
 }
 
 export function getGameEndSound(
-  previousWinnerPlayerId: string | null,
   winnerPlayerId: string | null,
   viewerPlayerId: string,
-): SoundEffect | null {
-  if (previousWinnerPlayerId !== null || winnerPlayerId === null) {
-    return null;
-  }
+): SoundEffect {
   return winnerPlayerId === viewerPlayerId ? "victory" : "gameOver";
 }

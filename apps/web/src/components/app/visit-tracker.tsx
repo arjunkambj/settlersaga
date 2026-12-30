@@ -4,7 +4,8 @@ import { useEffect } from "react";
 
 export function VisitTracker() {
   useEffect(() => {
-    void import("@/hexclave/client");
+    if (!process.env.NEXT_PUBLIC_HEXCLAVE_PROJECT_ID) return;
+    void import("@/hexclave/client").then(({ getHexclaveClientApp }) => getHexclaveClientApp());
   }, []);
 
   return null;

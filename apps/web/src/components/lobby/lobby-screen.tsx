@@ -64,12 +64,14 @@ type LobbyConfirmation =
 export interface LobbyScreenProps {
   chat: RoomChat;
   error: string;
+  isConnected: boolean;
   offlineSeatIndexes: ReadonlySet<number>;
   onLeave(): Promise<void>;
   onRemoveRoom(): Promise<void>;
   onReplacePlayer(targetSeatId: string): Promise<void>;
   onSaveSettings(value: LobbySettingsValue): Promise<unknown>;
   onStart(option: LobbyStartOption): Promise<unknown>;
+  onTakeOverHost(hostSeatId: string): Promise<unknown>;
   pendingAction: PendingAction;
   room: RoomView;
 }
@@ -77,16 +79,19 @@ export interface LobbyScreenProps {
 export function LobbyScreen({
   chat,
   error,
+  isConnected,
   offlineSeatIndexes,
   onLeave,
   onRemoveRoom,
   onReplacePlayer,
   onSaveSettings,
   onStart,
+  onTakeOverHost,
   pendingAction,
   room,
 }: LobbyScreenProps) {
   const [draft, setDraft] = useState<LobbySettingsValue | null>(null);
+  const [wasHost, setWasHost] = useState(room.isHost);
   const [confirmation, setConfirmation] = useState<LobbyConfirmation | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState("");
@@ -98,9 +103,15 @@ export function LobbyScreen({
   const chatToggleRef = useRef<HTMLButtonElement>(null);
   const rulesScrollRef = useRef<HTMLDivElement>(null);
 
+  if (wasHost !== room.isHost) {
+    setWasHost(room.isHost);
+    setDraft(null);
+    setConfirmation(null);
+  }
+
   const saved = roomToLobbyValue(room);
-  const value = draft ?? saved;
   const humanCount = room.members.length - saved.botCount;
+  const value = draft ? fitToRoom(draft, humanCount) : saved;
   const seats = createLobbySeatPreview({
     botCount: value.botCount,
     maxPlayers: value.settings.maxPlayers,
@@ -113,7 +124,8 @@ export function LobbyScreen({
       .filter((member) => offlineSeatIndexes.has(member.seatIndex))
       .map((member) => member.id),
   );
-  const hostName = room.members.find((member) => member.role === "host")?.displayName;
+  const host = room.members.find((member) => member.role === "host");
+  const hostName = host?.displayName;
   const nextHostName = room.members.find(
     (member) => member.controller === "player" && !member.isViewer,
   )?.displayName;
@@ -405,12 +417,29 @@ export function LobbyScreen({
               error={error}
               humanCount={humanCount}
               occupiedSeatCount={occupiedSeatCount}
-              onStart={(option) =>
-                void onStart({ ...option, value: fitToRoom(option.value, humanCount) })
-              }
+              onStart={(option) => void onStart(option)}
               starting={pendingAction === "start"}
               value={value}
             />
+          ) : host && awayMemberIds.has(host.id) ? (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <div className="flex min-w-0 grow-999 basis-48 flex-col gap-1">
+                <p className="text-base font-bold sm:text-lg" role="status">
+                  The host is away. They’ll keep their seat if you take over.
+                </p>
+                <LiveMessage className="text-left" message={error} />
+              </div>
+              <Button
+                className="grow"
+                disabled={busy || !isConnected}
+                onClick={() => void onTakeOverHost(host.id)}
+                size="game-md"
+                variant="game-gold"
+              >
+                {pendingAction === "takeover" ? <Spinner className="size-5" /> : null}
+                Take over as host
+              </Button>
+            </div>
           ) : (
             <div className="flex items-center gap-3">
               <Image

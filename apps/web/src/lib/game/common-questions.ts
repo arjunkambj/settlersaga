@@ -20,7 +20,7 @@ export const COMMON_QUESTIONS: readonly { answer: string; question: string }[] =
   },
   {
     answer:
-      "No. Play as a guest right away, or sign in with Google to keep your name and games on every device.",
+      "No. You can play as a guest. To rejoin on another device, sign in with the same Google account and enter the game code.",
     question: "Do I need an account?",
   },
   {
@@ -30,7 +30,7 @@ export const COMMON_QUESTIONS: readonly { answer: string; question: string }[] =
   },
   {
     answer:
-      "Your seat is saved. Refresh the page or open the same link again and you are back in the game.",
+      "Refresh the page or open the same link to return to your seat. Guests need to use the same browser and stay signed in.",
     question: "What if I lose my connection?",
   },
 ];
