@@ -16,3 +16,5 @@ minimumReleaseAgeExclude:
   - "@hexclave/sc@1.0.80"
   - "@hexclave/shared@1.0.80"
   - "@hexclave/ui@1.0.80"
+patchedDependencies:
+  electrobun@1.18.1: patches/electrobun@1.18.1.patch
