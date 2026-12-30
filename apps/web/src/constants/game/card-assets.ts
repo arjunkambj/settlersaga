@@ -9,11 +9,11 @@ export const RESOURCE_CARD_ASSET_PATHS: Readonly<Record<ResourceType, string>> =
 };
 
 export const RESOURCE_ICON_ASSET_PATHS: Readonly<Record<ResourceType, string>> = {
-  brick: "/game-assets/terrain/icons/hills.png",
-  sheep: "/game-assets/terrain/icons/pasture.png",
-  stone: "/game-assets/terrain/icons/mountains.png",
-  tree: "/game-assets/terrain/icons/forest.png",
-  wheat: "/game-assets/terrain/icons/fields.png",
+  brick: "/game-assets/terrain/icons/hills.webp",
+  sheep: "/game-assets/terrain/icons/pasture.webp",
+  stone: "/game-assets/terrain/icons/mountains.webp",
+  tree: "/game-assets/terrain/icons/forest.webp",
+  wheat: "/game-assets/terrain/icons/fields.webp",
 };
 
 export const DEVELOPMENT_CARD_BACK_ASSET_PATH = "/game-assets/card-art/development/card-back.png";

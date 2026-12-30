@@ -2,7 +2,7 @@
 
 import { api } from "@settersaga/backend/convex/_generated/api";
 import type { BotDifficulty } from "@settersaga/game";
-import { useMutation, useQuery_experimental as useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery_experimental as useQuery } from "convex/react";
 import { useState } from "react";
 
 import { useAppSession } from "@/components/app/app-session-context";
@@ -29,6 +29,7 @@ export function HomePageContent({
     setError,
     updateSession,
   } = useAppSession();
+  const convex = useConvex();
   const joinRoom = useMutation(api.rooms.joinRoom);
   const createRoom = useMutation(api.rooms.createRoom);
   const createQuickGame = useMutation(api.games.createQuickGame);
@@ -36,7 +37,7 @@ export function HomePageContent({
 
   const activeRoom = useQuery({
     args: session?.activeCode ? { code: session.activeCode } : "skip",
-    query: api.rooms.getRoom,
+    query: api.rooms.getRoomSummary,
   });
   const rejoinRoom: RejoinRoom | null =
     activeRoom.status === "success" &&
@@ -56,6 +57,7 @@ export function HomePageContent({
 
   const enterFrom = (action: Exclude<PendingAction, null>, code: string) => {
     setEntering({ action, rejoinRoom });
+    convex.prewarmQuery({ args: { code }, query: api.rooms.getRoom });
     enterRoom(code);
   };
 

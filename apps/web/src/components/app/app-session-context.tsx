@@ -1,6 +1,6 @@
 "use client";
 
-import { type CurrentUser, useHexclaveApp } from "@hexclave/next";
+import type { CurrentUser } from "@hexclave/js";
 import { api } from "@settersaga/backend/convex/_generated/api";
 import { useConvex, useMutation } from "convex/react";
 import { usePathname, useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import { AuthScreen, RestrictedAccountScreen } from "@/components/auth/auth-scre
 import { MusicHost } from "@/components/audio/background-music";
 import { FullPageStatus } from "@/components/ui/full-page-status";
 import { NoticeScreen } from "@/components/ui/notice-screen";
+import { getHexclaveClientApp } from "@/hexclave/client";
 import { toActionableError } from "@/lib/app/action-errors";
 import { cleanDisplayName } from "@/lib/app/display-name";
 import type { PendingAction } from "@/lib/app/pending-action";
@@ -73,7 +74,6 @@ export function AppSessionProvider({
   children: ReactNode;
   initiallySignedOut: boolean;
 }) {
-  const hexclave = useHexclaveApp();
   const convex = useConvex();
   const pathname = usePathname();
   const router = useRouter();
@@ -104,18 +104,22 @@ export function AppSessionProvider({
   }, []);
 
   const getCurrentUser = useCallback(async () => {
+    const hexclave = getHexclaveClientApp();
     const user = await hexclave.getUser({ includeRestricted: true });
     if (user) return user;
     const partial = await hexclave.getPartialUser({ from: "token", or: "anonymous-if-exists" });
     return partial?.isAnonymous ? await hexclave.getUser({ or: "anonymous" }) : null;
-  }, [hexclave]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
     const loadUser = async () => {
       try {
-        const partial = await hexclave.getPartialUser({ from: "token", or: "anonymous-if-exists" });
+        const partial = await getHexclaveClientApp().getPartialUser({
+          from: "token",
+          or: "anonymous-if-exists",
+        });
         if (!cancelled && partial) {
           setLoadedUser(partial);
         }
@@ -138,11 +142,12 @@ export function AppSessionProvider({
     return () => {
       cancelled = true;
     };
-  }, [getCurrentUser, hexclave]);
+  }, [getCurrentUser]);
 
   useEffect(() => {
     if (!playerId) return;
     let cancelled = false;
+    const hexclave = getHexclaveClientApp();
     const fetchToken = hexclave.getConvexClientAuth({});
     convex.setAuth(
       async (options) => {
@@ -172,7 +177,7 @@ export function AppSessionProvider({
       cancelled = true;
       convex.clearAuth();
     };
-  }, [convex, hexclave, playerId]);
+  }, [convex, playerId]);
 
   const connectionFailed =
     (userLoadFailed && claims === undefined) || (playerId !== null && authenticatedId === null);
@@ -257,7 +262,7 @@ export function AppSessionProvider({
   );
 
   const playAsGuest = async () => {
-    setGuest(await hexclave.getUser({ or: "anonymous" }));
+    setGuest(await getHexclaveClientApp().getUser({ or: "anonymous" }));
   };
 
   const signOut = useCallback(async () => {

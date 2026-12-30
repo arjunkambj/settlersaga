@@ -92,7 +92,12 @@ export function MusicHost({ children }: { children: ReactNode }) {
   return (
     <MusicContext.Provider value={setTrack}>
       {children}
-      <audio loop preload="auto" ref={audioRef} src={track?.src} />
+      <audio
+        loop
+        preload={track && track.volume > 0 ? "auto" : "none"}
+        ref={audioRef}
+        src={track?.src}
+      />
     </MusicContext.Provider>
   );
 }

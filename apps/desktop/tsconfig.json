@@ -5,7 +5,12 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "electrobun": ["./.hutch/devkit/api/sdks/main/index.ts"],
+      "electrobun/main": ["./.hutch/devkit/api/sdks/main/index.ts"]
+    },
+    "types": ["bun"]
   },
   "include": ["src/**/*.ts", "scripts/**/*.ts", "electrobun.config.ts"]
 }

@@ -140,7 +140,7 @@ export type GameEventKind = Infer<typeof gameEventKindValidator>;
 
 const playerColorValidator = literals(PLAYER_COLORS);
 
-const gameEventViewValidator = v.object({
+export const gameEventViewValidator = v.object({
   actorPlayerId: v.string(),
   createdAt: v.number(),
   id: v.id("gameActions"),
@@ -153,6 +153,7 @@ const roomMemberViewValidator = v.object({
   controller: v.union(v.literal("bot"), v.literal("player")),
   displayName: v.string(),
   id: v.string(),
+  isAway: v.boolean(),
   isViewer: v.boolean(),
   playerColor: playerColorValidator,
   role: v.union(v.literal("host"), v.literal("player")),
@@ -176,6 +177,18 @@ export const roomViewValidator = v.object({
   status: roomStatusValidator,
 });
 
+export const roomSummaryValidator = roomViewValidator.pick(
+  "canRemove",
+  "code",
+  "sessionId",
+  "status",
+);
+
+export const presenceViewValidator = v.object({
+  lastSeenAt: v.number(),
+  seatIndex: v.number(),
+});
+
 export const chatMessageViewValidator = v.object({
   body: v.string(),
   displayName: v.string(),
@@ -184,9 +197,4 @@ export const chatMessageViewValidator = v.object({
   playerColor: playerColorValidator,
   seatIndex: v.number(),
   sentAt: v.number(),
-});
-
-export const presenceViewValidator = v.object({
-  lastSeenAt: v.number(),
-  seatIndex: v.number(),
 });

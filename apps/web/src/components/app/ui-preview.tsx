@@ -254,6 +254,7 @@ function createLobbyRoom({
     controller: seat.controller,
     displayName: seat.displayName,
     id: previewSeatId(seatIndex),
+    isAway: false,
     isViewer: seat.isViewer ?? false,
     playerColor: getPlayerColor({ seatIndex }),
     role: seat.role ?? "player",

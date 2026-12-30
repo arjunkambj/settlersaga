@@ -133,6 +133,7 @@ export async function startRoomGame(
   const now = Date.now();
   const game = {
     automationToken: 0,
+    lastHumanActionAt: now,
     revision: state.actionNumber,
     roomId: room._id,
     stateJson: serializeGameState(state),

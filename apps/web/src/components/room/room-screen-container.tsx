@@ -9,6 +9,7 @@ import { BackgroundMusic } from "@/components/audio/background-music";
 import { GameScreen } from "@/components/game/game-screen";
 import { LobbyScreen } from "@/components/lobby/lobby-screen";
 import { ConnectionBanner } from "@/components/room/connection-banner";
+import { useGameEvents } from "@/components/room/use-game-events";
 import { useRoomPresence } from "@/components/room/use-room-presence";
 import { FullPageStatus } from "@/components/ui/full-page-status";
 import { NoticeScreen } from "@/components/ui/notice-screen";
@@ -59,6 +60,7 @@ function RoomSession({ normalizedCode }: { normalizedCode: string }) {
     api.rooms.listChatMessages,
     room ? { code: normalizedCode } : "skip",
   );
+  const events = useGameEvents(normalizedCode, room?.events);
   const isWebSocketConnected = useIsWebSocketConnected();
   const offlineSeatIndexes = useRoomPresence(room, isWebSocketConnected);
   const gameJson = room?.gameJson;
@@ -259,7 +261,7 @@ function RoomSession({ normalizedCode }: { normalizedCode: string }) {
         botDifficulty={room.botDifficulty}
         botThinking={room.botThinking}
         chat={chat}
-        events={room.events}
+        events={events}
         game={game}
         hostSeatIndex={room.members.find((member) => member.role === "host")?.seatIndex ?? null}
         humanCount={room.members.filter((member) => member.controller === "player").length}

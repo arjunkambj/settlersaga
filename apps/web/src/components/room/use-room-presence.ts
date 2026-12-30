@@ -1,8 +1,7 @@
 "use client";
 
 import { api } from "@settersaga/backend/convex/_generated/api";
-import { PRESENCE_AWAY_AFTER_MS } from "@settersaga/backend/convex/model/constants";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useMemo } from "react";
 
 import type { RoomView } from "@/lib/game/types";
@@ -10,13 +9,15 @@ import type { RoomView } from "@/lib/game/types";
 const HEARTBEAT_INTERVAL_MS = 15_000;
 
 export function useRoomPresence(
-  room: Pick<RoomView, "code" | "members" | "sessionId"> | null | undefined,
+  room: Pick<RoomView, "code" | "members" | "sessionId" | "status"> | null | undefined,
   isConnected: boolean,
 ): ReadonlySet<number> {
-  const code = room?.code;
-  const sessionId = room?.sessionId;
   const heartbeat = useMutation(api.rooms.heartbeat);
-  const presence = useQuery(api.rooms.listPresence, code ? { code } : "skip");
+  const otherHumans =
+    room?.members.filter((member) => member.controller === "player" && !member.isViewer) ?? [];
+  const needsPresence = room?.status === "waiting" || otherHumans.length > 0;
+  const code = needsPresence ? room?.code : undefined;
+  const sessionId = room?.sessionId;
 
   useEffect(() => {
     if (!code || !sessionId || !isConnected) return;
@@ -33,19 +34,9 @@ export function useRoomPresence(
     };
   }, [code, heartbeat, isConnected, sessionId]);
 
-  const latestSeenAt = Math.max(0, ...(presence ?? []).map(({ lastSeenAt }) => lastSeenAt));
-  const otherHumanSeats = new Set(
-    room?.members
-      .filter((member) => member.controller === "player" && !member.isViewer)
-      .map((member) => member.seatIndex),
-  );
-  const awayKey = (presence ?? [])
-    .filter(
-      ({ lastSeenAt, seatIndex }) =>
-        otherHumanSeats.has(seatIndex) && latestSeenAt - lastSeenAt >= PRESENCE_AWAY_AFTER_MS,
-    )
-    .map(({ seatIndex }) => seatIndex)
-    .sort((a, b) => a - b)
+  const awayKey = otherHumans
+    .filter((member) => member.isAway)
+    .map((member) => member.seatIndex)
     .join(",");
 
   return useMemo(() => new Set(awayKey ? awayKey.split(",").map(Number) : []), [awayKey]);

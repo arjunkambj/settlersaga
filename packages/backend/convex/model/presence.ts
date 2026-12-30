@@ -1,4 +1,4 @@
-import { PRESENCE_AWAY_AFTER_MS } from "./constants";
+import { MAX_SEATS, PRESENCE_AWAY_AFTER_MS } from "./constants";
 import { fail } from "./errors";
 import type { ReadCtx, RoomDoc, RoomId, SeatDoc, WriteCtx } from "./types";
 
@@ -17,16 +17,31 @@ export async function recordHeartbeat(
   ctx: WriteCtx,
   roomId: RoomId,
   authUserId: string,
+  seats: readonly SeatDoc[],
   now: number,
 ): Promise<void> {
-  const presence = await findPresence(ctx, roomId, authUserId);
-  if (!presence) {
+  const presence = await ctx.db
+    .query("presence")
+    .withIndex("by_room_and_auth_user_id", (index) => index.eq("roomId", roomId))
+    .take(MAX_SEATS);
+  const own = presence.find((row) => row.authUserId === authUserId);
+  if (!own) {
     await ctx.db.insert("presence", { authUserId, lastSeenAt: now, roomId });
-    return;
+  } else if (now - own.lastSeenAt >= PRESENCE_WRITE_INTERVAL_MS) {
+    await ctx.db.patch("presence", own._id, { lastSeenAt: now });
   }
-  if (now - presence.lastSeenAt >= PRESENCE_WRITE_INTERVAL_MS) {
-    await ctx.db.patch("presence", presence._id, { lastSeenAt: now });
-  }
+
+  const lastSeenByUserId = new Map(presence.map((row) => [row.authUserId, row.lastSeenAt]));
+  await Promise.all(
+    seats.flatMap((seat) => {
+      const isAway =
+        seat.authUserId !== undefined &&
+        seat.authUserId !== authUserId &&
+        now - (lastSeenByUserId.get(seat.authUserId) ?? seat._creationTime) >=
+          PRESENCE_AWAY_AFTER_MS;
+      return isAway === (seat.isAway ?? false) ? [] : [ctx.db.patch("seats", seat._id, { isAway })];
+    }),
+  );
 }
 
 export async function clearPresence(
@@ -52,6 +67,6 @@ export async function requireActingHost(
   const hostLastSeenAt = hostPresence?.lastSeenAt ?? host._creationTime;
   const now = Date.now();
   if (now - hostLastSeenAt < PRESENCE_AWAY_AFTER_MS) fail("HOST_PRESENT", message);
-  await recordHeartbeat(ctx, room._id, seat.authUserId, now);
+  await recordHeartbeat(ctx, room._id, seat.authUserId, seats, now);
   await ctx.db.patch("rooms", room._id, { hostSeatId: seat._id, updatedAt: now });
 }
