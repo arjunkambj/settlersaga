@@ -15,7 +15,7 @@ import { flushSync } from "react-dom";
 import { useOptionalAppSession } from "@/components/app/app-session-context";
 import { PlayerSettingsDialog } from "@/components/app/player-settings-dialog";
 import { GameAudio } from "@/components/audio/game-audio";
-import type { RoomChat } from "@/components/room/chat-panel";
+import { useUnreadChatCount, type RoomChat } from "@/components/room/chat-panel";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toActionableError } from "@/lib/app/action-errors";
@@ -130,6 +130,9 @@ export function GameScreen({
     game.legalActions.playableDevelopmentCards.includes(developmentSelection.card)
       ? developmentSelection.card
       : null;
+  if (developmentSelection && !developmentCardChoice) {
+    setDevelopmentSelection(null);
+  }
   const [confirming, setConfirming] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -165,14 +168,7 @@ export function GameScreen({
       : "A bot takes your seat, and you can't come back to it.";
   const drawerIsModal = drawerOpen && !hasRail;
   const chatVisible = !showResults && feedTab === "chat" && (hasRail || drawerOpen);
-  const latestChatAt = chat.messages.at(-1)?.sentAt ?? 0;
-  const [chatSeenAt, setChatSeenAt] = useState(latestChatAt);
-  if (chatVisible && chatSeenAt < latestChatAt) {
-    setChatSeenAt(latestChatAt);
-  }
-  const unreadChatCount = chatVisible
-    ? 0
-    : chat.messages.filter((message) => !message.isMine && message.sentAt > chatSeenAt).length;
+  const unreadChatCount = useUnreadChatCount(chat, chatVisible);
 
   const showPausedNotice = useCallback(() => {
     setError("");

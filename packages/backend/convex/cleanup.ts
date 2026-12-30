@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import { MAX_SEATS } from "./model/constants";
 import { closeRoom } from "./model/lobby";
-import type { GameId, ReadCtx, RoomDoc, WriteCtx } from "./model/types";
+import type { GameId, RoomDoc, WriteCtx } from "./model/types";
 
 const HOUR_MS = 60 * 60 * 1_000;
 const WAITING_ROOM_IDLE_MS = 24 * HOUR_MS;
@@ -63,10 +63,24 @@ async function purgeRoomDocuments(ctx: WriteCtx, room: RoomDoc, budget: number):
   return remaining - 1;
 }
 
-async function lastActivityAt(ctx: ReadCtx, room: RoomDoc): Promise<number> {
+async function lastHumanGameActivityAt(ctx: WriteCtx, gameId: GameId): Promise<number> {
+  const game = await ctx.db.get("games", gameId);
+  if (!game) return 0;
+  if (game.lastHumanActionAt !== undefined) return game.lastHumanActionAt;
+
+  const latestLegacyEvent = await ctx.db
+    .query("gameActions")
+    .withIndex("by_game_and_after_revision", (index) => index.eq("gameId", gameId))
+    .order("desc")
+    .first();
+  const lastHumanActionAt = latestLegacyEvent?._creationTime ?? game._creationTime;
+  await ctx.db.patch("games", gameId, { lastHumanActionAt });
+  return lastHumanActionAt;
+}
+
+async function lastActivityAt(ctx: WriteCtx, room: RoomDoc): Promise<number> {
   if (room.status === "closed") return room.updatedAt;
-  const { gameId } = room;
-  const [presence, latestMessage, latestEvent] = await Promise.all([
+  const [presence, latestMessage, lastGameActivityAt] = await Promise.all([
     ctx.db
       .query("presence")
       .withIndex("by_room_and_auth_user_id", (index) => index.eq("roomId", room._id))
@@ -76,18 +90,12 @@ async function lastActivityAt(ctx: ReadCtx, room: RoomDoc): Promise<number> {
       .withIndex("by_room_id", (index) => index.eq("roomId", room._id))
       .order("desc")
       .first(),
-    gameId
-      ? ctx.db
-          .query("gameActions")
-          .withIndex("by_game_and_after_revision", (index) => index.eq("gameId", gameId))
-          .order("desc")
-          .first()
-      : null,
+    room.gameId ? lastHumanGameActivityAt(ctx, room.gameId) : 0,
   ]);
   return Math.max(
     room.updatedAt,
     latestMessage?._creationTime ?? 0,
-    latestEvent?._creationTime ?? 0,
+    lastGameActivityAt,
     ...presence.map((row) => row.lastSeenAt),
   );
 }

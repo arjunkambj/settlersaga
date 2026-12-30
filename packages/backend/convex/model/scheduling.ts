@@ -53,7 +53,11 @@ export function logicalTurnId(state: GameState): string {
   return `turn:${state.turnNumber}:${state.activePlayerId}`;
 }
 
-export function requiredAutomatedActor(state: GameState): AutomatedActor | null {
+export function requiredAutomatedActor(
+  state: GameState,
+  turnExpired = false,
+): AutomatedActor | null {
+  if (turnExpired && state.phase.kind === "build_and_trade") return activeTurnOwner(state);
   const requiredPlayerIds = getRequiredPlayerIds(state);
   const playersById = new Map(state.players.map((player) => [player.id, player]));
   const playerId =
@@ -77,6 +81,22 @@ function hasTimedHumanDiscard(state: GameState): boolean {
       state.players.some((player) => player.id === playerId && !player.isBot),
     )
   );
+}
+
+function sharedDiscardDeadlineAt(
+  times: ScheduleTimes,
+  actor: AutomatedActor | null,
+): number | undefined {
+  return times.discardDeadlineAt ?? (actor?.isBot === false ? times.nextActionAt : undefined);
+}
+
+export function humanActionDeadlineAt(
+  state: GameState,
+  times: ScheduleTimes,
+  actor?: AutomatedActor | null,
+): number | undefined {
+  if (!hasTimedHumanDiscard(state)) return times.turnDeadlineAt;
+  return sharedDiscardDeadlineAt(times, actor ?? requiredAutomatedActor(state));
 }
 
 export function nextTurnDeadlineAt(
@@ -148,8 +168,7 @@ export function planNextSchedule(
   );
   const previousDiscardDeadlineAt =
     before?.state.phase.kind === "discard"
-      ? (before.discardDeadlineAt ??
-        (before.actor?.isBot === false ? before.nextActionAt : undefined))
+      ? sharedDiscardDeadlineAt(before, before.actor)
       : undefined;
   const discardDeadlineAt = hasTimedHumanDiscard(state)
     ? (previousDiscardDeadlineAt ?? now + state.settings.turnTimerSeconds * 1_000)

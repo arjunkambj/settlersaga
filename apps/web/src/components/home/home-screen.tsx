@@ -44,6 +44,7 @@ import quickMatchArt from "../../../public/home-assets/menu/quick-match.png";
 export interface RejoinRoom {
   canRemove: boolean;
   code: string;
+  lobbyRevision?: number;
   sessionId: string;
   status: "active" | "waiting";
 }

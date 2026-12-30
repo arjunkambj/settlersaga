@@ -58,7 +58,7 @@ export function EventLog({
     const observer = new ResizeObserver(showLatest);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [lastEventId, pinnedToLatest]);
+  }, [events.length, lastEventId, pinnedToLatest]);
 
   return (
     <div className="game-event-log">

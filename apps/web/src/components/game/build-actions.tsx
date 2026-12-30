@@ -335,7 +335,8 @@ export function BuildActions({
       data-locked={rowLocked || undefined}
       data-setup={setup || undefined}
       onKeyDown={(event) => {
-        if (piecesOpen && event.key === "Escape") {
+        if (piecesOpen && event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
           closeTray();
         }
       }}

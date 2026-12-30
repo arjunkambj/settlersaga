@@ -152,7 +152,7 @@ function RoomSession({ normalizedCode }: { normalizedCode: string }) {
     );
   }
 
-  const { sessionId } = room;
+  const { sessionId, lobbyRevision = 0 } = room;
   const leaveRoom = async () => {
     setLeaving(true);
     try {
@@ -167,7 +167,11 @@ function RoomSession({ normalizedCode }: { normalizedCode: string }) {
   const removeRoom = async () => {
     setLeaving(true);
     try {
-      await removeRoomMutation({ code: normalizedCode, sessionId });
+      await removeRoomMutation({
+        code: normalizedCode,
+        expectedLobbyRevision: lobbyRevision,
+        sessionId,
+      });
     } catch (cause) {
       setLeaving(false);
       throw cause;
@@ -176,19 +180,29 @@ function RoomSession({ normalizedCode }: { normalizedCode: string }) {
   };
 
   const replacePlayer = async (targetSeatId: string) => {
-    await replacePlayerWithBot({ code: normalizedCode, sessionId, targetSeatId });
+    await replacePlayerWithBot({
+      code: normalizedCode,
+      expectedLobbyRevision: lobbyRevision,
+      sessionId,
+      targetSeatId,
+    });
   };
 
-  const saveLobbySettings = ({ botCount, botDifficulty, settings }: LobbySettingsValue) =>
+  const saveLobbySettings = (
+    { botCount, botDifficulty, settings }: LobbySettingsValue,
+    expectedLobbyRevision: number,
+  ) =>
     updateLobbyConfiguration({
       botCount,
       botDifficulty,
       code: normalizedCode,
+      expectedLobbyRevision,
       sessionId,
       settings,
     });
 
   const chat = {
+    loaded: chatMessages !== undefined,
     messages: chatMessages ?? [],
     onSend: async (body: string) => {
       await sendChatMessage({ body, code: normalizedCode, sessionId });
@@ -212,12 +226,15 @@ function RoomSession({ normalizedCode }: { normalizedCode: string }) {
           onLeave={leaveRoom}
           onRemoveRoom={removeRoom}
           onReplacePlayer={replacePlayer}
-          onSaveSettings={(value) => runAction("settings", () => saveLobbySettings(value))}
-          onStart={(option) =>
+          onSaveSettings={(value, revision) =>
+            runAction("settings", () => saveLobbySettings(value, revision))
+          }
+          onStart={(option, expectedLobbyRevision) =>
             runAction("start", () =>
               startGame({
                 ...option.value,
                 code: normalizedCode,
+                expectedLobbyRevision,
                 fillEmptySeatsWithBots: option.kind === "fill",
                 sessionId,
               }),
@@ -281,7 +298,11 @@ function RoomSession({ normalizedCode }: { normalizedCode: string }) {
         }}
         onLeave={leaveRoom}
         onPauseChange={async (shouldPause) => {
-          await (shouldPause ? pauseGame : resumeGame)({ code: normalizedCode, sessionId });
+          await (shouldPause ? pauseGame : resumeGame)({
+            code: normalizedCode,
+            expectedPauseNumber: room.pauseNumber ?? 0,
+            sessionId,
+          });
         }}
         onRematch={async () => {
           await rematch({ code: normalizedCode, sessionId });

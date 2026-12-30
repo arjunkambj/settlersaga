@@ -370,10 +370,14 @@ function LobbyPreview({ fixture }: { fixture: LobbyPreviewFixture }) {
       .map((member) => member.seatIndex),
   );
 
-  const saveSettings = async ({ botCount, botDifficulty, settings }: LobbySettingsValue) =>
+  const saveSettings = async (
+    { botCount, botDifficulty, settings }: LobbySettingsValue,
+    revision: number,
+  ) => {
     setRoom((current) => ({
       ...current,
       botDifficulty,
+      lobbyRevision: revision + 1,
       members: createLobbySeatPreview({
         botCount,
         maxPlayers: settings.maxPlayers,
@@ -382,6 +386,8 @@ function LobbyPreview({ fixture }: { fixture: LobbyPreviewFixture }) {
       }).filter((member) => member !== undefined),
       settings,
     }));
+    return revision + 1;
+  };
 
   const removeMember = async (memberId: string) =>
     setRoom((current) => {

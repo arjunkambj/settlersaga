@@ -48,7 +48,7 @@ export async function insertSystemEvent(
 export async function pauseGameRecord(
   ctx: WriteCtx,
   game: GameDoc,
-  event: Omit<SystemEvent, "kind">,
+  { byHuman, ...event }: Omit<SystemEvent, "kind"> & { byHuman?: boolean },
 ): Promise<void> {
   const now = Date.now();
   const remainingMs = (at: number | undefined) =>
@@ -56,10 +56,12 @@ export async function pauseGameRecord(
   await Promise.all([
     ctx.db.patch("games", game._id, {
       discardDeadlineAt: undefined,
+      ...(byHuman ? { lastHumanActionAt: now } : {}),
       nextActionAt: undefined,
       pausedDiscardRemainingMs: remainingMs(game.discardDeadlineAt),
       pausedNextActionRemainingMs: remainingMs(game.nextActionAt),
       pausedTurnDeadlineRemainingMs: remainingMs(game.turnDeadlineAt),
+      pauseNumber: (game.pauseNumber ?? 0) + 1,
       status: "paused",
       turnDeadlineAt: undefined,
     }),
@@ -100,7 +102,9 @@ export async function persistAppliedCommand(
   await Promise.all([
     ctx.db.patch("games", game._id, {
       ...schedule,
-      ...(clientActionId === undefined ? {} : { lastHumanActionAt: now }),
+      ...(clientActionId !== undefined || game.lastHumanActionAt === undefined
+        ? { lastHumanActionAt: now }
+        : {}),
       revision: nextState.actionNumber,
       stateJson: serializeGameState(nextState),
       status: gameStatus(nextState),

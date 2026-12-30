@@ -31,6 +31,7 @@ const MESSAGES_BY_CODE: Partial<Record<string, string>> = {
   ROOM_NOT_FOUND: "No game has that code. Check it and try again.",
   ROOM_NOT_READY: "Fill every seat before starting.",
   ROOM_STARTED: "That game has already started.",
+  STALE_LOBBY_SETTINGS: "The lobby changed. Check the latest settings and try again.",
   STALE_ROOM_SESSION:
     "The room changed before that went through. Check the current game and try again.",
   TARGET_NOT_HUMAN: "A bot already plays that seat.",

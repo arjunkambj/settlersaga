@@ -10,7 +10,7 @@ import { commandTargetPlayerId } from "./commands";
 import { RECENT_EVENT_LIMIT } from "./constants";
 import { fail } from "./errors";
 import { canHostRemoveRoom, roomSessionId } from "./roomQueries";
-import { requiredAutomatedActor, resumedRemainingMs } from "./scheduling";
+import { humanActionDeadlineAt, requiredAutomatedActor, resumedRemainingMs } from "./scheduling";
 import { parseGameState } from "./storage";
 import type { GameDoc, GameEventView, GameId, ReadCtx, RoomDoc, RoomView, SeatDoc } from "./types";
 
@@ -66,6 +66,7 @@ export async function toRoomView(
     events: [],
     isHost,
     isPaused: false,
+    lobbyRevision: room.lobbyRevision ?? 0,
     members: seats.map((member) => ({
       controller: member.kind === "bot" ? "bot" : "player",
       displayName: member.displayName,
@@ -90,10 +91,7 @@ export async function toRoomView(
   const state = parseGameState(game.stateJson);
   const isPaused = game.status === "paused";
   const actor = requiredAutomatedActor(state);
-  const discardDeadlineAt =
-    game.discardDeadlineAt ??
-    (state.phase.kind === "discard" && actor?.isBot === false ? game.nextActionAt : undefined);
-  const humanDeadlineAt = discardDeadlineAt ?? game.turnDeadlineAt;
+  const humanDeadlineAt = humanActionDeadlineAt(state, game, actor);
   return {
     ...base,
     botThinking:
@@ -104,6 +102,7 @@ export async function toRoomView(
     events,
     gameJson: JSON.stringify(toPlayerView(state, viewerSeat._id)),
     isPaused,
+    pauseNumber: game.pauseNumber ?? 0,
     nextActionAt: humanDeadlineAt ?? game.nextActionAt,
     pausedRemainingMs: isPaused ? pausedClockMs(game, state) : undefined,
   };

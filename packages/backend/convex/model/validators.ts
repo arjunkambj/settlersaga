@@ -169,8 +169,10 @@ export const roomViewValidator = v.object({
   gameJson: v.optional(v.string()),
   isHost: v.boolean(),
   isPaused: v.boolean(),
+  lobbyRevision: v.optional(v.number()),
   members: v.array(roomMemberViewValidator),
   nextActionAt: v.optional(v.number()),
+  pauseNumber: v.optional(v.number()),
   pausedRemainingMs: v.optional(v.number()),
   sessionId: v.string(),
   settings: baseGameSettingsValidator,
@@ -180,6 +182,7 @@ export const roomViewValidator = v.object({
 export const roomSummaryValidator = roomViewValidator.pick(
   "canRemove",
   "code",
+  "lobbyRevision",
   "sessionId",
   "status",
 );
