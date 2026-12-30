@@ -143,33 +143,54 @@ export function AppSessionProvider({
   useEffect(() => {
     if (!playerId) return;
     let cancelled = false;
+    let retryTimer: number | undefined;
+    let failures = 0;
+    let identityChanged = false;
     const fetchToken = hexclave.getConvexClientAuth({});
-    convex.setAuth(
-      async (options) => {
-        try {
-          const accessToken = await fetchToken(options);
-          if (!accessToken || cancelled) return null;
-          const user = await hexclave.getPartialUser({
-            from: "token",
-            or: "anonymous-if-exists",
-            tokenStore: { accessToken, refreshToken: "" },
-          });
-          if (!user || cancelled) return null;
-          if (user.id !== playerId || !canPlay(user)) {
-            setAccountChanged(true);
+    const authenticate = () => {
+      window.clearTimeout(retryTimer);
+      window.removeEventListener("online", authenticate);
+      convex.setAuth(
+        async (options) => {
+          try {
+            const accessToken = await fetchToken(options);
+            if (!accessToken || cancelled) return null;
+            const user = await hexclave.getPartialUser({
+              from: "token",
+              or: "anonymous-if-exists",
+              tokenStore: { accessToken, refreshToken: "" },
+            });
+            if (!user || cancelled) return null;
+            if (user.id !== playerId || !canPlay(user)) {
+              identityChanged = true;
+              setAccountChanged(true);
+              return null;
+            }
+            return accessToken;
+          } catch {
             return null;
           }
-          return accessToken;
-        } catch {
-          return null;
-        }
-      },
-      (authenticated) => {
-        if (!cancelled) setAuthenticatedId(authenticated ? playerId : null);
-      },
-    );
+        },
+        (authenticated) => {
+          if (cancelled || identityChanged) return;
+          setAuthenticatedId(authenticated ? playerId : null);
+          if (authenticated) {
+            failures = 0;
+            return;
+          }
+          window.addEventListener("online", authenticate);
+          if (failures < 3 && navigator.onLine) {
+            retryTimer = window.setTimeout(authenticate, 2 ** failures * 1000);
+            failures += 1;
+          }
+        },
+      );
+    };
+    authenticate();
     return () => {
       cancelled = true;
+      window.clearTimeout(retryTimer);
+      window.removeEventListener("online", authenticate);
       convex.clearAuth();
     };
   }, [convex, hexclave, playerId]);
