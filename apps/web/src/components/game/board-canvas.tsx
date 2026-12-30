@@ -50,10 +50,12 @@ type NumberToken = NonNullable<Board["tiles"][number]["numberToken"]>;
 
 export interface BoardCanvasTarget {
   readonly angle: number;
+  readonly armed?: boolean;
   readonly asset: "city" | "road" | "robber" | "settlement";
   readonly disabled?: boolean;
   readonly highlighted?: boolean;
   readonly point: Readonly<PixelCoordinate>;
+  readonly quiet?: boolean;
   readonly theme: PlayerColor;
 }
 
@@ -95,13 +97,14 @@ const MAX_CANVAS_PIXEL_RATIO = 3;
 const TILE_GAP = 0.045;
 const GROUND_TEXTURE_OPACITY = 0.4;
 const TILE_BEVEL = 0.05;
-const TERRAIN_FEATURE_WIDTH = 1.0;
-const TERRAIN_FEATURE_OFFSET_Y = -0.43;
-const TOKEN_RADIUS = 0.28;
-const TOKEN_OFFSET_Y = 0.3;
-const SETTLEMENT_ART_SIZE = 0.68;
-const CITY_ART_SIZE = 0.9;
-const ROAD_WIDTH = 0.13;
+const TERRAIN_FEATURE_WIDTH = 0.78;
+const TERRAIN_FEATURE_OFFSET_Y = -0.46;
+const TOKEN_RADIUS = 0.4;
+const TOKEN_OFFSET_Y = 0.25;
+const TOUCHED_TOKEN_SCALE = 1.14;
+const SETTLEMENT_ART_SIZE = 0.72;
+const CITY_ART_SIZE = 0.94;
+const ROAD_WIDTH = 0.17;
 const ROAD_DEPTH = 0.05;
 const ROAD_OUTLINE = 0.03;
 const ROAD_END_GAP = 0.13;
@@ -110,10 +113,13 @@ const PORT_WALKWAY_WIDTH = 0.2;
 const PIECE_ARRIVAL_MS = 520;
 const PIECE_ARRIVAL_DROP = 0.6;
 
-const VERTEX_MARKER_RADIUS = 0.14;
+const VERTEX_MARKER_RADIUS = 0.13;
 const VERTEX_GLOW_RADIUS = 0.36;
 const TARGET_DISABLED_ALPHA = 0.2;
-const TARGET_PREVIEW_ALPHA = 0.5;
+const TARGET_PREVIEW_ALPHA = 0.62;
+const TARGET_ARMED_ALPHA = 1;
+const CONFIRM_BADGE_RADIUS = 0.17;
+const BLOCKED_TILE_SHADE = 0.42;
 
 const RESOURCE_TERRAIN: Readonly<Record<ResourceType, TerrainType>> = {
   brick: "hills",
@@ -364,10 +370,13 @@ async function renderDynamicScene(
 
     const palette = getBoardPalette(canvas);
     const now = performance.now();
+    drawBlockedTile(context, scene, palette);
+    drawTouchedTiles(context, scene, palette);
     drawRoads(context, scene, images, palette, now);
+    drawTargets(context, scene, images, palette, "under-buildings");
     drawBuildings(context, scene, images, palette, now);
     drawRobber(context, scene, images.get(ROBBER_ASSET_PATH) ?? null, palette);
-    drawTargets(context, scene, images, palette);
+    drawTargets(context, scene, images, palette, "over-buildings");
   });
 }
 
@@ -433,6 +442,8 @@ function getBoardPalette(canvas: HTMLCanvasElement) {
   const styles = getComputedStyle(canvas);
   const color = (name: string) => styles.getPropertyValue(`--${name}`).trim();
   return {
+    confirm: color("board-confirm"),
+    displayFont: color("font-lilita-one") || "system-ui",
     earth: color("board-earth"),
     earthDeep: color("board-earth-deep"),
     foam: color("board-foam"),
@@ -445,14 +456,14 @@ function getBoardPalette(canvas: HTMLCanvasElement) {
     plaqueMid: color("board-plaque-mid"),
     plaqueShadow: color("board-plaque-shadow"),
     players: {
-      blue: color("player-blue"),
-      green: color("player-green"),
-      orange: color("player-orange"),
-      pink: color("player-pink"),
-      purple: color("player-purple"),
-      red: color("player-red"),
-      teal: color("player-teal"),
-      yellow: color("player-yellow"),
+      blue: color("piece-blue"),
+      green: color("piece-green"),
+      orange: color("piece-orange"),
+      pink: color("piece-pink"),
+      purple: color("piece-purple"),
+      red: color("piece-red"),
+      teal: color("piece-teal"),
+      yellow: color("piece-yellow"),
     } satisfies Record<PlayerColor, string>,
     robberGlow: color("board-robber-glow"),
     terrain: {
@@ -609,56 +620,106 @@ function drawNumberToken(
   tilePoint: PixelCoordinate,
   tileRadius: number,
   palette: BoardPalette,
+  scale = 1,
 ) {
   const point = { x: tilePoint.x, y: tilePoint.y + tileRadius * TOKEN_OFFSET_Y };
-  const radius = tileRadius * TOKEN_RADIUS;
+  const radius = tileRadius * TOKEN_RADIUS * scale;
   const isHot = number === 6 || number === 8;
-  const ink = isHot ? palette.tokenHot : palette.tokenInk;
+  const ink = isHot ? palette.tokenFace : palette.tokenInk;
 
   context.save();
   context.shadowBlur = 8;
   context.shadowColor = palette.shadow;
-  context.shadowOffsetY = 3;
-  createRoundedHexagonPath(context, point, radius, 7, 0);
-  context.fillStyle = palette.tokenEdge;
+  context.shadowOffsetY = 4;
+  createRoundedHexagonPath(context, point, radius, 10, 0);
+  context.fillStyle = isHot ? palette.tokenHot : palette.tokenFace;
   context.fill();
   context.restore();
-  createRoundedHexagonPath(context, point, radius + 1.5, 7, 0);
-  context.lineWidth = 3;
-  context.strokeStyle = withAlpha(palette.pieceShadow, 0.85);
-  context.stroke();
-
-  createRoundedHexagonPath(context, point, radius - 2, 6, 0);
-  const face = context.createRadialGradient(
-    point.x - radius * 0.28,
-    point.y - radius * 0.34,
-    radius * 0.15,
-    point.x,
-    point.y,
-    radius,
-  );
-  face.addColorStop(0, palette.tokenFace);
-  face.addColorStop(0.8, palette.tokenFace);
-  face.addColorStop(1, palette.tokenEdge);
-  context.fillStyle = face;
-  context.fill();
-  context.lineWidth = isHot ? 3 : 2;
-  context.strokeStyle = isHot ? palette.tokenHot : palette.tokenEdge;
+  context.lineWidth = isHot ? 4 : 2.5;
+  context.strokeStyle = isHot ? palette.tokenFace : palette.tokenEdge;
   context.stroke();
 
   context.fillStyle = ink;
-  context.font = `900 ${Math.round(radius * 1.02)}px ui-rounded, system-ui, sans-serif`;
+  context.font = `${Math.round(radius * 1.16)}px ${palette.displayFont}, system-ui, sans-serif`;
   context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.fillText(String(number), point.x, point.y - radius * 0.1);
+  context.textBaseline = "alphabetic";
+  context.fillText(String(number), point.x, point.y + radius * 0.28);
 
   const pips = NUMBER_TOKEN_PIPS[number];
-  const pipGap = radius * 0.24;
+  const pipGap = radius * 0.22;
   const firstPipX = point.x - ((pips - 1) * pipGap) / 2;
   for (let index = 0; index < pips; index += 1) {
     context.beginPath();
-    context.arc(firstPipX + index * pipGap, point.y + radius * 0.52, radius * 0.1, 0, Math.PI * 2);
+    context.arc(
+      firstPipX + index * pipGap,
+      point.y + radius * 0.55,
+      radius * 0.085,
+      0,
+      Math.PI * 2,
+    );
     context.fill();
+  }
+}
+
+function drawBlockedTile(
+  context: CanvasRenderingContext2D,
+  scene: DynamicScene,
+  palette: BoardPalette,
+) {
+  const tile = scene.tiles.find(({ id }) => id === scene.robberTileId);
+  if (!tile || tile.numberToken === null) {
+    return;
+  }
+
+  const { tileRadius } = scene.boardLayout;
+  createRoundedHexagonPath(
+    context,
+    getTilePoint(scene.boardLayout, tile),
+    tileRadius * (1 - TILE_GAP),
+    6,
+    0,
+  );
+  context.fillStyle = withAlpha(palette.pieceShadow, BLOCKED_TILE_SHADE);
+  context.fill();
+}
+
+function drawTouchedTiles(
+  context: CanvasRenderingContext2D,
+  scene: DynamicScene,
+  palette: BoardPalette,
+) {
+  const corner = scene.targets.find(
+    ({ asset, highlighted }) => highlighted && (asset === "city" || asset === "settlement"),
+  );
+  if (!corner) {
+    return;
+  }
+
+  const { tileRadius } = scene.boardLayout;
+  const radius = tileRadius * (1 - TILE_GAP);
+  for (const tile of scene.tiles) {
+    const point = getTilePoint(scene.boardLayout, tile);
+    const distance = Math.hypot(point.x - corner.point.x, point.y - corner.point.y);
+    if (distance > tileRadius * 1.1) {
+      continue;
+    }
+
+    const glow = context.createRadialGradient(
+      point.x,
+      point.y,
+      radius * 0.45,
+      point.x,
+      point.y,
+      radius,
+    );
+    glow.addColorStop(0, withAlpha(palette.highlight, 0));
+    glow.addColorStop(1, withAlpha(palette.highlight, 0.8));
+    createRoundedHexagonPath(context, point, radius, 6, 0);
+    context.fillStyle = glow;
+    context.fill();
+    if (tile.numberToken !== null) {
+      drawNumberToken(context, tile.numberToken, point, tileRadius, palette, TOUCHED_TOKEN_SCALE);
+    }
   }
 }
 
@@ -714,6 +775,37 @@ function drawDock(
   context.restore();
 }
 
+const tintedShips = new Map<string, HTMLCanvasElement>();
+
+function getTintedShip(ship: HTMLImageElement, color: string): HTMLCanvasElement {
+  const cached = tintedShips.get(color);
+  if (cached) {
+    return cached;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = ship.naturalWidth;
+  canvas.height = ship.naturalHeight;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    return canvas;
+  }
+
+  context.drawImage(ship, 0, 0);
+  context.globalCompositeOperation = "multiply";
+  context.fillStyle = color;
+  context.fillRect(
+    0,
+    canvas.height * (PORT_BOAT_SAIL.centerY - PORT_BOAT_SAIL.height / 2),
+    canvas.width,
+    canvas.height * PORT_BOAT_SAIL.height,
+  );
+  context.globalCompositeOperation = "destination-in";
+  context.drawImage(ship, 0, 0);
+  tintedShips.set(color, canvas);
+  return canvas;
+}
+
 function drawPort(
   context: CanvasRenderingContext2D,
   placement: PortPlacement,
@@ -727,11 +819,18 @@ function drawPort(
   const top = placement.y - height / 2;
 
   if (shipImage) {
+    const ship =
+      trade === "any"
+        ? shipImage
+        : getTintedShip(
+            shipImage,
+            mixColor(palette.terrain[RESOURCE_TERRAIN[trade]], palette.target, 0.58),
+          );
     context.save();
     context.shadowBlur = 6;
     context.shadowColor = withAlpha(palette.pieceShadow, 0.3);
     context.shadowOffsetY = 4;
-    context.drawImage(shipImage, left, top, width, height);
+    context.drawImage(ship, left, top, width, height);
     context.restore();
   }
 
@@ -739,21 +838,31 @@ function drawPort(
   const sailY = top + height * PORT_BOAT_SAIL.centerY;
   const sailWidth = width * PORT_BOAT_SAIL.width;
   const sailHeight = height * PORT_BOAT_SAIL.height;
-  const markX = sailX - sailWidth * 0.22;
-  const markSize = Math.min(sailHeight * 0.82, sailWidth * 0.42);
+  const setRateFont = (size: number) => {
+    context.font = `${Math.round(size)}px ${palette.displayFont}, system-ui, sans-serif`;
+  };
 
   context.save();
   context.fillStyle = palette.plaqueInk;
   context.textAlign = "center";
   context.textBaseline = "middle";
   if (trade === "any") {
-    context.font = `900 ${Math.round(sailHeight * 0.74)}px ui-rounded, system-ui, sans-serif`;
-    context.fillText("?", markX, sailY + 1);
-  } else if (resourceIcon) {
-    context.drawImage(resourceIcon, markX - markSize / 2, sailY - markSize / 2, markSize, markSize);
+    setRateFont(sailHeight * 0.82);
+    context.fillText("3:1", sailX, sailY + 1);
+  } else {
+    const markSize = sailWidth * 0.44;
+    if (resourceIcon) {
+      context.drawImage(
+        resourceIcon,
+        sailX - sailWidth * 0.25 - markSize / 2,
+        sailY - markSize / 2,
+        markSize,
+        markSize,
+      );
+    }
+    setRateFont(sailHeight * 0.64);
+    context.fillText("2:1", sailX + sailWidth * 0.21, sailY + 1);
   }
-  context.font = `900 ${Math.round(sailHeight * 0.46)}px ui-rounded, system-ui, sans-serif`;
-  context.fillText(trade === "any" ? "3:1" : "2:1", sailX + sailWidth * 0.2, sailY + 1);
   context.restore();
 }
 
@@ -924,7 +1033,7 @@ function drawRoadTop(
     const art = getPlayerPieceArt(texture, ROAD_TEXTURE_ASSET_PATH, road.color);
     const band = art.height * 0.4;
     const tileLength = (art.width / band) * width;
-    context.globalAlpha *= 0.55;
+    context.globalAlpha *= 0.22;
     for (let x = -width / 2; x < length + width / 2; x += tileLength) {
       context.drawImage(
         art,
@@ -938,18 +1047,16 @@ function drawRoadTop(
         width,
       );
     }
-    context.globalAlpha /= 0.55;
+    context.globalAlpha /= 0.22;
   }
 
-  context.strokeStyle = withAlpha(mixColor(road.color, palette.pieceShadow, 0.5), 0.85);
-  context.lineWidth = Math.max(1, width * 0.13);
-  const plank = width * 0.9;
-  for (let x = plank * 0.75; x < length - plank * 0.25; x += plank) {
-    context.beginPath();
-    context.moveTo(x, -width / 2);
-    context.lineTo(x, width / 2);
-    context.stroke();
-  }
+  context.strokeStyle = withAlpha(mixColor(road.color, palette.highlight, 0.55), 0.7);
+  context.lineWidth = width * 0.16;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(0, -width * 0.24);
+  context.lineTo(length, -width * 0.24);
+  context.stroke();
   context.restore();
 }
 
@@ -1050,13 +1157,19 @@ function drawTargets(
   scene: DynamicScene,
   images: ReadonlyMap<string, HTMLImageElement | null>,
   palette: BoardPalette,
+  layer: "over-buildings" | "under-buildings",
 ) {
   const { tileRadius } = scene.boardLayout;
-  const ordered = [...scene.targets].sort(
-    (first, second) => Number(Boolean(first.highlighted)) - Number(Boolean(second.highlighted)),
-  );
+  const ordered = scene.targets
+    .filter((target) => target.highlighted || !target.quiet)
+    .sort(
+      (first, second) => Number(Boolean(first.highlighted)) - Number(Boolean(second.highlighted)),
+    );
 
   for (const target of ordered) {
+    if ((target.asset === "road") !== (layer === "under-buildings")) {
+      continue;
+    }
     if (target.asset === "robber") {
       drawRobberTarget(context, target, tileRadius, images.get(ROBBER_ASSET_PATH) ?? null, palette);
     } else if (target.asset === "road") {
@@ -1070,7 +1183,46 @@ function drawTargets(
     } else {
       drawVertexTarget(context, target, tileRadius, images, palette);
     }
+    if (target.armed) {
+      drawConfirmBadge(context, target, tileRadius, palette);
+    }
   }
+}
+
+function drawConfirmBadge(
+  context: CanvasRenderingContext2D,
+  target: BoardCanvasTarget,
+  tileRadius: number,
+  palette: BoardPalette,
+) {
+  const radius = tileRadius * CONFIRM_BADGE_RADIUS;
+  const offset = target.asset === "road" ? 0 : tileRadius * 0.3;
+  context.save();
+  context.translate(target.point.x + offset, target.point.y - offset);
+  context.shadowBlur = 8;
+  context.shadowColor = withAlpha(palette.pieceShadow, 0.5);
+  context.shadowOffsetY = 3;
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.fillStyle = palette.confirm;
+  context.fill();
+  context.shadowColor = withAlpha(palette.pieceShadow, 0);
+  context.lineWidth = radius * 0.16;
+  context.strokeStyle = palette.target;
+  context.stroke();
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  context.lineWidth = radius * 0.26;
+  context.beginPath();
+  context.moveTo(-radius * 0.42, radius * 0.02);
+  context.lineTo(-radius * 0.1, radius * 0.36);
+  context.lineTo(radius * 0.46, -radius * 0.32);
+  context.stroke();
+  context.restore();
+}
+
+function getPreviewAlpha(target: BoardCanvasTarget): number {
+  return target.armed ? TARGET_ARMED_ALPHA : TARGET_PREVIEW_ALPHA;
 }
 
 function drawVertexTarget(
@@ -1094,7 +1246,7 @@ function drawVertexTarget(
     const path = BOARD_PIECE_ART_PATHS[target.asset === "city" ? "city" : "settlement"];
     const art = images.get(path) ?? null;
     if (art) {
-      context.globalAlpha *= TARGET_PREVIEW_ALPHA;
+      context.globalAlpha *= getPreviewAlpha(target);
       drawBuildingArt(
         context,
         getPlayerPieceArt(art, path, accent),
@@ -1135,7 +1287,7 @@ function drawRoadTarget(
     context.strokeStyle = withAlpha(accent, 0.3);
     context.stroke();
     context.restore();
-    drawSeeThrough(context, TARGET_PREVIEW_ALPHA, (layer) =>
+    drawSeeThrough(context, getPreviewAlpha(target), (layer) =>
       drawRoadSegments(
         layer,
         [{ ...road, color: accent }],
@@ -1159,7 +1311,10 @@ function drawRoadTarget(
       width,
       width / 2,
     );
-    context.fillStyle = withAlpha(palette.target, 0.55);
+    context.shadowBlur = 6;
+    context.shadowColor = withAlpha(palette.pieceShadow, 0.55);
+    context.shadowOffsetY = 1.5;
+    context.fillStyle = withAlpha(palette.target, 0.82);
     context.fill();
     context.restore();
   }
@@ -1209,14 +1364,11 @@ function drawMarkerRing(
 ) {
   context.save();
   createPath();
-  context.fillStyle = withAlpha(palette.target, 0.3);
+  context.shadowBlur = 6;
+  context.shadowColor = withAlpha(palette.pieceShadow, 0.55);
+  context.shadowOffsetY = 1.5;
+  context.fillStyle = withAlpha(palette.target, 0.82);
   context.fill();
-  context.lineWidth = 5.5;
-  context.strokeStyle = withAlpha(palette.pieceShadow, 0.78);
-  context.stroke();
-  context.lineWidth = 2.6;
-  context.strokeStyle = palette.target;
-  context.stroke();
   context.restore();
 }
 
@@ -1377,14 +1529,18 @@ function createDynamicSceneKey(scene: DynamicScene): string {
     renderScale: scene.renderScale,
     roads: scene.roads.map(({ edgeKey, playerId }) => [edgeKey, playerId]),
     robberTileId: scene.robberTileId,
-    targets: scene.targets.map(({ angle, asset, disabled, highlighted, point, theme }) => ({
-      angle,
-      asset,
-      disabled,
-      highlighted,
-      point,
-      theme,
-    })),
+    targets: scene.targets.map(
+      ({ angle, armed, asset, disabled, highlighted, point, quiet, theme }) => ({
+        angle,
+        armed,
+        asset,
+        disabled,
+        highlighted,
+        point,
+        quiet,
+        theme,
+      }),
+    ),
     tiles: scene.tiles.map(({ id, numberToken, q, r }) => [id, numberToken, q, r]),
   });
 }

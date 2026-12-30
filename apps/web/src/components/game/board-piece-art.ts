@@ -2,6 +2,12 @@ const KEY_HUE = 300;
 const KEY_HUE_CORE = 28;
 const KEY_HUE_EDGE = 42;
 const KEY_MIN_SATURATION = 0.18;
+const WALL_MIN_LIGHTNESS = 0.55;
+const WALL_FULL_LIGHTNESS = 0.75;
+const WALL_BASE_LIGHTNESS = 0.9;
+const WALL_LIFT = 0.17;
+const WALL_SHADING = 0.75;
+const WALL_SATURATION = 0.92;
 
 const playerArt = new Map<string, HTMLCanvasElement>();
 export function getPlayerPieceArt(
@@ -41,16 +47,23 @@ function recolorKeyPixels(data: Uint8ClampedArray, target: readonly [number, num
     }
 
     const [hue, saturation, lightness] = rgbToHsl(data[index]!, data[index + 1]!, data[index + 2]!);
-    const weight = getKeyWeight(hue, saturation);
+    const roofWeight = getKeyWeight(hue, saturation);
+    const weight = roofWeight || getWallWeight(lightness);
     if (weight === 0) {
       continue;
     }
 
-    const [red, green, blue] = hslToRgb(
-      targetHue,
-      clamp(targetSaturation * Math.min(1.15, saturation / 0.7)),
-      clamp(targetLightness + (lightness - keyLightness)),
-    );
+    const [red, green, blue] = roofWeight
+      ? hslToRgb(
+          targetHue,
+          clamp(targetSaturation * Math.min(1.15, saturation / 0.7)),
+          clamp(targetLightness + (lightness - keyLightness)),
+        )
+      : hslToRgb(
+          targetHue,
+          clamp(targetSaturation * WALL_SATURATION),
+          clamp(targetLightness + WALL_LIFT + (lightness - WALL_BASE_LIGHTNESS) * WALL_SHADING),
+        );
     data[index] = Math.round(data[index]! + (red - data[index]!) * weight);
     data[index + 1] = Math.round(data[index + 1]! + (green - data[index + 1]!) * weight);
     data[index + 2] = Math.round(data[index + 2]! + (blue - data[index + 2]!) * weight);
@@ -67,6 +80,10 @@ function getKeyWeight(hue: number, saturation: number): number {
         : 1 - (distance - KEY_HUE_CORE) / (KEY_HUE_EDGE - KEY_HUE_CORE);
   const saturationWeight = clamp((saturation - KEY_MIN_SATURATION) / 0.12);
   return hueWeight * saturationWeight;
+}
+
+function getWallWeight(lightness: number): number {
+  return clamp((lightness - WALL_MIN_LIGHTNESS) / (WALL_FULL_LIGHTNESS - WALL_MIN_LIGHTNESS));
 }
 
 function getKeyLightness(data: Uint8ClampedArray): number {
