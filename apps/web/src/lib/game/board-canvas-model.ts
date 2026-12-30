@@ -56,6 +56,18 @@ export function createBoardCanvasTargetModels({
   }
 }
 
+const MAP_BUILD_MODES = ["city", "settlement", "road"] as const;
+
+export function createMapBuildTargetModels(
+  game: PlayerGameView,
+  layout: BoardLayout,
+  viewerTheme: PlayerColor,
+): readonly BoardCanvasTargetModel[] {
+  return MAP_BUILD_MODES.flatMap((mode) =>
+    createBoardCanvasTargetModels({ game, layout, mode, viewerTheme }),
+  );
+}
+
 export function resolveBoardTargetMode(
   game: PlayerGameView,
   buildMode: BoardBuildMode,

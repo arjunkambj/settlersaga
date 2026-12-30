@@ -8,6 +8,15 @@
   --player-yellow: #e0b23a;
   --player-pink: #ec6aa0;
 
+  --piece-red: #e8322b;
+  --piece-blue: #1a78f2;
+  --piece-orange: #ff7a12;
+  --piece-green: #0fb863;
+  --piece-purple: #8145ec;
+  --piece-teal: #06a5ae;
+  --piece-yellow: #f2bd0c;
+  --piece-pink: #ee3f90;
+
   --board-plaque-face: #fff8e6;
   --board-plaque-mid: #f9e9ca;
   --board-plaque-edge: #efd5aa;
@@ -17,6 +26,7 @@
   --board-piece-shadow: #0c283a;
   --board-robber-glow: #ffc22d;
   --board-target: #fffdf6;
+  --board-confirm: #1f9d4c;
   --board-window: #ffd97a;
   --board-terrain-desert: #e9cf95;
   --board-terrain-fields: #f9c93a;
@@ -158,6 +168,10 @@
   opacity: 0;
   pointer-events: none;
   animation: board-target-pulse 1.8s ease-out infinite;
+}
+
+.build-target[data-quiet]:not(:disabled)::before {
+  content: none;
 }
 
 .build-target[data-asset="road"]::before {

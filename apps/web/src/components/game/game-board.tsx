@@ -35,6 +35,7 @@ import {
 import { BOARD_VIEWPORT_SCALE, DEFAULT_BOARD_VIEWPORT } from "@/lib/game/board-viewport";
 import {
   createBoardCanvasTargetModels,
+  createMapBuildTargetModels,
   findNearestBoardTarget,
   mapClientPointToBoard,
   resolveBoardTargetMode,
@@ -74,8 +75,19 @@ interface InspectableBoardItemProps {
   onKeyboardNavigate(event: ReactKeyboardEvent<HTMLElement>, id: string): void;
 }
 
+const KEYBOARD_NAVIGATION_KEYS = new Set([
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "End",
+  "Home",
+  "Tab",
+]);
+
 export function GameBoard({
   buildMode,
+  canBuildFromMap,
   game,
   longestRoadByPlayerId,
   onCancelBuildMode,
@@ -85,6 +97,7 @@ export function GameBoard({
   screenPointsRef,
 }: {
   buildMode: BoardBuildMode;
+  canBuildFromMap: boolean;
   game: PlayerGameView;
   longestRoadByPlayerId: ReadonlyMap<string, number>;
   onCancelBuildMode(): void;
@@ -146,23 +159,30 @@ export function GameBoard({
   );
   const inspectionOrder = useMemo(() => [...inspectionById.keys()], [inspectionById]);
   const targetMode = resolveBoardTargetMode(game, buildMode);
+  const isMapBuild = targetMode === null && canBuildFromMap;
   const boardTargets = useMemo(
     () =>
-      createBoardCanvasTargetModels({
-        game,
-        layout: boardLayout,
-        mode: targetMode,
-        viewerTheme,
-      }),
-    [boardLayout, game, targetMode, viewerTheme],
+      isMapBuild
+        ? createMapBuildTargetModels(game, boardLayout, viewerTheme)
+        : createBoardCanvasTargetModels({
+            game,
+            layout: boardLayout,
+            mode: targetMode,
+            viewerTheme,
+          }),
+    [boardLayout, game, isMapBuild, targetMode, viewerTheme],
   );
   const firstBoardTargetId = boardTargets[0]?.id ?? null;
   const [focusedTargetId, setFocusedTargetId] = useState<string | null>(null);
   const [hoveredTargetId, setHoveredTargetId] = useState<string | null>(null);
   const [keyboardTargetId, setKeyboardTargetId] = useState<string | null>(null);
-  const activeTargetId = boardTargets.some((target) => target.id === hoveredTargetId)
-    ? hoveredTargetId
-    : focusedTargetId;
+  const [armedTargetId, setArmedTargetId] = useState<string | null>(null);
+  const lastPointerTypeRef = useRef("mouse");
+  const navigatesByKeyboardRef = useRef(false);
+  const activeTargetId =
+    [hoveredTargetId, armedTargetId, focusedTargetId].find((id) =>
+      boardTargets.some((target) => target.id === id),
+    ) ?? null;
   const effectiveKeyboardTargetId = boardTargets.some((target) => target.id === keyboardTargetId)
     ? keyboardTargetId
     : firstBoardTargetId;
@@ -170,10 +190,12 @@ export function GameBoard({
     () =>
       boardTargets.map((target) => ({
         ...target,
+        armed: target.id === activeTargetId && target.id === armedTargetId,
         disabled: pending,
         highlighted: target.id === activeTargetId,
+        quiet: isMapBuild,
       })),
-    [activeTargetId, boardTargets, pending],
+    [activeTargetId, armedTargetId, boardTargets, isMapBuild, pending],
   );
   const boardPlaneRef = useRef<HTMLDivElement>(null);
   const {
@@ -272,6 +294,44 @@ export function GameBoard({
     }
   }, [boardShellRef, firstBoardTargetId, game.actionNumber, onPlacementExit, pending, targetMode]);
 
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (KEYBOARD_NAVIGATION_KEYS.has(event.key)) {
+        navigatesByKeyboardRef.current = true;
+      }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      navigatesByKeyboardRef.current = false;
+      lastPointerTypeRef.current = event.pointerType;
+      if (!(event.target instanceof Element && event.target.closest(".build-target"))) {
+        setArmedTargetId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("pointerdown", onPointerDown, true);
+    };
+  }, []);
+
+  const hoverTarget = (id: string | null) => {
+    setHoveredTargetId(id);
+    if (id !== null) {
+      setArmedTargetId((armedId) => (armedId === id ? armedId : null));
+    }
+  };
+
+  const chooseTarget = (target: BoardCanvasTargetModel, byKeyboard: boolean) => {
+    const needsSecondPress = !byKeyboard && (isMapBuild || lastPointerTypeRef.current === "touch");
+    if (needsSecondPress && armedTargetId !== target.id) {
+      setArmedTargetId(target.id);
+      return;
+    }
+    setArmedTargetId(null);
+    onCommand(target.command, target.successMessage);
+  };
+
   const inspectBoardItem = (id: string | null) => {
     if (id !== null && isInteracting()) {
       return;
@@ -332,9 +392,12 @@ export function GameBoard({
       return;
     }
 
-    if (event.key === "Escape" && buildMode !== null) {
+    if (event.key === "Escape" && (buildMode !== null || armedTargetId !== null)) {
       event.preventDefault();
-      onCancelBuildMode();
+      setArmedTargetId(null);
+      if (buildMode !== null) {
+        onCancelBuildMode();
+      }
     }
   };
 
@@ -410,26 +473,29 @@ export function GameBoard({
             {boardTargets.map((target) => (
               <BuildTarget
                 disabled={pending}
-                isKeyboardTarget={target.id === effectiveKeyboardTargetId}
+                isKeyboardTarget={!isMapBuild && target.id === effectiveKeyboardTargetId}
                 key={target.id}
                 onClick={(event) => {
-                  const selectedTarget =
-                    event.detail === 0
+                  const byKeyboard = event.detail === 0;
+                  chooseTarget(
+                    byKeyboard
                       ? target
-                      : (findPointerTarget(event.clientX, event.clientY) ?? target);
-                  onCommand(selectedTarget.command, selectedTarget.successMessage);
+                      : (findPointerTarget(event.clientX, event.clientY) ?? target),
+                    byKeyboard,
+                  );
                 }}
                 onFocus={(id) => {
-                  setFocusedTargetId(id);
+                  setFocusedTargetId(navigatesByKeyboardRef.current ? id : null);
                   if (id) {
                     setKeyboardTargetId(id);
                   }
                 }}
-                onHover={setHoveredTargetId}
+                onHover={hoverTarget}
                 onKeyboardNavigate={navigateBuildTargets}
                 onPointerMove={(clientX, clientY) => {
-                  setHoveredTargetId(findPointerTarget(clientX, clientY)?.id ?? null);
+                  hoverTarget(findPointerTarget(clientX, clientY)?.id ?? null);
                 }}
+                quiet={isMapBuild}
                 target={target}
                 tileRadius={boardLayout.tileRadius}
               />
@@ -543,6 +609,7 @@ function BuildTarget({
   onHover,
   onKeyboardNavigate,
   onPointerMove,
+  quiet,
   target,
   tileRadius,
 }: {
@@ -553,16 +620,19 @@ function BuildTarget({
   onHover(id: string | null): void;
   onKeyboardNavigate(event: ReactKeyboardEvent<HTMLButtonElement>, id: string): void;
   onPointerMove(clientX: number, clientY: number): void;
+  quiet: boolean;
   target: BoardCanvasTargetModel;
   tileRadius: number;
 }) {
   const robberSize = target.asset === "robber" ? tileRadius * ROBBER_SIZE : null;
   return (
     <button
+      aria-hidden={quiet || undefined}
       aria-label={target.label}
       className="build-target"
       data-asset={target.asset}
       data-board-target-id={target.id}
+      data-quiet={quiet || undefined}
       disabled={disabled}
       onBlur={() => onFocus(null)}
       onClick={onClick}

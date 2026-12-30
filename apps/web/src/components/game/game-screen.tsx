@@ -334,6 +334,12 @@ export function GameScreen({
     buildMode !== null && boardTargetMode === buildMode && !PHASE_PLACEMENTS.has(game.phase.kind)
       ? getPlacementLabel(buildMode)
       : null;
+  const canBuildFromMap =
+    isViewerTurn &&
+    isConnected &&
+    !isPaused &&
+    game.phase.kind === "build_and_trade" &&
+    game.tradeOffer === null;
   const changeBuildMode = (mode: BoardBuildMode) => {
     if (isPaused) {
       showPausedNotice();
@@ -416,6 +422,7 @@ export function GameScreen({
 
             <GameBoard
               buildMode={buildMode}
+              canBuildFromMap={canBuildFromMap}
               game={game}
               longestRoadByPlayerId={longestRoadByPlayerId}
               onCancelBuildMode={() => setBuildSelection(null)}
