@@ -22,6 +22,7 @@ import {
 } from "@/lib/audio-settings";
 import {
   browserStorage,
+  hasPlayerSession,
   type PlayerSession,
   readPlayerSession,
   writePlayerSession,
@@ -61,6 +62,9 @@ const AppSessionContext = createContext<AppSessionContextValue | null>(null);
 export const PreviewAppSessionProvider = AppSessionContext.Provider;
 
 const canPlay = (claims: AuthClaims) => claims.isAnonymous || !claims.isRestricted;
+
+const choseToPlay = (claims: AuthClaims) =>
+  !claims.isAnonymous || hasPlayerSession(browserStorage, claims.id);
 
 const getDefaultDisplayName = (claims: AuthClaims) =>
   claims.isAnonymous
@@ -120,7 +124,7 @@ export function AppSessionProvider({
           from: "token",
           or: "anonymous-if-exists",
         });
-        if (!cancelled && partial) {
+        if (!cancelled && partial && choseToPlay(partial)) {
           setLoadedUser(partial);
         }
       } catch {}
@@ -128,7 +132,7 @@ export function AppSessionProvider({
       try {
         const currentUser = await getCurrentUser();
         if (!cancelled) {
-          setLoadedUser(currentUser);
+          setLoadedUser(currentUser && choseToPlay(currentUser) ? currentUser : null);
         }
       } catch {
         if (!cancelled) {

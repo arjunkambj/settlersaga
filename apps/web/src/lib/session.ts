@@ -34,6 +34,10 @@ export function isRoomCode(value: string): boolean {
   return ROOM_CODE_PATTERN.test(value);
 }
 
+export function hasPlayerSession(storage: Pick<Storage, "getItem">, userId: string): boolean {
+  return parseStoredSession(storage.getItem(SESSION_STORAGE_KEY))?.userId === userId;
+}
+
 export function readPlayerSession(
   storage: Pick<Storage, "getItem">,
   userId: string,
