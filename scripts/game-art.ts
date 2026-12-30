@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { existsSync } from "node:fs";
+import { accessSync, constants, lstatSync, statSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -235,6 +235,27 @@ function estimateUsd(usage: Usage): number {
   );
 }
 
+function validateOutputs(outputs: string[], force: boolean): void {
+  for (const file of outputs) {
+    const destination = lstatSync(file, { throwIfNoEntry: false });
+    if (destination) {
+      if (!destination.isFile()) fail(`output must be a regular file: ${file}`);
+      if (!force) fail(`would overwrite ${file}. Pass --force to replace it`);
+      accessSync(file, constants.W_OK);
+      continue;
+    }
+
+    let parent = path.dirname(file);
+    while (!lstatSync(parent, { throwIfNoEntry: false })) {
+      const next = path.dirname(parent);
+      if (next === parent) fail(`cannot find output directory: ${parent}`);
+      parent = next;
+    }
+    if (!statSync(parent).isDirectory()) fail(`expected a directory: ${parent}`);
+    accessSync(parent, constants.W_OK | constants.X_OK);
+  }
+}
+
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -271,6 +292,8 @@ async function main(): Promise<void> {
   if (command !== "generate" && command !== "edit") {
     fail(`unknown command "${command}"; use generate or edit`);
   }
+  if (positionals.length > 1)
+    fail("unexpected extra arguments. Quote prompts and paths with spaces");
 
   if (values.prompt && values["prompt-file"]) fail("use --prompt or --prompt-file, not both");
   const prompt = values["prompt-file"]
@@ -278,7 +301,9 @@ async function main(): Promise<void> {
     : values.prompt?.trim();
   if (!prompt) fail("a prompt is required (--prompt or --prompt-file)");
   if (!values.out) fail("--out is required");
-  if (/[\\/]$/.test(values.out)) fail("--out must name a file, not a directory");
+  if (/(?:^|[\\/])\.{0,2}$/.test(values.out) || !path.basename(values.out).trim()) {
+    fail("--out must name a file");
+  }
 
   const suffix = path.extname(values.out);
   if (suffix === ".") fail("--out needs a file name or a supported extension");
@@ -321,7 +346,10 @@ async function main(): Promise<void> {
     if (format === "svg") fail("svg output works only with generate");
     if (values.mask && values.markup) fail("use --mask or --markup, not both");
     for (const file of [...images, values.mask, values.markup]) {
-      if (file && !existsSync(file)) fail(`file not found: ${file}`);
+      if (file === undefined) continue;
+      if (!statSync(file, { throwIfNoEntry: false })?.isFile())
+        fail(`expected an input file: ${file}`);
+      accessSync(file, constants.R_OK);
     }
     if (values.markup && path.extname(values.markup).toLowerCase() !== ".png") {
       fail("--markup must be a transparent PNG");
@@ -337,10 +365,7 @@ async function main(): Promise<void> {
   const outputs = Array.from({ length: n }, (_, index) =>
     n === 1 ? `${base}${fileExtension}` : `${base}-${index + 1}${fileExtension}`,
   );
-  const existing = outputs.filter((file) => existsSync(file));
-  if (existing.length && !values.force) {
-    fail(`would overwrite ${existing.join(", ")}; pass --force to replace`);
-  }
+  validateOutputs(outputs, values.force ?? false);
 
   const fields: Record<string, string | number> = { model, prompt, output_format: format };
   if (quality) fields.quality = quality;
@@ -377,6 +402,7 @@ async function main(): Promise<void> {
 
   const apiKey = await readApiKey();
   if (!apiKey) fail("OPENAI_API_KEY is empty; paste your key into apps/web/.env.local");
+  await mkdir(path.dirname(values.out), { recursive: true });
 
   let body: string | FormData;
   if (command === "generate") {
@@ -397,7 +423,6 @@ async function main(): Promise<void> {
 
   for (const [index, item] of result.data.slice(0, outputs.length).entries()) {
     const file = outputs[index]!;
-    await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, Buffer.from(item.b64_json, "base64"), {
       flag: values.force ? "w" : "wx",
     });
