@@ -53,6 +53,7 @@ import { ResourceHand } from "./resource-hand";
 import { ActiveTradeOffer } from "./trade-center";
 import { TurnCard } from "./turn-card";
 import { useAttentionTitle, type AttentionRequest } from "./use-attention-title";
+import { useGameShortcuts } from "./use-game-shortcuts";
 import { useMediaQuery } from "./use-media-query";
 import { useRollOutcome } from "./use-roll-outcome";
 import { WinOverlay } from "./win-overlay";
@@ -317,6 +318,7 @@ export function GameScreen({
   };
 
   const isViewerTurn = activePlayer.id === me.id;
+  useGameShortcuts();
   useAttentionTitle(isPaused || !isConnected ? null : getAttentionRequest(game, isViewerTurn));
   const phaseCopy = getDockPhaseCopy(game, getPhaseCopy(game), rollOutcome);
   const latestEvent = events.at(-1)?.text;

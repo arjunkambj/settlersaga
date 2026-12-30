@@ -69,6 +69,7 @@ const PREVIEW_SESSION: AppSessionContextValue = {
   error: "",
   exitRoomLocally: () => undefined,
   isGuest: true,
+  loadPlayerRecord: async () => ({ bestWinStreak: 3, gamesPlayed: 12, gamesWon: 5 }),
   onAudioSettingsChange: () => undefined,
   onDisplayNameChange: async () => undefined,
   pendingAction: null,
@@ -601,6 +602,7 @@ function createPreviewState({
     {
       ...state,
       activePlayerId,
+      diceRollCounts: [1, 2, 3, 5, 6, 8, 7, 3, 4, 1, 1],
       lastDiceRoll: showActions ? { first: 3, second: 5, sum: 8 } : null,
       phase: showActions ? { kind: "build_and_trade" } : { kind: "roll" },
       turnNumber: 5,

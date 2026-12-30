@@ -8,6 +8,7 @@ import {
   RESOURCE_PORT_TRADE_RATIO,
   TERRAIN_RESOURCE,
 } from "./constants";
+import { countDiceRoll } from "./dice";
 import { reconcileLargestArmyAward } from "./largest-army";
 import { reconcileLongestRoadAward } from "./longest-road";
 import { getGameMapDefinition } from "./maps";
@@ -681,7 +682,13 @@ function rollDice(state: GameState): GameState {
   }
 
   const { balancedDiceBag, randomIndex, roll } = drawDice(state);
-  const rolled: GameState = { ...state, balancedDiceBag, lastDiceRoll: roll, randomIndex };
+  const rolled: GameState = {
+    ...state,
+    balancedDiceBag,
+    diceRollCounts: countDiceRoll(state.diceRollCounts, roll.sum),
+    lastDiceRoll: roll,
+    randomIndex,
+  };
 
   if (roll.sum !== 7) {
     return { ...distributeResourcesForRoll(rolled, roll.sum), phase: { kind: "build_and_trade" } };

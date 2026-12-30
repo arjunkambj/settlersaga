@@ -3,6 +3,7 @@ import type { GameCommand, GameState } from "@settersaga/game";
 import type { Id } from "../_generated/dataModel";
 import { commandEventKind, serializeCommand } from "./commands";
 import { fail } from "./errors";
+import { recordFinishedGame } from "./playerRecords";
 import { requireCurrentSession } from "./roomQueries";
 import { scheduleNextAutomatedAction } from "./scheduling";
 import { serializeGameState } from "./storage";
@@ -114,7 +115,10 @@ export async function persistAppliedCommand(
       text,
     }),
     ...(nextState.phase.kind === "finished"
-      ? [ctx.db.patch("rooms", game.roomId, { status: "finished", updatedAt: now })]
+      ? [
+          ctx.db.patch("rooms", game.roomId, { status: "finished", updatedAt: now }),
+          recordFinishedGame(ctx, game.roomId, nextState.winnerPlayerId),
+        ]
       : []),
   ]);
 }

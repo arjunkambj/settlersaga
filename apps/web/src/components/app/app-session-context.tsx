@@ -3,6 +3,7 @@
 import type { CurrentUser } from "@hexclave/js";
 import { api } from "@settersaga/backend/convex/_generated/api";
 import { useConvex, useMutation } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
@@ -34,6 +35,8 @@ type AuthClaims = Pick<
 > &
   Partial<Pick<CurrentUser, "profileImageUrl">>;
 
+export type PlayerRecord = FunctionReturnType<typeof api.players.getRecord>;
+
 export interface AppSessionContextValue {
   accountLabel: string;
   audioSettings: AudioSettings;
@@ -42,6 +45,7 @@ export interface AppSessionContextValue {
   error: string;
   exitRoomLocally: (code: string) => void;
   isGuest: boolean;
+  loadPlayerRecord: () => Promise<PlayerRecord>;
   onAudioSettingsChange: (settings: AudioSettings) => void;
   onDisplayNameChange: (value: string) => Promise<void>;
   pendingAction: PendingAction;
@@ -265,6 +269,11 @@ export function AppSessionProvider({
     [],
   );
 
+  const loadPlayerRecord = useCallback(
+    async () => await convex.query(api.players.getRecord, {}),
+    [convex],
+  );
+
   const playAsGuest = async () => {
     setGuest(await getHexclaveClientApp().getUser({ or: "anonymous" }));
   };
@@ -326,6 +335,7 @@ export function AppSessionProvider({
     error,
     exitRoomLocally,
     isGuest: claims.isAnonymous,
+    loadPlayerRecord,
     onAudioSettingsChange: updateAudioSettings,
     onDisplayNameChange: updateDisplayName,
     pendingAction,

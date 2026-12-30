@@ -77,6 +77,14 @@ export default defineSchema({
     .index("by_room_id", ["roomId"])
     .index("by_room_and_auth_user_id", ["roomId", "authUserId"]),
 
+  playerRecords: defineTable({
+    authUserId: v.string(),
+    bestWinStreak: v.number(),
+    gamesPlayed: v.number(),
+    gamesWon: v.number(),
+    winStreak: v.number(),
+  }).index("by_auth_user_id", ["authUserId"]),
+
   presence: defineTable({
     authUserId: v.string(),
     lastSeenAt: v.number(),
