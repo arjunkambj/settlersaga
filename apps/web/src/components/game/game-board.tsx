@@ -82,8 +82,13 @@ const KEYBOARD_NAVIGATION_KEYS = new Set([
   "ArrowRight",
   "ArrowUp",
   "End",
+  "Enter",
   "Home",
   "Tab",
+  " ",
+  "c",
+  "r",
+  "s",
 ]);
 
 export function GameBoard({
@@ -290,6 +295,8 @@ export function GameBoard({
     }
 
     if (targetMode !== null && firstBoardTargetId !== null) {
+      setFocusedTargetId(navigatesByKeyboardRef.current ? firstBoardTargetId : null);
+      setKeyboardTargetId(firstBoardTargetId);
       focusBoardElement(boardShellRef.current, "data-board-target-id", firstBoardTargetId);
     } else if (previous?.mode) {
       onPlacementExit(previous.mode);
@@ -298,7 +305,8 @@ export function GameBoard({
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (KEYBOARD_NAVIGATION_KEYS.has(event.key)) {
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (!event.altKey && !event.ctrlKey && !event.metaKey && KEYBOARD_NAVIGATION_KEYS.has(key)) {
         navigatesByKeyboardRef.current = true;
       }
     };

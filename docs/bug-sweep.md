@@ -129,7 +129,11 @@ Items 1–66 record the first two rounds of fixes. The third round starts at 67.
 97. The art command ignored extra arguments and could misread a path ending in a dot segment. It rejects both.
 98. A bad input or unusable output path could waste a paid request. The command checks files and prepares the output directory first.
 99. A desktop address containing credentials could leave the app retrying indefinitely. The build rejects it.
-100. The macOS build could finish without an app icon. It now packages the existing game logo.
+100.  The macOS build could finish without an app icon. It now packages the existing game logo.
+
+### Map shortcuts
+
+101. After a mouse click, starting a build with R, S or C could leave the first spot focused but invisible. These shortcuts now highlight the keyboard selection before Enter places a piece.
 
 ## Verification
 
