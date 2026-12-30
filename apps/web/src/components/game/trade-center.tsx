@@ -32,11 +32,11 @@ import { ACTION_ICON_ASSET_PATHS } from "@/constants/game/card-assets";
 import { RESOURCE_LABELS } from "@/constants/game/labels";
 import { isShownBesideControl, type SendCommand } from "@/lib/game/command-errors";
 import { formatInventory, getBankRates, getMissingInventory } from "@/lib/game/resources";
-import { getPlayerHudOrder } from "@/lib/game/view";
+import { getShortPlayerName, getPlayerHudOrder } from "@/lib/game/view";
 
 import { ActionTile, TileArt } from "./action-tile";
 import { DockPortrait } from "./dock-portrait";
-import { ResourceCardRow, ResourcePalette, ResourceTray } from "./dock-resource";
+import { ResourceCardRow, ResourcePicker } from "./dock-resource";
 import { DockSheet, DockStatus } from "./dock-sheet";
 import { useHandDock } from "./hand-dock";
 
@@ -50,8 +50,10 @@ export function TradeCenter({
   me,
   onCommand,
   onLockedPress,
+  onOpen,
   onPausedAction,
   pending,
+  suspended,
 }: {
   game: PlayerGameView;
   isPaused: boolean;
@@ -59,12 +61,17 @@ export function TradeCenter({
   me: PrivatePlayerState;
   onCommand: SendCommand;
   onLockedPress(reason: string): void;
+  onOpen(): void;
   onPausedAction(): void;
   pending: boolean;
+  suspended: boolean;
 }) {
   const tileRef = useRef<HTMLDivElement>(null);
   const [openTurn, setOpenTurn] = useState<number | null>(null);
   const tradeOfferOpen = game.tradeOffer !== null;
+  if (suspended && openTurn !== null) {
+    setOpenTurn(null);
+  }
   const isOpen = openTurn === game.turnNumber && !tradeOfferOpen && lockReason === undefined;
 
   const closeComposer = useCallback(() => {
@@ -113,6 +120,7 @@ export function TradeCenter({
           } else if (isOpen) {
             closeComposer();
           } else {
+            onOpen();
             setOpenTurn(game.turnNumber);
           }
         }}
@@ -167,6 +175,7 @@ function TradeComposer({
   const [sending, setSending] = useState<"bank" | "offer" | null>(null);
   const [bankRejection, setBankRejection] = useState<string | null>(null);
   const bankResourceCount = getGameMapDefinition(game.settings.map).bankResourceCount;
+  const bankRates = getBankRates(game.board, me.id);
   const missing = getMissingInventory(give, me.resources);
   const canAfford = totalResources(missing) === 0;
   const hasGive = totalResources(give) > 0;
@@ -268,40 +277,6 @@ function TradeComposer({
     <DockSheet
       footer={
         <>
-          {legal.canProposeTrade ? (
-            <div aria-labelledby="trade-recipients-label" className="game-trade-ask" role="group">
-              <span className="game-trade-side-label" id="trade-recipients-label">
-                Ask
-              </span>
-              {opponents.map((player) => {
-                const selected = recipientPlayerIds.includes(player.id);
-                return (
-                  <Tooltip
-                    key={player.id}
-                    label={`${player.displayName}: ${selected ? "will get this offer" : "left out"}`}
-                    side="top"
-                  >
-                    <button
-                      aria-label={player.displayName}
-                      aria-pressed={selected}
-                      className="game-trade-recipient"
-                      disabled={busy}
-                      onClick={() =>
-                        setRecipientPlayerIds((current) =>
-                          selected
-                            ? current.filter((playerId) => playerId !== player.id)
-                            : [...current, player.id],
-                        )
-                      }
-                      type="button"
-                    >
-                      <DockPortrait player={player} />
-                    </button>
-                  </Tooltip>
-                );
-              })}
-            </div>
-          ) : null}
           <Button
             aria-describedby="trade-composer-status"
             disabled={busy || !matchingBankTrade}
@@ -310,14 +285,14 @@ function TradeComposer({
             variant={matchingBankTrade ? "game-gold" : "game-secondary"}
           >
             {sending === "bank" ? <Spinner /> : <Icon aria-hidden="true" icon={storeIcon} />}
-            {matchingBankTrade ? `Bank ${matchingBankTrade.ratio}:1` : "Bank"}
+            {matchingBankTrade ? `Bank ${matchingBankTrade.ratio}:1` : "Bank trade"}
           </Button>
           <Button
             aria-describedby="trade-composer-status"
             disabled={busy || !canSendOffer}
             onClick={() => void sendOffer()}
             size="game-md"
-            variant={matchingBankTrade ? "game-secondary" : "game-gold"}
+            variant={matchingBankTrade ? "game-secondary" : "game-go"}
           >
             {sending === "offer" ? <Spinner /> : <Icon aria-hidden="true" icon={handshakeIcon} />}
             Send offer
@@ -325,6 +300,7 @@ function TradeComposer({
         </>
       }
       id={TRADE_COMPOSER_ID}
+      keeps="nothing"
       onClose={onClose}
       sheetRef={focusOnAttach}
       title="Trade"
@@ -335,48 +311,74 @@ function TradeComposer({
           <h3 className="game-trade-side-label" id="trade-give-label">
             You give
           </h3>
-          <ResourceTray
-            cards={give}
+          <ResourcePicker
+            canAdd={(resource) => want[resource] === 0 && give[resource] < me.resources[resource]}
             disabled={busy}
-            emptyText="Tap cards in your hand"
-            label="Cards you give"
+            held={me.resources}
+            label="Cards you give, with the bank's rate"
+            note={(resource) => `${bankRates[resource]}:1`}
+            onAdd={addGive}
             onRemove={(resource) => change(setGive, resource, -1)}
+            quantities={give}
           />
-          <p className="game-trade-rate">{formatBankRates(getBankRates(game.board, me.id))}</p>
         </section>
         <Icon aria-hidden="true" className="game-trade-arrow" icon={arrowRightIcon} />
         <section aria-labelledby="trade-get-label" className="game-trade-side">
           <h3 className="game-trade-side-label" id="trade-get-label">
             You get
           </h3>
-          <ResourceTray
-            cards={want}
-            disabled={busy}
-            emptyText="Tap a card below"
-            label="Cards you get"
-            onRemove={(resource) => change(setWant, resource, -1)}
-          />
-          <ResourcePalette
+          <ResourcePicker
             canAdd={(resource) => give[resource] === 0 && want[resource] < bankResourceCount}
             disabled={busy}
-            label="Add a card you get"
+            label="Cards you get"
             onAdd={(resource) => change(setWant, resource, 1)}
+            onRemove={(resource) => change(setWant, resource, -1)}
+            quantities={want}
           />
         </section>
       </div>
+      {legal.canProposeTrade ? (
+        <div aria-labelledby="trade-recipients-label" className="game-trade-ask" role="group">
+          <span className="game-trade-side-label" id="trade-recipients-label">
+            Ask
+          </span>
+          {opponents.map((player) => {
+            const selected = recipientPlayerIds.includes(player.id);
+            return (
+              <Tooltip
+                key={player.id}
+                label={`${player.displayName}: ${selected ? "will get this offer" : "left out"}`}
+                side="top"
+              >
+                <button
+                  aria-label={player.displayName}
+                  aria-pressed={selected}
+                  className="game-trade-recipient"
+                  disabled={busy}
+                  onClick={() =>
+                    setRecipientPlayerIds((current) =>
+                      selected
+                        ? current.filter((playerId) => playerId !== player.id)
+                        : [...current, player.id],
+                    )
+                  }
+                  type="button"
+                >
+                  <DockPortrait player={player} />
+                  <span className="game-trade-recipient-name">
+                    {getShortPlayerName(player.displayName)}
+                  </span>
+                </button>
+              </Tooltip>
+            );
+          })}
+        </div>
+      ) : null}
       <DockStatus id="trade-composer-status" tone={status.tone}>
         {status.text}
       </DockStatus>
     </DockSheet>
   );
-}
-
-function formatBankRates(rates: Readonly<Record<ResourceType, number>>): string {
-  const base = Math.max(...RESOURCE_ORDER.map((resource) => rates[resource]));
-  const better = RESOURCE_ORDER.filter((resource) => rates[resource] < base).map(
-    (resource) => `${RESOURCE_LABELS[resource]} ${rates[resource]} for 1`,
-  );
-  return [`Bank: ${base} for 1`, ...better].join(" · ");
 }
 
 function getComposerStatus({
@@ -444,10 +446,10 @@ function getComposerStatus({
     return { text: "You can't offer trades right now", tone: "neutral" };
   }
   if (!hasGive && !hasWant) {
-    return { text: "Tap cards in your hand to give them", tone: "neutral" };
+    return { text: "Pick the cards you want to give", tone: "neutral" };
   }
   if (!hasGive) {
-    return { text: "Tap cards in your hand to give them", tone: "neutral" };
+    return { text: "Pick the cards you want to give", tone: "neutral" };
   }
   if (!hasWant) {
     return { text: "Now tap what you want to get", tone: "neutral" };
@@ -455,8 +457,12 @@ function getComposerStatus({
   if (!hasRecipients) {
     return { text: "Pick who to ask", tone: "neutral" };
   }
+  const ready = `Ready to offer ${formatInventory(give)} for ${formatInventory(want)}`;
   return {
-    text: `Ready: ${formatInventory(give)} for ${formatInventory(want)}`,
+    text:
+      onlyGive && otherGives.length === 0 && bankRatio && give[onlyGive] < bankRatio
+        ? `${ready}. The bank needs ${bankRatio} ${RESOURCE_LABELS[onlyGive]}`
+        : ready,
     tone: "ready",
   };
 }
@@ -614,7 +620,7 @@ export function ActiveTradeOffer({
                 )
               }
               size="game-md"
-              variant="game-secondary"
+              variant="game-danger"
             >
               {isSending("decline") ? <Spinner /> : <Icon aria-hidden="true" icon={closeIcon} />}
               Decline
@@ -647,7 +653,7 @@ export function ActiveTradeOffer({
                 )
               }
               size="game-md"
-              variant="game-gold"
+              variant="game-go"
             >
               {isSending("accept") ? <Spinner /> : <Icon aria-hidden="true" icon={checkIcon} />}
               Accept
@@ -672,19 +678,24 @@ export function ActiveTradeOffer({
         ) : undefined
       }
       id={TRADE_OFFER_ID}
+      keeps={role === "proposer" ? "nothing" : "hand"}
       key={offer.offerActionNumber}
       sheetRef={focusIfInvolved}
       title={
-        role === "proposer" ? "Your offer" : role === "recipient" ? "Trade offer" : "Crew trade"
+        role === "proposer"
+          ? "Your offer"
+          : compact
+            ? "Crew trade"
+            : `${getShortPlayerName(proposerName)} wants to trade`
       }
       titleId="trade-offer-title"
     >
-      {role === "proposer" ? null : (
+      {compact ? (
         <p className="game-trade-lead">
           {proposer ? <DockPortrait player={proposer} /> : null}
-          <span>{getOfferLead({ compact, offer, proposerName, role })}</span>
+          <span>{getOfferLead({ offer, proposerName, role })}</span>
         </p>
-      )}
+      ) : null}
       {compact ? null : (
         <div className="game-trade-sides">
           <TradeSide inventory={youGive} label="You give" shortOf={shortOf} />
@@ -847,7 +858,7 @@ function TradeCounterRow({
           disabled={disabled || !canTrade}
           onClick={onTrade}
           size="game-sm"
-          variant="game-gold"
+          variant="game-go"
         >
           {sending ? <Spinner /> : <Icon aria-hidden="true" icon={handshakeIcon} />}
           Trade
@@ -930,7 +941,7 @@ function CounterComposer({
             disabled={disabled || status.tone !== "ready"}
             onClick={() => onSend(youGet, youGive)}
             size="game-md"
-            variant="game-gold"
+            variant="game-go"
           >
             {sending ? <Spinner /> : <Icon aria-hidden="true" icon={counterIcon} />}
             Send counter
@@ -938,6 +949,7 @@ function CounterComposer({
         </>
       }
       id={TRADE_OFFER_ID}
+      keeps="nothing"
       onClose={onBack}
       sheetRef={focusOnAttach}
       title="Counter-offer"
@@ -948,12 +960,16 @@ function CounterComposer({
           <h3 className="game-trade-side-label" id="trade-counter-give-label">
             You give
           </h3>
-          <ResourceTray
-            cards={youGive}
+          <ResourcePicker
+            canAdd={(resource) =>
+              youGet[resource] === 0 && youGive[resource] < me.resources[resource]
+            }
             disabled={disabled}
-            emptyText="Tap cards in your hand"
+            held={me.resources}
             label="Cards you give"
+            onAdd={(resource) => change(setYouGive, resource, 1)}
             onRemove={(resource) => change(setYouGive, resource, -1)}
+            quantities={youGive}
           />
         </section>
         <Icon aria-hidden="true" className="game-trade-arrow" icon={arrowRightIcon} />
@@ -961,18 +977,13 @@ function CounterComposer({
           <h3 className="game-trade-side-label" id="trade-counter-get-label">
             You get
           </h3>
-          <ResourceTray
-            cards={youGet}
-            disabled={disabled}
-            emptyText="Tap a card below"
-            label="Cards you get"
-            onRemove={(resource) => change(setYouGet, resource, -1)}
-          />
-          <ResourcePalette
+          <ResourcePicker
             canAdd={(resource) => youGive[resource] === 0 && youGet[resource] < bankResourceCount}
             disabled={disabled}
-            label="Add a card you get"
+            label="Cards you get"
             onAdd={(resource) => change(setYouGet, resource, 1)}
+            onRemove={(resource) => change(setYouGet, resource, -1)}
+            quantities={youGet}
           />
         </section>
       </div>
@@ -1003,7 +1014,7 @@ function getCounterStatus({
     return { text: `Change the cards, then send it back to ${proposerName}`, tone: "neutral" };
   }
   if (totalResources(youGive) === 0) {
-    return { text: "Tap cards in your hand to give them", tone: "neutral" };
+    return { text: "Pick the cards you want to give", tone: "neutral" };
   }
   if (totalResources(youGet) === 0) {
     return { text: "Now tap what you want to get", tone: "neutral" };
@@ -1057,21 +1068,16 @@ function TradeReplyFace({
 }
 
 function getOfferLead({
-  compact,
   offer,
   proposerName,
   role,
 }: {
-  compact: boolean;
   offer: TradeOffer;
   proposerName: string;
   role: TradeRole;
 }): string {
-  if (!compact) {
-    return `${proposerName} wants to trade`;
-  }
   const deal = `${formatInventory(offer.give)} for ${role === "recipient" ? "your " : ""}${formatInventory(offer.want)}`;
-  return `${proposerName} offers ${deal}`;
+  return `${getShortPlayerName(proposerName)} offers ${deal}`;
 }
 
 function getOfferStatus({

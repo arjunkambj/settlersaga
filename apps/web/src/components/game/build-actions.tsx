@@ -24,10 +24,9 @@ import { formatInventory } from "@/lib/game/resources";
 import { ActionTile, TileArt, type ActionTileState } from "./action-tile";
 import { CostPips } from "./dock-resource";
 import { TradeCenter } from "./trade-center";
-import { useMediaQuery } from "./use-media-query";
+import { DOCK_ROW_QUERY, useMediaQuery } from "./use-media-query";
 
 const BUILD_PIECES_ID = "game-build-pieces";
-const DOCK_ROW_QUERY = "(min-width: 48rem)";
 const CALLOUT_DURATION_MS = 2_400;
 const PLACING_LABEL = "Pick a spot";
 const PAUSED_WORDS = "Game paused";
@@ -134,7 +133,9 @@ export function BuildActions({
   onBuildMode,
   onCommand,
   onPausedAction,
+  onTradeOpen,
   pending,
+  tradeSuspended,
 }: {
   buildMode: BoardBuildMode;
   game: PlayerGameView;
@@ -144,7 +145,9 @@ export function BuildActions({
   onBuildMode(mode: BoardBuildMode): void;
   onCommand: SendCommand;
   onPausedAction(): void;
+  onTradeOpen(): void;
   pending: boolean;
+  tradeSuspended: boolean;
 }) {
   const panelRef = useRef<HTMLElement>(null);
   const dockRow = useMediaQuery(DOCK_ROW_QUERY);
@@ -203,8 +206,10 @@ export function BuildActions({
       me={me}
       onCommand={onCommand}
       onLockedPress={explain}
+      onOpen={onTradeOpen}
       onPausedAction={onPausedAction}
       pending={pending}
+      suspended={tradeSuspended}
     />
   );
   const developmentCardTile = (

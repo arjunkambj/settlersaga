@@ -488,3 +488,84 @@ Composition: head and shoulders, facing the viewer and turned slightly to the le
 Background: fills the whole square with a deep, slightly muted forest green, a little lighter behind the head, plain, no scenery, no pattern.
 Constraints: opaque square, no border, no frame, no circle drawn, no text, no watermark.
 ```
+
+## Menu and crew pass of 2026-12-30
+
+The land tiles, cards, houses and roads did not change in this pass. Drafts were made on Flare at medium quality, then each was redrawn once on Sunburst at high quality.
+
+### Crew avatars, warm storybook look
+
+The same eleven characters as before, redrawn with livelier faces and a backdrop in each seat color. The folder is new (`crew/`, was `portraits/`) so no cached copy of the old faces is served. Each sheet is 1536×1024 with six 512×512 cells, cut with a 5 px inset. The people and bot sheets used the old portraits as image 1 and the main menu coast as image 2.
+
+Saved to: `apps/web/public/game-assets/crew/{red-navigator,blue-cartographer,green-botanist,orange-builder,pink-pathfinder,purple-astronomer,teal-shipwright,yellow-merchant,bot-easy,bot-medium,bot-hard}.png` (512×512)
+
+```text
+Use case: stylized-concept
+Asset type: six player avatars for SetterSaga, an original cartoon island board game. Each is shown in a round frame at 40 to 110 px, so faces must read when tiny.
+Image 1 is the current sheet of our own characters. Keep who each one is, in the same cell of the strict 3 by 2 grid of 512x512 cells: ship captain with white cap and red coat; blue cartographer; green botanist with straw hat; orange builder; pink pathfinder; purple astronomer.
+Redraw them with much more charm: big expressive face, lively warm smile, clear eyes, one strong prop or hat shape that tells them apart, and a tiny bit of attitude. The head fills about 72 percent of the cell height and sits in the exact center, so a circle cut keeps the whole face.
+Style: warm, polished storybook cartoon that matches image 2, the game menu picture: soft hand-painted shading, rounded friendly shapes, rich bright color, sunlight from the upper left. NO thick black outlines, no sticker rim, no flat anime cel shading. Edges come from color and light.
+Behind each one: a simple softly blurred backdrop in that character's own color (red, blue, green, orange, pink, purple), brighter behind the head, with one faint hint of their world such as sails, maps, leaves, timber, hills or stars.
+Constraints: opaque, cells fill edge to edge, no borders, no circles drawn, no text, no letters, no watermark.
+```
+
+```text
+Use case: stylized-concept
+Asset type: five avatars for SetterSaga, an original cartoon island board game. Each is shown in a round frame at 40 to 110 px, so faces must read when tiny.
+Image 1 is the current sheet of our own characters. Keep who each one is, in the same cell of the strict 3 by 2 grid of 512x512 cells: teal shipwright; yellow merchant; easy robot; medium robot; hard robot. The sixth cell stays plain blue.
+Redraw them with much more charm. The two people get a big expressive face, a lively warm smile and one strong prop or hat shape. The three robots are original little ship helpers built from brass, wood and painted metal: the easy one is round, cheerful and light green; the medium one is boxy, clever and blue; the hard one is sharp, confident and dark red with a small captain's collar. Each head fills about 72 percent of the cell height and sits in the exact center, so a circle cut keeps the whole face.
+Style: warm, polished storybook cartoon that matches image 2, the game menu picture: soft hand-painted shading, rounded friendly shapes, rich bright color, sunlight from the upper left. NO thick black outlines, no sticker rim, no flat anime cel shading. Edges come from color and light.
+Behind each one: a simple softly blurred backdrop in that character's own color, brighter behind the head.
+Constraints: opaque, cells fill edge to edge, no borders, no circles drawn, no text, no letters, no watermark.
+```
+
+Final redraw, used for both sheets:
+
+```text
+Use case: precise-object-edit. Asset type: avatars for SetterSaga, an original cartoon island board game, shown in round frames at 40 to 110 px. Re-render image 1 at final quality. Keep the strict 3 by 2 grid of 512x512 cells and every character, face, expression, outfit, prop, pose, size and backdrop exactly as they are. Make edges clean, eyes clear and matching, and lines a little thinner and softer. No new objects. Constraints: opaque, no text, no letters, no borders, no watermark.
+```
+
+### Menu card pictures
+
+Full-bleed pictures behind the three ways to play. The main menu coast is the style reference.
+
+Saved to: `apps/web/public/home-assets/scenes/{quick-match,host-harbor,join-voyage}.webp` (1536×1024)
+
+```text
+Use case: stylized-concept
+Asset type: full-bleed picture for a menu card in SetterSaga, an original cartoon island board game. Code puts a title and a button over the bottom third.
+Image 1 is the style reference: the game's own menu picture. Match its rich painted storybook look, light and color. Do not copy its scene. No thick outlines around objects.
+Scene: close view of a sunny ship deck at golden hour. On a round wooden table lies a small toy island made of six-sided land pieces: wheat field, pine forest, clay hill, snowy peak, green meadow. Two big ivory and red dice are tumbling through the air above it with a soft trail of light. Warm orange and gold sky and sails behind.
+Composition: the subject fills the upper two thirds and reads at a glance even when small. The bottom third is calm and darker, with no important objects.
+Constraints: opaque, no text, no letters, no numbers, no logos, no UI, no borders, no watermark.
+```
+
+```text
+Use case: precise-object-edit. Asset type: menu card picture for SetterSaga, an original cartoon island board game. Re-render image 1 at final quality. Keep the same scene, objects, places, colors and warm painted storybook look, with every edge clean and no smears. Fix two things: both dice are clean ivory cubes with crisp round red pips, correct dice faces and no smudges; and the flat dark strip at the bottom is replaced by the round table edge and the ship deck planks continuing down into soft shadow. Constraints: opaque, no text, no letters, no numbers, no logos, no UI, no borders, no watermark.
+```
+
+```text
+Use case: stylized-concept
+Asset type: full-bleed picture for a menu card in SetterSaga, an original cartoon island board game. Code puts a title and a button over the bottom third.
+Image 1 is the style reference: the game's own menu picture. Match its rich painted storybook look, light and color. Do not copy its scene. No thick outlines around objects.
+Scene: a cozy harbor at blue evening light. A small lighthouse shines a warm beam, a wooden pier is hung with glowing paper lanterns, and three little sailboats with different colored sails, red, yellow and green, are arriving together. Deep blue and warm lantern gold.
+Composition: the subject fills the upper two thirds and reads at a glance even when small. The bottom third is calm and darker, with no important objects.
+Constraints: opaque, no text, no letters, no numbers, no logos, no UI, no borders, no watermark.
+```
+
+```text
+Use case: precise-object-edit. Asset type: menu card picture for SetterSaga, an original cartoon island board game. Re-render image 1 at final quality. Keep the same scene, objects, places, colors and warm painted storybook look, with every edge clean and no smears. Constraints: opaque, no text, no letters, no numbers, no logos, no UI, no borders, no watermark.
+```
+
+```text
+Use case: stylized-concept
+Asset type: full-bleed picture for a menu card in SetterSaga, an original cartoon island board game. Code puts a title and a button over the bottom third.
+Image 1 is the style reference: the game's own menu picture. Match its rich painted storybook look, light and color. Do not copy its scene. No thick outlines around objects.
+Scene: a bright turquoise lagoon in the morning. In front, a rolled-open treasure map with a dotted trail and a brass compass lie on a rowing boat's bench, and beyond the bow a small green island with a flag waits. Fresh teal and green.
+Composition: the subject fills the upper two thirds and reads at a glance even when small. The bottom third is calm and darker, with no important objects.
+Constraints: opaque, no text, no letters, no numbers, no logos, no UI, no borders, no watermark.
+```
+
+```text
+Use case: precise-object-edit. Asset type: menu card picture for SetterSaga, an original cartoon island board game. Re-render image 1 at final quality. Keep the same scene, objects, places, colors and warm painted storybook look, with every edge clean and no smears. Fix one thing: the flat teal strip at the bottom is replaced by the inside of the wooden rowing boat continuing down into soft shadow. Constraints: opaque, no text, no letters, no numbers, no logos, no UI, no borders, no watermark.
+```

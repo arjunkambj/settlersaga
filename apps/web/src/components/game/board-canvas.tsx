@@ -60,6 +60,7 @@ export interface BoardCanvasProps {
   boardLayout: BoardLayout;
   playerThemes: ReadonlyMap<string, PlayerColor>;
   renderScale: number;
+  rolledNumber: number | null;
   targets: readonly BoardCanvasTarget[];
 }
 
@@ -78,6 +79,7 @@ interface DynamicScene {
   renderScale: number;
   roads: Board["roads"];
   robberTileId: string;
+  rolledNumber: number | null;
   targets: readonly BoardCanvasTarget[];
   tiles: Board["tiles"];
 }
@@ -145,6 +147,7 @@ export const BoardCanvas = memo(function BoardCanvas({
   boardLayout,
   playerThemes,
   renderScale,
+  rolledNumber,
   targets,
 }: BoardCanvasProps) {
   const staticCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -173,6 +176,7 @@ export const BoardCanvas = memo(function BoardCanvas({
     renderScale,
     roads: board.roads,
     robberTileId: board.robberTileId,
+    rolledNumber,
     targets,
     tiles: board.tiles,
   };
@@ -365,6 +369,7 @@ async function renderDynamicScene(
 
     const palette = getBoardPalette(canvas);
     const now = performance.now();
+    drawRolledTiles(context, scene, palette);
     drawRoads(context, scene, images, palette, now);
     drawBuildings(context, scene, images, palette, now);
     drawRobber(context, scene, images.get(ROBBER_ASSET_PATH) ?? null, palette);
@@ -659,6 +664,37 @@ function drawNumberToken(
   for (let index = 0; index < pips; index += 1) {
     context.beginPath();
     context.arc(firstPipX + index * pipGap, point.y + radius * 0.52, radius * 0.1, 0, Math.PI * 2);
+    context.fill();
+  }
+}
+
+function drawRolledTiles(
+  context: CanvasRenderingContext2D,
+  scene: DynamicScene,
+  palette: BoardPalette,
+) {
+  if (scene.rolledNumber === null) {
+    return;
+  }
+
+  const radius = scene.boardLayout.tileRadius * (1 - TILE_GAP);
+  for (const tile of scene.tiles) {
+    if (tile.numberToken !== scene.rolledNumber || tile.id === scene.robberTileId) {
+      continue;
+    }
+    const point = getTilePoint(scene.boardLayout, tile);
+    const glow = context.createRadialGradient(
+      point.x,
+      point.y,
+      radius * 0.5,
+      point.x,
+      point.y,
+      radius,
+    );
+    glow.addColorStop(0, withAlpha(palette.highlight, 0));
+    glow.addColorStop(1, withAlpha(palette.highlight, 0.85));
+    createRoundedHexagonPath(context, point, radius, 6, 0);
+    context.fillStyle = glow;
     context.fill();
   }
 }
@@ -1410,6 +1446,7 @@ function createDynamicSceneKey(scene: DynamicScene): string {
     renderScale: scene.renderScale,
     roads: scene.roads.map(({ edgeKey, playerId }) => [edgeKey, playerId]),
     robberTileId: scene.robberTileId,
+    rolledNumber: scene.rolledNumber,
     targets: scene.targets.map(({ angle, asset, disabled, highlighted, point, theme }) => ({
       angle,
       asset,

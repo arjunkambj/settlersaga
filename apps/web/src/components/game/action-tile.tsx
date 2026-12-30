@@ -139,7 +139,7 @@ export function ActionTile({
 
   const hint = tooltip ?? lockReason;
   return hint ? (
-    <Tooltip label={hint} side="top">
+    <Tooltip label={hint} overTrigger>
       {tile}
     </Tooltip>
   ) : (

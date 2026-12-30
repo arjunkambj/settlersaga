@@ -283,7 +283,7 @@ export function WinOverlay({
               disabled={pendingAction !== null}
               onClick={() => setConfirmingLeave(true)}
               size="game-lg"
-              variant="game-danger"
+              variant="game-secondary"
             >
               <Icon aria-hidden="true" icon={leaveIcon} />
               Leave

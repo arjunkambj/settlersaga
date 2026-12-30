@@ -88,7 +88,6 @@ export function DiscardPanel({
 
   return (
     <DockSheet
-      blocking
       footer={
         <Button
           aria-describedby="discard-tray-status"
@@ -102,12 +101,13 @@ export function DiscardPanel({
         </Button>
       }
       id="discard-tray"
+      keeps="nothing"
       title="Too many cards"
       titleId="discard-tray-title"
     >
       <p className="game-trade-lead">
         <span>
-          Pick {count} {count === 1 ? "card" : "cards"} to discard, here or in your hand
+          A 7 was rolled and you hold {totalResources(me.resources)} cards. Pick {count} to discard
         </span>
       </p>
       <section aria-label="Cards to discard" className="game-trade-well game-discard-well">

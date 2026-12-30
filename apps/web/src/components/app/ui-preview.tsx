@@ -509,7 +509,7 @@ function GamePreview({
       onRematch={async () => undefined}
       onReplacePlayer={async () => undefined}
       pausedRemainingMs={isPaused ? 42_000 : undefined}
-      viewerProfileImageUrl="/game-assets/portraits/red-navigator.png"
+      viewerProfileImageUrl="/game-assets/crew/red-navigator.png"
     />
   );
 }

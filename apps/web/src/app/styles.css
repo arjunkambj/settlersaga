@@ -139,8 +139,22 @@
   --g-lip: 0.25rem;
   --g-lip-raised: color-mix(in oklab, var(--g-raised) 55%, var(--g-edge));
   --g-lip-accent: color-mix(in oklab, var(--g-accent) 62%, #8a4b00);
-  --g-panel-depth:
-    inset 0 2px 0 var(--g-shine), 0 0 0 3px var(--g-edge), 0 0.3125rem 0 3px rgb(3 12 30 / 50%);
+  --g-button: #2c66cc;
+  --g-button-top: #4580e4;
+  --g-accent-top: #ffe793;
+  --g-accent-deep: #f9b92e;
+  --g-ink-accent: #4a2a00;
+  --g-go: #17824a;
+  --g-go-top: #34b073;
+  --g-stop: #bf3f3a;
+  --g-stop-top: #e0655c;
+  --g-shade: rgb(3 12 30 / 42%);
+  --g-hairline: rgb(255 255 255 / 12%);
+  --game-crew: clamp(16.5rem, 20vw, 22rem);
+  --game-rail: clamp(17.5rem, 21vw, 24rem);
+  --g-panel-glow: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 0%) 5rem);
+  --g-panel-depth: inset 0 0 0 1px var(--g-hairline), 0 0.75rem 1.75rem -0.25rem var(--g-shade);
+  --g-sheet-depth: inset 0 0 0 1px var(--g-hairline), 0 0.125rem 0.5rem var(--g-shade);
 }
 
 * {
@@ -174,12 +188,16 @@ body {
   .game-panel,
   .game-hand,
   .game-build-panel,
-  .game-player-list,
   .game-turn-card,
   .game-goal-chip,
+  .game-dock-sheet,
   .game-menu-panel
 ) {
+  background-image: var(--g-panel-glow);
   box-shadow: var(--g-panel-depth);
+}
+.game-dock-sheet {
+  box-shadow: var(--g-sheet-depth);
 }
 .game-type,
 .game-turn-card-title,
@@ -191,16 +209,20 @@ body {
 .game-panel-heading,
 .game-strip-name,
 .game-feed-tab,
-:is(.game-button, .game-button-secondary, .game-button-gold, .game-button-danger):not(
-  :disabled,
-  [data-disabled]
-) {
+:is(
+  .game-button,
+  .game-button-secondary,
+  .game-button-gold,
+  .game-button-go,
+  .game-button-danger
+):not(:disabled, [data-disabled]) {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.01em;
-  -webkit-text-stroke: 0.16em var(--g-edge);
-  paint-order: stroke fill;
-  text-shadow: 0 0.09em 0 var(--g-edge);
+  text-shadow: 0 0.08em 0 var(--g-shade);
+}
+.game-button-gold:not(:disabled, [data-disabled]) {
+  text-shadow: 0 0.06em 0 var(--g-shine);
 }
 .game-strip-points {
   font-size: var(--g-font-lg);

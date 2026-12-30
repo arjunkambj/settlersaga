@@ -15,6 +15,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -77,6 +78,7 @@ export function GameBoard({
   buildMode,
   game,
   longestRoadByPlayerId,
+  notesRoot,
   onCancelBuildMode,
   onCommand,
   onPlacementExit,
@@ -86,6 +88,7 @@ export function GameBoard({
   buildMode: BoardBuildMode;
   game: PlayerGameView;
   longestRoadByPlayerId: ReadonlyMap<string, number>;
+  notesRoot: HTMLElement | null;
   onCancelBuildMode(): void;
   onCommand(command: GameCommand, successMessage: string): void;
   onPlacementExit(mode: BoardTargetMode): void;
@@ -110,6 +113,8 @@ export function GameBoard({
     [boardLayout, game.board.ports],
   );
   const viewerTheme = playerThemes.get(game.viewerPlayerId) ?? "red";
+  const rolledNumber =
+    game.phase.kind === "build_and_trade" ? (game.lastDiceRoll?.sum ?? null) : null;
   const ports = useMemo(
     () =>
       game.board.ports.flatMap((port) => {
@@ -354,6 +359,7 @@ export function GameBoard({
               boardLayout={boardLayout}
               playerThemes={playerThemes}
               renderScale={boardViewport.scale}
+              rolledNumber={rolledNumber}
               targets={canvasTargets}
             />
 
@@ -420,7 +426,7 @@ export function GameBoard({
           </div>
         </div>
       </div>
-      <BoardInspector inspection={inspectedItem} />
+      {notesRoot ? createPortal(<BoardInspector inspection={inspectedItem} />, notesRoot) : null}
       <div
         aria-label="Map view"
         className="board-camera"
@@ -467,7 +473,7 @@ function CameraButton({
   onClick(): void;
 }) {
   return (
-    <Tooltip label={label} side="left">
+    <Tooltip label={label} side="top">
       <Button
         aria-label={label}
         className={className}
@@ -570,29 +576,24 @@ function BoardInspector({ inspection }: { inspection: BoardInspection | null }) 
 
   return (
     <aside aria-label="Board inspector" className="board-inspector">
-      <span className="font-display text-xs tracking-wider uppercase text-foreground/70">
-        {inspection.kicker}
-      </span>
-      <span className="flex items-center gap-2">
+      <span className="board-inspector-title flex items-center gap-2">
         {inspection.resource ? (
           <Image
             alt=""
             draggable={false}
-            height={34}
+            height={24}
             src={RESOURCE_CARD_ASSET_PATHS[inspection.resource]}
             unoptimized
-            width={34}
+            width={16}
           />
         ) : null}
         <strong className="text-sm font-extrabold text-foreground">{inspection.title}</strong>
       </span>
-      <dl className="grid grid-cols-2 gap-2 m-0">
+      <dl className="m-0 min-w-0">
         {inspection.details.map((detail) => (
-          <div className="grid gap-0.5" key={detail.label}>
-            <dt className="font-display text-xs tracking-wider uppercase text-muted-foreground">
-              {detail.label}
-            </dt>
-            <dd className="m-0 text-xs font-black text-foreground">{detail.value}</dd>
+          <div className="flex min-w-0 gap-1 text-xs font-semibold" key={detail.label}>
+            <dt className="text-muted-foreground">{detail.label}:</dt>
+            <dd className="m-0 min-w-0 text-foreground">{detail.value}</dd>
           </div>
         ))}
       </dl>

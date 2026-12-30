@@ -37,9 +37,9 @@ import type { PendingAction } from "@/lib/app/pending-action";
 import { isRoomCode, normalizeRoomCode } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-import hostIslandArt from "../../../public/home-assets/menu/host-island.png";
-import joinCrewArt from "../../../public/home-assets/menu/join-crew.png";
-import quickMatchArt from "../../../public/home-assets/menu/quick-match.png";
+import hostHarborArt from "../../../public/home-assets/scenes/host-harbor.webp";
+import joinVoyageArt from "../../../public/home-assets/scenes/join-voyage.webp";
+import quickMatchArt from "../../../public/home-assets/scenes/quick-match.webp";
 
 export interface RejoinRoom {
   canRemove: boolean;
@@ -115,7 +115,19 @@ export function HomeScreen({
 
         <div className="home-modes relative z-10">
           <PlayModeCard
-            art={hostIslandArt}
+            art={quickMatchArt}
+            buttonIcon={playIcon}
+            buttonLabel="Play"
+            description="Play against bots now"
+            disabled={isPending}
+            featured={!rejoinRoom}
+            onClick={() => setDialogOpen(setShowBotSetup, true)}
+            pending={pendingAction === "quick"}
+            size="hero"
+            title="Quick Match"
+          />
+          <PlayModeCard
+            art={hostHarborArt}
             buttonIcon={usersIcon}
             buttonLabel="Host"
             description="Invite your friends"
@@ -125,18 +137,7 @@ export function HomeScreen({
             title="Host a Game"
           />
           <PlayModeCard
-            art={quickMatchArt}
-            buttonIcon={playIcon}
-            buttonLabel="Play"
-            description="Play against bots now"
-            disabled={isPending}
-            featured={!rejoinRoom}
-            onClick={() => setDialogOpen(setShowBotSetup, true)}
-            pending={pendingAction === "quick"}
-            title="Quick Match"
-          />
-          <PlayModeCard
-            art={joinCrewArt}
+            art={joinVoyageArt}
             buttonIcon={joinIcon}
             buttonLabel="Join"
             description="Got a code? Join in"
@@ -279,10 +280,10 @@ function RejoinBar({
         <span className="game-art-stage home-rejoin-thumb max-[22.5rem]:hidden">
           <Image
             alt=""
-            className="size-9 object-contain"
+            className="size-full rounded-full object-cover"
             placeholder="blur"
-            sizes="36px"
-            src={hostIslandArt}
+            sizes="44px"
+            src={hostHarborArt}
           />
           <span aria-hidden="true" className="home-rejoin-live" />
         </span>
@@ -348,6 +349,7 @@ function PlayModeCard({
   featured = false,
   onClick,
   pending,
+  size = "side",
   title,
 }: {
   art: StaticImageData;
@@ -358,11 +360,13 @@ function PlayModeCard({
   featured?: boolean;
   onClick(): void;
   pending: boolean;
+  size?: "hero" | "side";
   title: string;
 }) {
   return (
     <button
-      className="game-menu-panel game-card-button home-mode-card"
+      className="game-card-button home-mode-card"
+      data-size={size}
       disabled={disabled}
       onClick={onClick}
       type="button"
@@ -373,7 +377,9 @@ function PlayModeCard({
           fill
           loading="eager"
           placeholder="blur"
-          sizes="(min-width: 768px) 220px, 96px"
+          sizes={
+            size === "hero" ? "(min-width: 768px) 720px, 100vw" : "(min-width: 768px) 420px, 50vw"
+          }
           src={art}
         />
       </span>
@@ -383,7 +389,10 @@ function PlayModeCard({
       </span>
       <span
         className={cn(
-          buttonVariants({ size: "game-md", variant: featured ? "game-gold" : "game" }),
+          buttonVariants({
+            size: size === "hero" ? "game-lg" : "game-md",
+            variant: featured ? "game-gold" : "game",
+          }),
           "home-mode-button",
         )}
       >
