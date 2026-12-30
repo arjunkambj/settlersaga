@@ -25,6 +25,7 @@ export function GameAudio({
   events,
   isConnected,
   isPaused,
+  isRequiredActor,
   phaseKind,
   soundEffectsVolume,
   tradeOffer,
@@ -37,6 +38,7 @@ export function GameAudio({
   events: readonly RoomEventView[];
   isConnected: boolean;
   isPaused: boolean;
+  isRequiredActor: boolean;
   phaseKind: GamePhase["kind"];
   soundEffectsVolume: number;
   tradeOffer: TradeOffer | null;
@@ -140,7 +142,7 @@ export function GameAudio({
   }, [activePlayerId, playSound, playing, viewerPlayerId]);
 
   useEffect(() => {
-    if (activePlayerId !== viewerPlayerId || !playing) {
+    if (activePlayerId !== viewerPlayerId || !isRequiredActor || !playing) {
       return;
     }
 
@@ -151,7 +153,7 @@ export function GameAudio({
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [activePlayerId, lastEventId, phaseKind, playSound, playing, viewerPlayerId]);
+  }, [activePlayerId, isRequiredActor, lastEventId, phaseKind, playSound, playing, viewerPlayerId]);
 
   return null;
 }

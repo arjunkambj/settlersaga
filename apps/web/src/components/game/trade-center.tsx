@@ -970,7 +970,7 @@ function CounterComposer({
         </>
       }
       id={TRADE_OFFER_ID}
-      onClose={onBack}
+      onClose={disabled ? undefined : onBack}
       sheetRef={focusOnAttach}
       title="Counter-offer"
       titleId="trade-offer-title"

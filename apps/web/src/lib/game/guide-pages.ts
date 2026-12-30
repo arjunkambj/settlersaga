@@ -239,7 +239,7 @@ export function getGuidePages(settings: GuideSettings): readonly GuidePage[] {
         },
         {
           copy: settings.friendlyRobber
-            ? `Steal one random card from a neighbor with more than ${FRIENDLY_ROBBER_MAX_VICTORY_POINTS} points. Avoid blocking anyone with fewer points unless every tile would block someone protected.`
+            ? `Players with ${FRIENDLY_ROBBER_MAX_VICTORY_POINTS} points or fewer are safe from theft. The robber avoids their tiles when possible. Steal one random card from another opponent on the tile.`
             : "If an opponent has a building there, take one random card from their hand.",
           title: "Steal a card",
         },

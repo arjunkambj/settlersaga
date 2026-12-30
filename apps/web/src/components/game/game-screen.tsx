@@ -375,6 +375,7 @@ export function GameScreen({
         events={events}
         isConnected={isConnected}
         isPaused={isPaused}
+        isRequiredActor={game.legalActions.isRequiredActor}
         phaseKind={game.phase.kind}
         soundEffectsVolume={settingsAudio.soundEffectsVolume}
         tradeOffer={game.tradeOffer}
