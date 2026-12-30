@@ -4,16 +4,29 @@
   "tasks": {
     "build": {
       "env": ["SETTERSAGA_WEB_URL"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*",
+        "$TURBO_ROOT$/apps/web/public/game-assets/brand/settersaga-mark.png"
+      ],
       "outputs": ["build/**", "artifacts/**"]
     },
     "build:stable": {
       "env": ["SETTERSAGA_WEB_URL"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*",
+        "$TURBO_ROOT$/apps/web/public/game-assets/brand/settersaga-mark.png"
+      ],
       "outputs": ["build/**", "artifacts/**"]
     },
     "build:canary": {
       "env": ["SETTERSAGA_WEB_URL"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*",
+        "$TURBO_ROOT$/apps/web/public/game-assets/brand/settersaga-mark.png"
+      ],
       "outputs": ["build/**", "artifacts/**"]
     },
     "dev:desktop": {

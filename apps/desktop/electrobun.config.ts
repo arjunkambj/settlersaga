@@ -18,6 +18,7 @@ export default {
     mac: {
       bundleCEF: true,
       defaultRenderer: "cef",
+      icons: ".hutch/icon.iconset",
     },
     linux: {
       bundleCEF: true,
@@ -29,6 +30,6 @@ export default {
     },
   },
   scripts: {
-    preBuild: "scripts/require-web-url.ts",
+    preBuild: "scripts/prepare-build.ts",
   },
 } satisfies ElectrobunConfig;
