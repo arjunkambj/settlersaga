@@ -9,15 +9,14 @@
     "dev:setup": "convex dev --configure --until-success"
   },
   "dependencies": {
-    "@hexclave/js": "^1.0.79",
-    "@hexclave/next": "^1.0.80",
+    "@hexclave/js": "^1.0.141",
     "@settersaga/game": "workspace:*",
     "convex": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@settersaga/config": "workspace:*",
-    "@types/node": "^24.3.0",
-    "typescript": "^7.0.2"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   }
 }

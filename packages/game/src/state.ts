@@ -1,6 +1,7 @@
 import { createBoard } from "./board";
 import { INITIAL_PIECES } from "./constants";
-import { getGameMapDefinition } from "./maps";
+import { createDiceRollCounts } from "./dice";
+import { AVAILABLE_GAME_MAPS, getGameMapDefinition } from "./maps";
 import { deterministicShuffle } from "./random";
 import { emptyInventory, filledInventory } from "./resources";
 import { DEFAULT_BASE_GAME_SETTINGS, getGameSettingsProblem } from "./settings";
@@ -25,7 +26,10 @@ function createSettings(
     discardLimit: overrides.discardLimit ?? DEFAULT_BASE_GAME_SETTINGS.discardLimit,
     friendlyRobber: overrides.friendlyRobber ?? DEFAULT_BASE_GAME_SETTINGS.friendlyRobber,
     hideBankCards: overrides.hideBankCards ?? DEFAULT_BASE_GAME_SETTINGS.hideBankCards,
-    map: overrides.map ?? DEFAULT_BASE_GAME_SETTINGS.map,
+    map:
+      overrides.map ??
+      AVAILABLE_GAME_MAPS.find((map) => map.playerCounts.includes(maxPlayers))?.id ??
+      DEFAULT_BASE_GAME_SETTINGS.map,
     maxPlayers,
     turnTimerSeconds: overrides.turnTimerSeconds ?? DEFAULT_BASE_GAME_SETTINGS.turnTimerSeconds,
     victoryPoints: overrides.victoryPoints ?? DEFAULT_BASE_GAME_SETTINGS.victoryPoints,
@@ -57,6 +61,9 @@ export function createDefaultGame(
 ): GameState {
   const settings = createSettings(players.length, settingsInput);
 
+  if (players.some((player) => !player.id)) {
+    throw new GameRuleError("INVALID_COMMAND", "Each player needs an ID");
+  }
   if (new Set(players.map((player) => player.id)).size !== players.length) {
     throw new GameRuleError("INVALID_COMMAND", "Player IDs must be unique");
   }
@@ -83,6 +90,7 @@ export function createDefaultGame(
     developmentCardPlayedThisTurn: false,
     developmentCardsBoughtThisTurn: 0,
     developmentDeck: deterministicShuffle(developmentCards, `${seed}:development-deck`),
+    diceRollCounts: createDiceRollCounts(),
     lastDiceRoll: null,
     largestArmyPlayerId: null,
     longestRoadPlayerId: null,

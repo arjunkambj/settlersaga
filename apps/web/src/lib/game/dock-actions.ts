@@ -203,20 +203,32 @@ function withoutFinalStop(text: string): string {
   return text.replace(/\.$/, "");
 }
 
-function replaceViewerName(
-  text: string,
-  players: PlayerGameView["players"],
-  viewerName: string,
-): string {
-  const names = [...new Set(players.map((player) => player.displayName))]
-    .sort((left, right) => right.length - left.length)
-    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.join("|")})(?![\\p{L}\\p{N}])`, "gu");
-  return text.replace(pattern, (name) => (name === viewerName ? "you" : name));
+const PRODUCTION_GAINS = /^(?: \+\d+ (?:Brick|Sheep|Stone|Wood|Wheat))+(?=, |$)/;
+
+function viewerProduction(production: string, players: PlayerGameView["players"]) {
+  let remaining = withoutFinalStop(production);
+  let gains: string | null = null;
+  while (remaining) {
+    const matches = players.filter((player) => remaining.startsWith(`${player.displayName} +`));
+    const [player] = matches;
+    if (!player || matches.length !== 1) {
+      return undefined;
+    }
+    remaining = remaining.slice(player.displayName.length);
+    const share = PRODUCTION_GAINS.exec(remaining)?.[0];
+    if (!share) {
+      return undefined;
+    }
+    if (player.isViewer) {
+      gains = share.trim().replaceAll(" +", ", +");
+    }
+    remaining = remaining.slice(share.length + 2);
+  }
+  return gains;
 }
 
 export function summarizeLatestMove(
-  event: Pick<RoomEventView, "actorPlayerId" | "text"> | undefined,
+  event: Pick<RoomEventView, "actorPlayerId" | "kind" | "targetPlayerId" | "text"> | undefined,
   players: PlayerGameView["players"],
 ): string | null {
   if (!event) {
@@ -231,24 +243,34 @@ export function summarizeLatestMove(
   const viewer = players.find((player) => player.isViewer);
   const who = actor.isViewer ? "You" : actor.displayName;
 
-  const roll = ROLL_TEXT.exec(label);
+  const roll = event.kind === "roll" && ROLL_TEXT.exec(label);
   if (roll) {
     const [, , , sum, production = ""] = roll;
-    const viewerShare = viewer
-      ? withoutFinalStop(production)
-          .split(", ")
-          .find((share) => share.startsWith(`${viewer.displayName} +`))
-      : undefined;
-    const gains = viewerShare?.slice((viewer?.displayName.length ?? 0) + 1).replaceAll(" +", ", +");
+    const gains = viewerProduction(production, players);
+    if (gains === undefined || sum === "7") {
+      return `${who} rolled ${sum}`;
+    }
     if (actor.isViewer) {
       return `You rolled ${sum}: ${gains ?? "nothing for you"}`;
     }
     return gains ? `${who} rolled ${sum}: you got ${gains}` : `${who} rolled ${sum}`;
   }
 
-  const rest = withoutFinalStop(
-    viewer ? replaceViewerName(label, players, viewer.displayName) : label,
-  );
+  const rest = withoutFinalStop(label);
+  if (viewer && !actor.isViewer) {
+    if (event.kind === "confirm_trade" && event.targetPlayerId === viewer.id) {
+      return `${who} traded with you`;
+    }
+    if (
+      (event.kind === "steal" || event.kind === "move_robber_and_steal") &&
+      players.filter((player) => player.displayName === viewer.displayName).length === 1
+    ) {
+      const action = event.kind === "steal" ? "Stole" : "Moved the robber and stole";
+      if (rest === `${action} a resource from ${viewer.displayName}`) {
+        return `${who} ${action.toLowerCase()} a resource from you`;
+      }
+    }
+  }
   return `${who} ${rest.charAt(0).toLowerCase()}${rest.slice(1)}`;
 }
 
@@ -281,8 +303,20 @@ export function getDockPhaseCopy(
   if (!isViewerTurn || !me?.isViewer || !game.legalActions.isRequiredActor) {
     return base;
   }
-  if (game.tradeOffer) {
-    return { ...base, detail: "Waiting for replies to your offer" };
+  const offer = game.tradeOffer;
+  if (offer) {
+    if (game.legalActions.tradePartnerPlayerIds.length > 0) {
+      return { ...base, detail: "Pick a trade partner or cancel your offer" };
+    }
+    const replies =
+      offer.acceptedPlayerIds.length + offer.rejectedPlayerIds.length + offer.counterOffers.length;
+    return {
+      ...base,
+      detail:
+        replies < offer.recipientPlayerIds.length
+          ? "Waiting for replies to your offer"
+          : "You can't afford a counter-offer. Cancel your offer",
+    };
   }
   return { ...base, detail: getBuildOptionsLine(game, me) };
 }
@@ -294,6 +328,11 @@ const BUILD_NAMES: Readonly<Record<BuildPieceRule["piece"], string>> = {
 };
 
 function getBuildOptionsLine(game: PlayerGameView, me: PrivatePlayerState): string {
+  if (me.resourceCount === 0) {
+    return game.legalActions.playableDevelopmentCards.length > 0
+      ? "Play a dev card or end your turn"
+      : "No cards to trade. End your turn";
+  }
   const pieces = BUILD_PIECE_RULES.filter(
     (rule) => getBuildTileStatus(rule, game, me).kind === "ready",
   ).map((rule) => BUILD_NAMES[rule.piece]);

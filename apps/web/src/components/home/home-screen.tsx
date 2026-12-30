@@ -44,6 +44,8 @@ import quickMatchArt from "../../../public/home-assets/scenes/quick-match.webp";
 export interface RejoinRoom {
   canRemove: boolean;
   code: string;
+  lobbyRevision?: number;
+  sessionId: string;
   status: "active" | "waiting";
 }
 
@@ -55,7 +57,7 @@ export interface HomeScreenProps {
   onDismissError(): void;
   onJoinRoom(code: string): Promise<void>;
   onQuickPlay(botDifficulty: BotDifficulty): Promise<void>;
-  onRemoveRoom(code: string): Promise<void>;
+  onRemoveRoom(room: RejoinRoom): Promise<void>;
   pendingAction: PendingAction;
   rejoinRoom: RejoinRoom | null;
 }
@@ -107,7 +109,12 @@ export function HomeScreen({
           </header>
           <div className="home-lead relative z-20">
             {rejoinRoom ? (
-              <RejoinBar disabled={isPending} onRemove={onRemoveRoom} room={rejoinRoom} />
+              <RejoinBar
+                disabled={isPending}
+                key={rejoinRoom.sessionId}
+                onRemove={onRemoveRoom}
+                room={rejoinRoom}
+              />
             ) : null}
             <h1 className="game-heading game-title-on-art home-title">Pick a way to play</h1>
           </div>
@@ -169,7 +176,7 @@ export function HomeScreen({
             id="join-room-form"
             onSubmit={(event) => {
               event.preventDefault();
-              void onJoinRoom(joinCode);
+              if (!isPending && isRoomCode(joinCode)) void onJoinRoom(joinCode);
             }}
           >
             <Field className="gap-2">
@@ -182,17 +189,17 @@ export function HomeScreen({
                 autoFocus
                 className="h-14 indent-[0.3em] text-center text-3xl font-extrabold tracking-[0.3em] tabular-nums uppercase"
                 id="room-code"
-                maxLength={ROOM_CODE_LENGTH}
                 onChange={(event) => {
                   onDismissError();
                   setJoinCode(normalizeRoomCode(event.target.value));
                 }}
                 placeholder="ABC123"
+                readOnly={isPending}
                 spellCheck={false}
                 value={joinCode}
               />
               <p className="text-center text-sm font-semibold text-ui-text-soft">
-                {joinCode.length === 0
+                {joinCode.length === 0 || joinCode.length > ROOM_CODE_LENGTH
                   ? `${ROOM_CODE_LENGTH} letters or numbers`
                   : isRoomCode(joinCode)
                     ? "Looks good"
@@ -253,7 +260,7 @@ function RejoinBar({
   room,
 }: {
   disabled: boolean;
-  onRemove(code: string): Promise<void>;
+  onRemove(room: RejoinRoom): Promise<void>;
   room: RejoinRoom;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -265,7 +272,7 @@ function RejoinBar({
     setRemoving(true);
     setRemoveError("");
     try {
-      await onRemove(room.code);
+      await onRemove(room);
       setConfirming(false);
     } catch (cause) {
       setRemoveError(toActionableError(cause));
@@ -276,7 +283,14 @@ function RejoinBar({
 
   return (
     <div className="game-menu-panel home-rejoin motion-safe:animate-game-rise">
-      <Link className="home-rejoin-link" href={`/room/${encodeURIComponent(room.code)}`}>
+      <Link
+        aria-disabled={disabled || removing}
+        className="home-rejoin-link"
+        href={`/room/${encodeURIComponent(room.code)}`}
+        onNavigate={(event) => {
+          if (disabled || removing) event.preventDefault();
+        }}
+      >
         <span className="game-art-stage home-rejoin-thumb max-[22.5rem]:hidden">
           <Image
             alt=""
@@ -321,7 +335,7 @@ function RejoinBar({
         </Tooltip>
       ) : null}
 
-      {confirming ? (
+      {confirming && room.canRemove ? (
         <ConfirmationDialog
           busy={removing}
           confirmLabel="Remove"

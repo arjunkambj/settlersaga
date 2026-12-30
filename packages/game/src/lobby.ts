@@ -40,10 +40,8 @@ export function chooseBotName(
   seed: string,
   unavailableNames: readonly string[] = [],
 ): (typeof SUPERHERO_BOT_NAMES)[number] {
-  const unavailable = new Set(unavailableNames.map((name) => name.trim().toLocaleLowerCase()));
-  const availableNames = SUPERHERO_BOT_NAMES.filter(
-    (name) => !unavailable.has(name.toLocaleLowerCase()),
-  );
+  const unavailable = new Set(unavailableNames.map((name) => name.trim().toLowerCase()));
+  const availableNames = SUPERHERO_BOT_NAMES.filter((name) => !unavailable.has(name.toLowerCase()));
   if (availableNames.length === 0) {
     throw new Error("No superhero bot names are available");
   }

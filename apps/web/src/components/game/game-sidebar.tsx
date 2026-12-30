@@ -9,18 +9,20 @@ import { ChatPanel, type RoomChat } from "@/components/room/chat-panel";
 import { Button } from "@/components/ui/button";
 import type { RoomEventView } from "@/lib/game/types";
 
+import { DiceStats } from "./dice-stats";
 import { EventLog } from "./event-log";
 import { GAME_SIDEBAR_ID } from "./game-header";
 import { PlayerPanel } from "./player-panel";
 import { ResourceBank } from "./resource-bank";
 
-export type GameFeedTab = "chat" | "log";
+export type GameFeedTab = "chat" | "dice" | "log";
 
 const SIDEBAR_TITLE_ID = "game-sidebar-title";
 
 const FEED_TABS: readonly { id: GameFeedTab; label: string }[] = [
   { id: "log", label: "Log" },
   { id: "chat", label: "Chat" },
+  { id: "dice", label: "Dice" },
 ];
 
 export function GameSidebar({
@@ -94,7 +96,9 @@ export function GameSidebar({
       return;
     }
     event.preventDefault();
-    const nextTab = feedTab === "log" ? "chat" : "log";
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const index = FEED_TABS.findIndex(({ id }) => id === feedTab);
+    const nextTab = FEED_TABS[(index + step + FEED_TABS.length) % FEED_TABS.length]!.id;
     onFeedTabChange(nextTab);
     document.getElementById(`game-feed-tab-${nextTab}`)?.focus();
   };
@@ -124,7 +128,7 @@ export function GameSidebar({
       </div>
 
       <PlayerPanel
-        activePlayerId={game.activePlayerId}
+        activePlayerId={game.phase.kind === "finished" ? null : game.activePlayerId}
         botDifficulty={botDifficulty}
         hostSeatIndex={hostSeatIndex}
         isHost={isHost}
@@ -202,6 +206,15 @@ export function GameSidebar({
               messages={chat.messages}
               onSend={chat.onSend}
             />
+          </div>
+          <div
+            aria-labelledby="game-feed-tab-dice"
+            className="game-feed-panel"
+            hidden={feedTab !== "dice"}
+            id="game-feed-dice"
+            role="tabpanel"
+          >
+            <DiceStats counts={game.diceRollCounts} />
           </div>
         </div>
       </div>

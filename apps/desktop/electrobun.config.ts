@@ -8,15 +8,17 @@ export default {
   },
   runtime: {
     exitOnLastWindowClosed: true,
-    webUrl: process.env.SETTERSAGA_WEB_URL || "http://localhost:3000",
+    webUrl: process.env.SETTERSAGA_WEB_URL?.trim() || "http://localhost:3000",
   },
   build: {
+    mainProcess: "bun",
     bun: {
       entrypoint: "src/bun/index.ts",
     },
     mac: {
       bundleCEF: true,
       defaultRenderer: "cef",
+      icons: ".hutch/icon.iconset",
     },
     linux: {
       bundleCEF: true,
@@ -28,6 +30,6 @@ export default {
     },
   },
   scripts: {
-    preBuild: "scripts/require-web-url.ts",
+    preBuild: "scripts/prepare-build.ts",
   },
 } satisfies ElectrobunConfig;

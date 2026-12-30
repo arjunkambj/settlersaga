@@ -77,7 +77,8 @@ function createBoardTopology(coordinates: readonly AxialCoordinate[]): BoardTopo
   const vertexTileIds: Record<string, string[]> = {};
   const edgeTileIds: Record<string, string[]> = {};
   const edgeVertices: Record<string, readonly [string, string]> = {};
-  const tiles = coordinates.map(({ q, r }) => {
+  const orderedCoordinates = [...coordinates].sort((a, b) => a.r - b.r || a.q - b.q);
+  const tiles = orderedCoordinates.map(({ q, r }) => {
     const id = getTileId({ q, r });
     const vertexKeys = CORNER_OFFSETS.map(([xOffset, yOffset]) => {
       const position = {

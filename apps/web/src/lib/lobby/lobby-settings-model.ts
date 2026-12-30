@@ -18,10 +18,7 @@ export interface LobbySettingsValue {
   readonly settings: Readonly<BaseGameSettings>;
 }
 
-export type LobbySeatMember = Pick<
-  RoomView["members"][number],
-  "controller" | "displayName" | "id" | "isViewer" | "playerColor" | "role" | "seatIndex"
->;
+export type LobbySeatMember = RoomView["members"][number];
 
 export interface LobbyStartOption {
   readonly kind: "start" | "shrink" | "fill";
@@ -106,9 +103,11 @@ export function withBotCount(
 export function fitToRoom(value: LobbySettingsValue, humanCount: number): LobbySettingsValue {
   const { map, maxPlayers } = value.settings;
   const fittedPlayerCount = getCompatiblePlayerCount(map, humanCount, maxPlayers);
-  return fittedPlayerCount === null
-    ? value
-    : withTableSize(value, { map, maxPlayers: fittedPlayerCount }, humanCount);
+  const size =
+    fittedPlayerCount === null
+      ? tableSizeForPlayerCount(humanCount)
+      : { map, maxPlayers: fittedPlayerCount };
+  return size ? withTableSize(value, size, humanCount) : value;
 }
 
 export function getLobbyStartOptions(
@@ -191,6 +190,7 @@ function createDraftBot(seatIndex: number, unavailableNames: readonly string[]):
     controller: "bot",
     displayName: chooseBotName(`draft-bot:${seatIndex}`, unavailableNames),
     id: `draft-bot-${seatIndex}`,
+    isAway: false,
     isViewer: false,
     playerColor: seatColor(seatIndex),
     role: "player",

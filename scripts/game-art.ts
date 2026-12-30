@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-import { existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
+import { accessSync, constants, lstatSync, statSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -121,6 +121,7 @@ function sizeProblem(size: string, format: Format): string | undefined {
   if (!match) return `--size must be "auto" or WIDTHxHEIGHT (got "${size}")`;
   const width = Number(match[1]);
   const height = Number(match[2]);
+  if (width === 0 || height === 0) return "--size width and height must be positive";
   if (width % 16 !== 0 || height % 16 !== 0) {
     return "--size width and height must be multiples of 16";
   }
@@ -154,7 +155,7 @@ async function defaultSize(
 }
 
 function resolveModel(name: string): string {
-  return name in MODELS ? MODELS[name as keyof typeof MODELS] : name;
+  return Object.hasOwn(MODELS, name) ? MODELS[name as keyof typeof MODELS] : name;
 }
 
 function describeError(status: number, requestId: string, body: ApiErrorBody): string {
@@ -234,6 +235,27 @@ function estimateUsd(usage: Usage): number {
   );
 }
 
+function validateOutputs(outputs: string[], force: boolean): void {
+  for (const file of outputs) {
+    const destination = lstatSync(file, { throwIfNoEntry: false });
+    if (destination) {
+      if (!destination.isFile()) fail(`output must be a regular file: ${file}`);
+      if (!force) fail(`would overwrite ${file}. Pass --force to replace it`);
+      accessSync(file, constants.W_OK);
+      continue;
+    }
+
+    let parent = path.dirname(file);
+    while (!lstatSync(parent, { throwIfNoEntry: false })) {
+      const next = path.dirname(parent);
+      if (next === parent) fail(`cannot find output directory: ${parent}`);
+      parent = next;
+    }
+    if (!statSync(parent).isDirectory()) fail(`expected a directory: ${parent}`);
+    accessSync(parent, constants.W_OK | constants.X_OK);
+  }
+}
+
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -270,6 +292,8 @@ async function main(): Promise<void> {
   if (command !== "generate" && command !== "edit") {
     fail(`unknown command "${command}"; use generate or edit`);
   }
+  if (positionals.length > 1)
+    fail("unexpected extra arguments. Quote prompts and paths with spaces");
 
   if (values.prompt && values["prompt-file"]) fail("use --prompt or --prompt-file, not both");
   const prompt = values["prompt-file"]
@@ -277,8 +301,13 @@ async function main(): Promise<void> {
     : values.prompt?.trim();
   if (!prompt) fail("a prompt is required (--prompt or --prompt-file)");
   if (!values.out) fail("--out is required");
+  if (/(?:^|[\\/])\.{0,2}$/.test(values.out) || !path.basename(values.out).trim()) {
+    fail("--out must name a file");
+  }
 
-  const outExtension = path.extname(values.out).slice(1).toLowerCase();
+  const suffix = path.extname(values.out);
+  if (suffix === ".") fail("--out needs a file name or a supported extension");
+  const outExtension = suffix.slice(1).toLowerCase();
   const extensionFormat = outExtension === "jpg" ? "jpeg" : outExtension;
   const format =
     oneOf("--format", values.format, FORMATS) ??
@@ -317,7 +346,10 @@ async function main(): Promise<void> {
     if (format === "svg") fail("svg output works only with generate");
     if (values.mask && values.markup) fail("use --mask or --markup, not both");
     for (const file of [...images, values.mask, values.markup]) {
-      if (file && !existsSync(file)) fail(`file not found: ${file}`);
+      if (file === undefined) continue;
+      if (!statSync(file, { throwIfNoEntry: false })?.isFile())
+        fail(`expected an input file: ${file}`);
+      accessSync(file, constants.R_OK);
     }
     if (values.markup && path.extname(values.markup).toLowerCase() !== ".png") {
       fail("--markup must be a transparent PNG");
@@ -325,18 +357,15 @@ async function main(): Promise<void> {
   }
 
   const size = values.size ?? (await defaultSize(command, format, images[0]));
-  const problem = size ? sizeProblem(size, format) : undefined;
+  const problem = size === undefined ? undefined : sizeProblem(size, format);
   if (problem) fail(problem);
 
-  const fileExtension = format === "jpeg" ? "jpg" : format;
+  const fileExtension = suffix || `.${format === "jpeg" ? "jpg" : format}`;
   const base = outExtension ? values.out.slice(0, -(outExtension.length + 1)) : values.out;
   const outputs = Array.from({ length: n }, (_, index) =>
-    n === 1 ? `${base}.${fileExtension}` : `${base}-${index + 1}.${fileExtension}`,
+    n === 1 ? `${base}${fileExtension}` : `${base}-${index + 1}${fileExtension}`,
   );
-  const existing = outputs.filter((file) => existsSync(file));
-  if (existing.length && !values.force) {
-    fail(`would overwrite ${existing.join(", ")}; pass --force to replace`);
-  }
+  validateOutputs(outputs, values.force ?? false);
 
   const fields: Record<string, string | number> = { model, prompt, output_format: format };
   if (quality) fields.quality = quality;
@@ -373,6 +402,7 @@ async function main(): Promise<void> {
 
   const apiKey = await readApiKey();
   if (!apiKey) fail("OPENAI_API_KEY is empty; paste your key into apps/web/.env.local");
+  await mkdir(path.dirname(values.out), { recursive: true });
 
   let body: string | FormData;
   if (command === "generate") {
@@ -391,14 +421,15 @@ async function main(): Promise<void> {
   const { result, requestId } = await send(endpoint, body, apiKey);
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
 
-  if (result.data.length !== outputs.length) {
-    console.error(`game-art: asked for ${outputs.length} images, got ${result.data.length}`);
-  }
-  for (const [index, item] of result.data.entries()) {
-    const file = outputs[index] ?? `${base}-${index + 1}.${fileExtension}`;
-    await mkdir(path.dirname(file), { recursive: true });
-    await Bun.write(file, Buffer.from(item.b64_json, "base64"));
+  for (const [index, item] of result.data.slice(0, outputs.length).entries()) {
+    const file = outputs[index]!;
+    await writeFile(file, Buffer.from(item.b64_json, "base64"), {
+      flag: values.force ? "w" : "wx",
+    });
     console.log(`saved ${file}`);
+  }
+  if (result.data.length !== outputs.length) {
+    fail(`asked for ${outputs.length} images, got ${result.data.length}`);
   }
 
   const cost = result.usage ? ` · about $${estimateUsd(result.usage).toFixed(3)}` : "";

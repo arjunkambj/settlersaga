@@ -50,14 +50,24 @@ export function DevelopmentCardSheet({
   const ready = isMonopoly ? monopolyResource !== null : selectedCount === YEAR_OF_PLENTY_CARDS;
 
   useEffect(() => {
+    if (pending) {
+      return;
+    }
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest('[role="dialog"], [role="alertdialog"]')
+        )
+      ) {
         onClose();
       }
     };
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
+  }, [onClose, pending]);
 
   const changePlenty = (resource: ResourceType, delta: -1 | 1) => {
     setRejection(null);
@@ -106,7 +116,7 @@ export function DevelopmentCardSheet({
     <DockSheet
       footer={
         <>
-          <Button onClick={onClose} size="game-md" variant="game-secondary">
+          <Button disabled={pending} onClick={onClose} size="game-md" variant="game-secondary">
             Cancel
           </Button>
           <Button
@@ -122,7 +132,7 @@ export function DevelopmentCardSheet({
       }
       id="development-card-sheet"
       keeps="nothing"
-      onClose={onClose}
+      onClose={pending ? undefined : onClose}
       sheetRef={focusOnAttach}
       title={isMonopoly ? "Monopoly" : "Year of Plenty"}
       titleId="development-card-sheet-title"

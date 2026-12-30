@@ -1140,6 +1140,15 @@
   }
 }
 
+.game-sheet-root:not(:empty) + .game-feed .game-dice-stats {
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.game-sheet-root:not(:empty) + .game-feed .game-dice-stats-note {
+  display: none;
+}
+
 .game-sidebar {
   grid-template-columns: minmax(0, 1fr);
 }

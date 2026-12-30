@@ -1,9 +1,10 @@
 import { INITIAL_PIECES, TERRAIN_RESOURCE } from "./constants";
+import { DICE_SUMS, createDiceRollCounts } from "./dice";
 import { LARGEST_ARMY_VICTORY_POINTS, getLargestArmyPlayerId } from "./largest-army";
 import { LONGEST_ROAD_VICTORY_POINTS, getLongestRoadPlayerId } from "./longest-road";
 import { getGameMapDefinition } from "./maps";
 import { hasResources, totalResources } from "./resources";
-import { getSetupSeatOrder } from "./rules";
+import { getSetupSeatOrder, isStalemate, totalVictoryPoints } from "./rules";
 import { getGameSettingsProblem } from "./settings";
 import { getBoardTopology, getTileId } from "./topology";
 import {
@@ -203,6 +204,19 @@ function parsePieces(value: unknown, path: string): PlayerPieces {
     roads: expectInteger(pieces.roads, `${path}.roads`, 0),
     settlements: expectInteger(pieces.settlements, `${path}.settlements`, 0),
   };
+}
+
+function parseDiceRollCounts(value: unknown, path: string): number[] {
+  if (value === undefined) {
+    return createDiceRollCounts();
+  }
+  const counts = expectArray(value, path).map((count, index) =>
+    expectInteger(count, `${path}[${index}]`, 0),
+  );
+  if (counts.length !== DICE_SUMS.length) {
+    invalid(path, `must hold ${DICE_SUMS.length} counts`);
+  }
+  return counts;
 }
 
 function parseDiceRoll(value: unknown, path: string): DiceRoll {
@@ -614,6 +628,7 @@ function parseSharedGame(
       `${path}.developmentCardsBoughtThisTurn`,
       0,
     ),
+    diceRollCounts: parseDiceRollCounts(game.diceRollCounts, `${path}.diceRollCounts`),
     lastDiceRoll:
       game.lastDiceRoll === null ? null : parseDiceRoll(game.lastDiceRoll, `${path}.lastDiceRoll`),
     largestArmyPlayerId: expectNullableKnownId(
@@ -770,18 +785,14 @@ function checkSetupProgress(game: GameState, setupIndex: number, settlementsPlac
 function checkPhase(game: GameState, activePlayer: PlayerState): void {
   const { phase } = game;
 
-  if ((game.winnerPlayerId !== null) !== (phase.kind === "finished")) {
-    invalid("game.winnerPlayerId", "must be set exactly when the game is finished");
-  }
-  const totalVictoryPoints = (player: PlayerState) =>
-    player.victoryPoints +
-    player.developmentCards.filter((card) => card === "victory-point").length;
-  if (phase.kind === "finished") {
-    const winner = game.players.find((player) => player.id === game.winnerPlayerId)!;
-    if (winner.id !== activePlayer.id || totalVictoryPoints(winner) < game.settings.victoryPoints) {
+  const reachedTarget = totalVictoryPoints(activePlayer) >= game.settings.victoryPoints;
+  if (game.winnerPlayerId !== null) {
+    if (phase.kind !== "finished" || game.winnerPlayerId !== activePlayer.id || !reachedTarget) {
       invalid("game.winnerPlayerId", "must be the active player with enough victory points");
     }
-  } else if (totalVictoryPoints(activePlayer) >= game.settings.victoryPoints) {
+  } else if (phase.kind === "finished") {
+    if (!isStalemate(game)) invalid("game.phase", "only a stalemate can finish without a winner");
+  } else if (reachedTarget) {
     invalid("game.phase", "must be finished once the active player reaches the target");
   }
 

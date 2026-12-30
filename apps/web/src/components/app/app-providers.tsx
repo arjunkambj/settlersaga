@@ -13,14 +13,20 @@ const UiPreview = dynamic(() =>
   import("@/components/app/ui-preview").then((module) => module.UiPreview),
 );
 
-const isConfigured = Boolean(
-  process.env.NEXT_PUBLIC_CONVEX_URL && process.env.NEXT_PUBLIC_HEXCLAVE_PROJECT_ID,
-);
-
-export function AppProviders({ children, signedOut }: { children: ReactNode; signedOut: boolean }) {
-  if (!isConfigured) return <SetupRequired />;
-
-  const app = <AppSessionProvider initiallySignedOut={signedOut}>{children}</AppSessionProvider>;
+export function AppProviders({
+  children,
+  configured,
+  signedOut,
+}: {
+  children: ReactNode;
+  configured: boolean;
+  signedOut: boolean;
+}) {
+  const app = configured ? (
+    <AppSessionProvider initiallySignedOut={signedOut}>{children}</AppSessionProvider>
+  ) : (
+    <SetupRequired />
+  );
   if (process.env.NODE_ENV !== "development") return app;
 
   return (
@@ -41,12 +47,11 @@ function SetupRequired() {
   return (
     <MenuScreen title="Connect SetterSaga">
       <MenuScreenText>
-        This copy of the game isn&apos;t linked to a server yet. Add these two lines to{" "}
-        <code className="font-mono text-foreground">apps/web/.env.local</code>, then restart the web
-        server.
+        This copy of the game isn&apos;t linked to a server yet. Copy{" "}
+        <code className="font-mono text-foreground">apps/web/.env.example</code> to{" "}
+        <code className="font-mono text-foreground">apps/web/.env.local</code>, fill in your Convex
+        and Hexclave settings, then restart the web server.
       </MenuScreenText>
-      <pre className="w-full overflow-auto rounded-2xl border-2 border-well-line bg-well-fill p-4 text-left font-mono text-xs inset-shadow-well-deep">{`NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
-NEXT_PUBLIC_HEXCLAVE_PROJECT_ID=your-project-id`}</pre>
     </MenuScreen>
   );
 }

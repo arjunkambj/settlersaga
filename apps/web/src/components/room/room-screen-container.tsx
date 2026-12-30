@@ -9,6 +9,7 @@ import { BackgroundMusic } from "@/components/audio/background-music";
 import { GameScreen } from "@/components/game/game-screen";
 import { LobbyScreen } from "@/components/lobby/lobby-screen";
 import { ConnectionBanner } from "@/components/room/connection-banner";
+import { useGameEvents } from "@/components/room/use-game-events";
 import { useRoomPresence } from "@/components/room/use-room-presence";
 import { FullPageStatus } from "@/components/ui/full-page-status";
 import { NoticeScreen } from "@/components/ui/notice-screen";
@@ -18,6 +19,15 @@ import type { LobbySettingsValue } from "@/lib/lobby/lobby-settings-model";
 import { isRoomCode, normalizeRoomCode, type PlayerSession } from "@/lib/session";
 
 export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
+  const { session } = useAppSession();
+  if (!session) return <FullPageStatus label="Joining the game…" />;
+  const normalizedCode = normalizeRoomCode(roomCode);
+  return (
+    <RoomSession key={`${session.userId}:${normalizedCode}`} normalizedCode={normalizedCode} />
+  );
+}
+
+function RoomSession({ normalizedCode }: { normalizedCode: string }) {
   const {
     audioSettings,
     displayName,
@@ -28,9 +38,9 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
     runAction,
     updateSession,
   } = useAppSession();
-  const normalizedCode = normalizeRoomCode(roomCode);
 
   const applyGameCommand = useMutation(api.games.applyCommand);
+  const claimLobbyHost = useMutation(api.rooms.claimLobbyHost);
   const joinRoomMutation = useMutation(api.rooms.joinRoom);
   const leaveRoomMutation = useMutation(api.rooms.leaveRoom);
   const pauseGame = useMutation(api.games.pauseGame);
@@ -50,28 +60,17 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
     api.rooms.listChatMessages,
     room ? { code: normalizedCode } : "skip",
   );
-  const offlineSeatIndexes = useRoomPresence(room);
+  const events = useGameEvents(normalizedCode, room?.events);
   const isWebSocketConnected = useIsWebSocketConnected();
+  const offlineSeatIndexes = useRoomPresence(room, isWebSocketConnected);
   const gameJson = room?.gameJson;
   const game = useMemo(() => parsePlayerView(gameJson), [gameJson]);
 
   const [joinError, setJoinError] = useState<string | null>(null);
   const [roomClosed, setRoomClosed] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [noticeCode, setNoticeCode] = useState(normalizedCode);
   const hadRoomRef = useRef(false);
-  const joinAttemptedRef = useRef<string | null>(null);
-
-  if (noticeCode !== normalizedCode) {
-    setNoticeCode(normalizedCode);
-    setJoinError(null);
-    setRoomClosed(false);
-  }
-
-  useEffect(() => {
-    hadRoomRef.current = false;
-    joinAttemptedRef.current = null;
-  }, [normalizedCode]);
+  const joinAttemptRef = useRef<ReturnType<typeof joinRoomMutation> | null>(null);
 
   const roomStatus = room?.status;
   useEffect(() => {
@@ -98,10 +97,10 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
 
   useEffect(() => {
     if (!isRoomCode(normalizedCode) || room !== null) return;
-    if (hadRoomRef.current || joinAttemptedRef.current === normalizedCode) return;
-    joinAttemptedRef.current = normalizedCode;
+    if (hadRoomRef.current) return;
+    joinAttemptRef.current ??= joinRoomMutation({ code: normalizedCode, displayName });
     let cancelled = false;
-    joinRoomMutation({ code: normalizedCode, displayName }).catch((cause: unknown) => {
+    joinAttemptRef.current.catch((cause: unknown) => {
       if (cancelled) return;
       setJoinError(toActionableError(cause));
       updateSession((current) => forgetRoom(current, normalizedCode));
@@ -116,7 +115,7 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
       <NoticeScreen
         actionLabel="Go home"
         message="That game code doesn't look right. Check the link and try again."
-        onAction={exitRoomLocally}
+        onAction={() => exitRoomLocally(normalizedCode)}
         title="That code won't work"
       />
     );
@@ -135,7 +134,7 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
         <NoticeScreen
           actionLabel="Go home"
           message="The host removed you, or the game closed."
-          onAction={exitRoomLocally}
+          onAction={() => exitRoomLocally(normalizedCode)}
           title="You're out of this game"
         />
       );
@@ -147,45 +146,66 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
       <NoticeScreen
         actionLabel="Go home"
         message={joinError}
-        onAction={exitRoomLocally}
+        onAction={() => exitRoomLocally(normalizedCode)}
         title="Couldn't join"
       />
     );
   }
 
+  const { sessionId, lobbyRevision = 0 } = room;
   const leaveRoom = async () => {
     setLeaving(true);
     try {
-      await leaveRoomMutation({ code: normalizedCode });
+      await leaveRoomMutation({ code: normalizedCode, sessionId });
     } catch (cause) {
       setLeaving(false);
       throw cause;
     }
-    exitRoomLocally();
+    exitRoomLocally(normalizedCode);
   };
 
   const removeRoom = async () => {
     setLeaving(true);
     try {
-      await removeRoomMutation({ code: normalizedCode });
+      await removeRoomMutation({
+        code: normalizedCode,
+        expectedLobbyRevision: lobbyRevision,
+        sessionId,
+      });
     } catch (cause) {
       setLeaving(false);
       throw cause;
     }
-    exitRoomLocally();
+    exitRoomLocally(normalizedCode);
   };
 
   const replacePlayer = async (targetSeatId: string) => {
-    await replacePlayerWithBot({ code: normalizedCode, targetSeatId });
+    await replacePlayerWithBot({
+      code: normalizedCode,
+      expectedLobbyRevision: lobbyRevision,
+      sessionId,
+      targetSeatId,
+    });
   };
 
-  const saveLobbySettings = ({ botCount, botDifficulty, settings }: LobbySettingsValue) =>
-    updateLobbyConfiguration({ botCount, botDifficulty, code: normalizedCode, settings });
+  const saveLobbySettings = (
+    { botCount, botDifficulty, settings }: LobbySettingsValue,
+    expectedLobbyRevision: number,
+  ) =>
+    updateLobbyConfiguration({
+      botCount,
+      botDifficulty,
+      code: normalizedCode,
+      expectedLobbyRevision,
+      sessionId,
+      settings,
+    });
 
   const chat = {
+    loaded: chatMessages !== undefined,
     messages: chatMessages ?? [],
     onSend: async (body: string) => {
-      await sendChatMessage({ body, code: normalizedCode });
+      await sendChatMessage({ body, code: normalizedCode, sessionId });
     },
   };
 
@@ -198,21 +218,32 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
         />
         <ConnectionBanner />
         <LobbyScreen
+          key={sessionId}
           chat={chat}
           error={error}
+          isConnected={isWebSocketConnected}
           offlineSeatIndexes={offlineSeatIndexes}
           onLeave={leaveRoom}
           onRemoveRoom={removeRoom}
           onReplacePlayer={replacePlayer}
-          onSaveSettings={(value) => runAction("settings", () => saveLobbySettings(value))}
-          onStart={(option) =>
-            runAction("start", async () => {
-              await saveLobbySettings(option.value);
-              await startGame({
+          onSaveSettings={(value, revision) =>
+            runAction("settings", () => saveLobbySettings(value, revision))
+          }
+          onStart={(option, expectedLobbyRevision) =>
+            runAction("start", () =>
+              startGame({
+                ...option.value,
                 code: normalizedCode,
+                expectedLobbyRevision,
                 fillEmptySeatsWithBots: option.kind === "fill",
-              });
-            })
+                sessionId,
+              }),
+            )
+          }
+          onTakeOverHost={(hostSeatId) =>
+            runAction("takeover", () =>
+              claimLobbyHost({ code: normalizedCode, hostSeatId, sessionId }),
+            )
           }
           pendingAction={pendingAction}
           room={room}
@@ -242,13 +273,15 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
     <>
       <ConnectionBanner />
       <GameScreen
+        key={sessionId}
         audioSettings={audioSettings}
         botDifficulty={room.botDifficulty}
         botThinking={room.botThinking}
         chat={chat}
-        events={room.events}
+        events={events}
         game={game}
         hostSeatIndex={room.members.find((member) => member.role === "host")?.seatIndex ?? null}
+        humanCount={room.members.filter((member) => member.controller === "player").length}
         isConnected={isWebSocketConnected}
         isHost={room.isHost}
         isPaused={room.isPaused}
@@ -260,14 +293,19 @@ export function RoomScreenContainer({ roomCode }: { roomCode: string }) {
             code: normalizedCode,
             command,
             expectedActionNumber: game.actionNumber,
+            sessionId,
           });
         }}
         onLeave={leaveRoom}
         onPauseChange={async (shouldPause) => {
-          await (shouldPause ? pauseGame : resumeGame)({ code: normalizedCode });
+          await (shouldPause ? pauseGame : resumeGame)({
+            code: normalizedCode,
+            expectedPauseNumber: room.pauseNumber ?? 0,
+            sessionId,
+          });
         }}
         onRematch={async () => {
-          await rematch({ code: normalizedCode });
+          await rematch({ code: normalizedCode, sessionId });
         }}
         onReplacePlayer={replacePlayer}
         pausedRemainingMs={room.pausedRemainingMs}

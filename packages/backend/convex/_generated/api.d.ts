@@ -19,6 +19,7 @@ import type * as model_errors from "../model/errors.js";
 import type * as model_gameRecords from "../model/gameRecords.js";
 import type * as model_lobby from "../model/lobby.js";
 import type * as model_normalize from "../model/normalize.js";
+import type * as model_playerRecords from "../model/playerRecords.js";
 import type * as model_presence from "../model/presence.js";
 import type * as model_roomQueries from "../model/roomQueries.js";
 import type * as model_scheduling from "../model/scheduling.js";
@@ -27,6 +28,7 @@ import type * as model_takeover from "../model/takeover.js";
 import type * as model_types from "../model/types.js";
 import type * as model_validators from "../model/validators.js";
 import type * as model_views from "../model/views.js";
+import type * as players from "../players.js";
 import type * as rooms from "../rooms.js";
 
 import type {
@@ -47,6 +49,7 @@ declare const fullApi: ApiFromModules<{
   "model/gameRecords": typeof model_gameRecords;
   "model/lobby": typeof model_lobby;
   "model/normalize": typeof model_normalize;
+  "model/playerRecords": typeof model_playerRecords;
   "model/presence": typeof model_presence;
   "model/roomQueries": typeof model_roomQueries;
   "model/scheduling": typeof model_scheduling;
@@ -55,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   "model/types": typeof model_types;
   "model/validators": typeof model_validators;
   "model/views": typeof model_views;
+  players: typeof players;
   rooms: typeof rooms;
 }>;
 
@@ -85,5 +89,5 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {
-  stack_auth: import("@hexclave/next/_generated/component.js").ComponentApi<"stack_auth">;
+  stack_auth: import("@hexclave/js/_generated/component.js").ComponentApi<"stack_auth">;
 };

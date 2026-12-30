@@ -142,14 +142,18 @@ export function TurnControl({
   }
 }
 
+type ClockKind = "discard" | "turn";
+
 export function TurnClock({
   botThinking,
+  clockKind,
   durationMs,
   isPaused,
   nextActionAt,
   pausedRemainingMs,
 }: {
   botThinking: boolean;
+  clockKind: ClockKind;
   durationMs: number;
   isPaused: boolean;
   nextActionAt?: number;
@@ -162,18 +166,16 @@ export function TurnClock({
   });
   const share = (milliseconds: number) =>
     durationMs > 0 ? Math.min(1, milliseconds / durationMs) : 1;
+  const label = getTurnClockLabel(clockKind, status, seconds, pausedRemainingMs);
 
   if (isPaused) {
     return (
       <div
-        aria-label={
-          pausedRemainingMs === undefined
-            ? "Game paused"
-            : `Game paused, ${formatClockTime(pausedRemainingMs)} left for this move`
-        }
+        aria-label={label}
         className="game-turn-clock"
         data-state="paused"
         role="timer"
+        title={label}
       >
         <ClockRing share={pausedRemainingMs === undefined ? 1 : share(pausedRemainingMs)}>
           <Icon icon={pauseIcon} />
@@ -207,11 +209,12 @@ export function TurnClock({
 
   return (
     <div
-      aria-label={getTurnClockLabel(status, seconds)}
+      aria-label={label}
       aria-live="off"
       className="game-turn-clock"
       data-state={urgent ? "urgent" : status}
       role="timer"
+      title={label}
     >
       <ClockRing share={remainingMs === null ? 1 : share(remainingMs)} />
       <strong className="game-turn-clock-time">{formatCountdown(status, remainingMs)}</strong>
@@ -242,15 +245,24 @@ function ClockRing({ children, share }: { children?: ReactNode; share: number | 
   );
 }
 
-function getTurnClockLabel(status: CountdownStatus, seconds: number | null): string {
+function getTurnClockLabel(
+  clockKind: ClockKind,
+  status: CountdownStatus,
+  seconds: number | null,
+  pausedRemainingMs?: number,
+): string {
+  const timeLeft = clockKind === "discard" ? "left for players to discard" : "left in this turn";
+  const timer = clockKind === "discard" ? "Discard timer" : "Turn timer";
   switch (status) {
     case "paused":
-      return seconds === null ? "Turn paused" : `Turn paused, ${seconds} seconds left`;
+      return pausedRemainingMs === undefined
+        ? "Game paused"
+        : `Game paused, ${formatClockTime(pausedRemainingMs)} ${timeLeft}`;
     case "expired":
-      return "Time is up, moving on";
+      return clockKind === "discard" ? "Time is up. Discarding cards" : "Time is up, moving on";
     case "starting":
-      return "Turn timer starting";
+      return `${timer} starting`;
     case "running":
-      return `${seconds} seconds left in this turn`;
+      return `${seconds} ${seconds === 1 ? "second" : "seconds"} ${timeLeft}`;
   }
 }

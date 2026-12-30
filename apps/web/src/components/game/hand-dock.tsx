@@ -11,6 +11,7 @@ export interface HandInteraction {
   label: string;
   onSelect(resource: ResourceType): void;
   preserveHandAppearance?: boolean;
+  requested?: Readonly<ResourceInventory>;
   selected: Readonly<ResourceInventory>;
   sourceResources: Readonly<ResourceInventory>;
 }

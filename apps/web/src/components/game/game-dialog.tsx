@@ -18,7 +18,7 @@ interface GameDialogProps {
   footerClassName?: string;
   id?: string;
   kicker: string;
-  onClose(): void;
+  onClose?(): void;
   title: string;
   toolbar?: ReactNode;
 }
@@ -38,11 +38,12 @@ export function GameDialog({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) onClose?.();
       }}
     >
       <DialogContent
         id={id}
+        showCloseButton={!!onClose}
         className={cn("flex max-h-[90dvh] flex-col overflow-hidden sm:max-w-2xl", dialogClassName)}
       >
         <DialogHeader className="shrink-0">

@@ -301,18 +301,8 @@ export function ResourceHand({
         }
       }
     };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setStackOpen(false);
-        cardListRef.current?.querySelector<HTMLButtonElement>("[data-stack] button")?.focus();
-      }
-    };
     document.addEventListener("pointerdown", closeOnOutsidePress);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
   }, [popoverOpen]);
 
   const renderDevelopmentCard = (card: DevelopmentKind, fanIndex?: number) => {
@@ -380,7 +370,10 @@ export function ResourceHand({
           stackPlayableCount > 0 ? `, ${stackPlayableCount} you can play` : ""
         }. ${popoverOpen ? "Hide them" : "Show them"}`}
         className="game-hand-card-button"
-        onClick={() => setStackOpen((open) => !open)}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setStackOpen((open) => !open);
+        }}
         type="button"
       >
         {stackPlayableCount > 0 ? (
@@ -472,7 +465,26 @@ export function ResourceHand({
   };
 
   return (
-    <section aria-label="Your cards" className="game-hand">
+    <section
+      aria-label="Your cards"
+      className="game-hand"
+      onBlur={(event) => {
+        if (
+          popoverOpen &&
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        ) {
+          setStackOpen(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (popoverOpen && event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          setStackOpen(false);
+          cardListRef.current?.querySelector<HTMLButtonElement>("[data-stack] button")?.focus();
+        }
+      }}
+    >
       <div className="game-hand-shelf" ref={shelfRef}>
         <ul
           aria-label={
@@ -492,6 +504,7 @@ export function ResourceHand({
             const selected = picking
               ? Math.min(me.resources[resource], picking.selected[resource])
               : 0;
+            const requested = (picking?.requested?.[resource] ?? 0) > 0;
             const available = me.resources[resource] - selected;
             const displayedCount = picking?.preserveHandAppearance
               ? me.resources[resource]
@@ -502,9 +515,11 @@ export function ResourceHand({
             return (
               <li
                 aria-label={
-                  picking
-                    ? `${name}: ${available} available, ${selected} in ${picking.label}`
-                    : `${name}: ${me.resources[resource]}`
+                  requested
+                    ? `${name}: ${available} in hand, already requested`
+                    : picking
+                      ? `${name}: ${available} available, ${selected} in ${picking.label}`
+                      : `${name}: ${me.resources[resource]}`
                 }
                 className="game-hand-card"
                 data-empty={shownCount === 0 || undefined}
@@ -534,7 +549,7 @@ export function ResourceHand({
                   <button
                     aria-label={`Move one ${name} from your hand to ${picking.label}`}
                     className="game-hand-card-button"
-                    disabled={picking.disabled}
+                    disabled={picking.disabled || requested}
                     onClick={() => picking.onSelect(resource)}
                     type="button"
                   />

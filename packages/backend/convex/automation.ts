@@ -13,6 +13,9 @@ import { fail } from "./model/errors";
 import { pauseGameRecord, persistAppliedCommand } from "./model/gameRecords";
 import { requiredAutomatedActor } from "./model/scheduling";
 import { parseGameState } from "./model/storage";
+import type { GameDoc } from "./model/types";
+
+const SOLO_GAME_ABANDONED_AFTER_MS = 5 * 60_000;
 
 type CommandChooser = (state: GameState, playerId: string) => GameCommand;
 
@@ -36,6 +39,14 @@ export function chooseAutomatedMove(
   return null;
 }
 
+function isAbandonedSoloGame(game: GameDoc, state: GameState, now: number): boolean {
+  return (
+    game.lastHumanActionAt !== undefined &&
+    now - game.lastHumanActionAt > SOLO_GAME_ABANDONED_AFTER_MS &&
+    state.players.filter((player) => !player.isBot).length === 1
+  );
+}
+
 export const runAutomatedAction = internalMutation({
   args: {
     automationToken: v.number(),
@@ -48,13 +59,22 @@ export const runAutomatedAction = internalMutation({
       return null;
     }
     const state = parseGameState(game.stateJson);
-    const actor = requiredAutomatedActor(state);
+    const turnExpired = game.turnDeadlineAt !== undefined && Date.now() >= game.turnDeadlineAt;
+    const actor = requiredAutomatedActor(state, turnExpired);
     if (!actor) return null;
 
     const actorSeatId = ctx.db.normalizeId("seats", actor.playerId);
     const actorSeat = actorSeatId ? await ctx.db.get("seats", actorSeatId) : null;
     if (!actorSeat || actorSeat.roomId !== game.roomId) {
       fail("CORRUPT_GAME_STATE", "Automated actor does not own a room seat.");
+    }
+
+    if (!actor.isBot && isAbandonedSoloGame(game, state, Date.now())) {
+      await pauseGameRecord(ctx, game, {
+        actorSeatId: actorSeat._id,
+        text: `${actorSeat.displayName} stepped away, so the game paused.`,
+      });
+      return null;
     }
 
     const move = chooseAutomatedMove(state, actor.playerId);
@@ -65,7 +85,11 @@ export const runAutomatedAction = internalMutation({
           text: `${actorSeat.displayName} couldn't make a move, so the game paused.`,
         });
       } else {
-        await ctx.db.patch("games", game._id, { nextActionAt: undefined });
+        await ctx.db.patch("games", game._id, {
+          discardDeadlineAt: undefined,
+          nextActionAt: undefined,
+          turnDeadlineAt: state.phase.kind === "discard" ? game.turnDeadlineAt : undefined,
+        });
       }
       return null;
     }

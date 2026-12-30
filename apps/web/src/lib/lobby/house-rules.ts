@@ -7,7 +7,7 @@ type HouseRule = {
 export const HOUSE_RULE_OPTIONS = [
   {
     artSrc: "/game-assets/rules/friendly-robber.png",
-    description: `The robber leaves players with ${FRIENDLY_ROBBER_MAX_VICTORY_POINTS} points or fewer alone.`,
+    description: `The robber never steals from players with ${FRIENDLY_ROBBER_MAX_VICTORY_POINTS} points or fewer and avoids blocking them when possible.`,
     label: "Friendly Robber",
     value: "friendlyRobber",
   },

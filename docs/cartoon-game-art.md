@@ -77,7 +77,7 @@ Composition for a centered menu overlay: keep the middle 55 percent very quiet, 
 
 ### Harbor ship
 
-Saved to: `apps/web/public/game-assets/ui/port-merchant.png` (removed on 2026-11-12: harbors use the flat `ui/port-ship.png`.)
+Saved to: `apps/web/public/game-assets/ui/port-merchant.png` (removed on 2026-11-12: harbors use the flat `ui/port-ship.webp`.)
 
 #### Generation
 
@@ -317,7 +317,7 @@ Made with `pnpm art`. The owner's direction that day: the board stays clean and 
 
 A house seen from above with a seat-colored roof and a cream gable wall, in place of the roof-only lump. After the final, the piece was trimmed, centered on 512×512, and the highlights on the magenta parts were tamed so seat colors stay rich.
 
-Saved to: `apps/web/public/game-assets/pieces/board/settlement.png`
+Saved to: `apps/web/public/game-assets/pieces/board/settlement.webp`
 
 #### Draft (Flare, medium, edit of the old piece with the settlement card as style reference, three drafts)
 
@@ -348,7 +348,7 @@ Constraints: isolated on a fully transparent background with real alpha, no chec
 
 A cream fortress whose roof, wall band, gate and cone roofs take the seat color (about half the piece), so its owner reads at a glance. Processed like the settlement.
 
-Saved to: `apps/web/public/game-assets/pieces/board/city.png`
+Saved to: `apps/web/public/game-assets/pieces/board/city.webp`
 
 #### Draft (Flare, medium, edit of the old piece with the city card as style reference, three drafts)
 

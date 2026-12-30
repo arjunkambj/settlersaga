@@ -3,7 +3,7 @@ import type { GameState } from "@settersaga/game";
 import { insertSystemEvent, requireRoomGame } from "./gameRecords";
 import { createBotDisplayName } from "./lobby";
 import { clearPresence } from "./presence";
-import { scheduleNextAutomatedAction } from "./scheduling";
+import { resumedRemainingMs, scheduleNextAutomatedAction } from "./scheduling";
 import { parseGameState, serializeGameState } from "./storage";
 import type { RoomDoc, SeatDoc, WriteCtx } from "./types";
 
@@ -15,7 +15,12 @@ export async function releaseSeatToBot(
 ): Promise<string> {
   const displayName = createBotDisplayName(room._id, seat.seatIndex, seats);
   await Promise.all([
-    ctx.db.patch("seats", seat._id, { authUserId: undefined, displayName, kind: "bot" }),
+    ctx.db.patch("seats", seat._id, {
+      authUserId: undefined,
+      displayName,
+      isAway: undefined,
+      kind: "bot",
+    }),
     clearPresence(ctx, room._id, seat.authUserId),
   ]);
   return displayName;
@@ -39,17 +44,23 @@ export async function convertGameSeatToBot(
         : player,
     ),
   };
+  const now = Date.now();
   const schedule =
     game.status === "paused"
-      ? {}
-      : await scheduleNextAutomatedAction(ctx, game, nextState, Date.now(), {
+      ? { pausedDiscardRemainingMs: resumedRemainingMs(game, state).discardRemainingMs }
+      : await scheduleNextAutomatedAction(ctx, game, nextState, now, {
+          discardDeadlineAt: game.discardDeadlineAt,
           jobConsumed: false,
           nextActionAt: game.nextActionAt,
           state,
           turnDeadlineAt: game.turnDeadlineAt,
         });
   await Promise.all([
-    ctx.db.patch("games", game._id, { ...schedule, stateJson: serializeGameState(nextState) }),
+    ctx.db.patch("games", game._id, {
+      ...schedule,
+      lastHumanActionAt: now,
+      stateJson: serializeGameState(nextState),
+    }),
     insertSystemEvent(ctx, game, { actorSeatId: seat._id, kind: "bot_control_started", text }),
   ]);
 }

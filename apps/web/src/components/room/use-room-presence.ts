@@ -1,49 +1,46 @@
 "use client";
 
 import { api } from "@settersaga/backend/convex/_generated/api";
-import { PRESENCE_AWAY_AFTER_MS } from "@settersaga/backend/convex/model/constants";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useEffect, useMemo } from "react";
 
 import type { RoomView } from "@/lib/game/types";
 
 const HEARTBEAT_INTERVAL_MS = 15_000;
+const SOLO_HEARTBEAT_INTERVAL_MS = 60 * 60_000;
 
 export function useRoomPresence(
-  room: Pick<RoomView, "code" | "members"> | null | undefined,
+  room: Pick<RoomView, "code" | "members" | "sessionId" | "status"> | null | undefined,
+  isConnected: boolean,
 ): ReadonlySet<number> {
-  const code = room?.code;
   const heartbeat = useMutation(api.rooms.heartbeat);
-  const presence = useQuery(api.rooms.listPresence, code ? { code } : "skip");
+  const otherHumans =
+    room?.members.filter((member) => member.controller === "player" && !member.isViewer) ?? [];
+  const intervalMs =
+    room?.status === "waiting" || otherHumans.length > 0
+      ? HEARTBEAT_INTERVAL_MS
+      : SOLO_HEARTBEAT_INTERVAL_MS;
+  const code = room?.code;
+  const sessionId = room?.sessionId;
 
   useEffect(() => {
-    if (!code) return;
+    if (!code || !sessionId || !isConnected) return;
     const beat = () => {
       if (document.visibilityState !== "visible") return;
-      heartbeat({ code }).catch(() => undefined);
+      heartbeat({ code, sessionId }).catch(() => undefined);
     };
     beat();
-    const timer = window.setInterval(beat, HEARTBEAT_INTERVAL_MS);
+    const timer = window.setInterval(beat, intervalMs);
     document.addEventListener("visibilitychange", beat);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", beat);
     };
-  }, [code, heartbeat]);
+  }, [code, heartbeat, intervalMs, isConnected, sessionId]);
 
-  const latestSeenAt = Math.max(0, ...(presence ?? []).map(({ lastSeenAt }) => lastSeenAt));
-  const otherHumanSeats = new Set(
-    room?.members
-      .filter((member) => member.controller === "player" && !member.isViewer)
-      .map((member) => member.seatIndex),
-  );
-  const awayKey = (presence ?? [])
-    .filter(
-      ({ lastSeenAt, seatIndex }) =>
-        otherHumanSeats.has(seatIndex) && latestSeenAt - lastSeenAt > PRESENCE_AWAY_AFTER_MS,
-    )
-    .map(({ seatIndex }) => seatIndex)
-    .sort((a, b) => a - b)
+  const awayKey = otherHumans
+    .filter((member) => member.isAway)
+    .map((member) => member.seatIndex)
     .join(",");
 
   return useMemo(() => new Set(awayKey ? awayKey.split(",").map(Number) : []), [awayKey]);

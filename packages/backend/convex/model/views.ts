@@ -7,13 +7,12 @@ import {
 } from "@settersaga/game";
 
 import { commandTargetPlayerId } from "./commands";
+import { RECENT_EVENT_LIMIT } from "./constants";
 import { fail } from "./errors";
-import { canHostRemoveRoom } from "./roomQueries";
-import { requiredAutomatedActor, resumedRemainingMs } from "./scheduling";
+import { canHostRemoveRoom, roomSessionId } from "./roomQueries";
+import { humanActionDeadlineAt, requiredAutomatedActor, resumedRemainingMs } from "./scheduling";
 import { parseGameState } from "./storage";
 import type { GameDoc, GameEventView, GameId, ReadCtx, RoomDoc, RoomView, SeatDoc } from "./types";
-
-const EVENT_LIMIT = 40;
 
 export function seatColor(seatIndex: number): PlayerColor {
   const color = PLAYER_COLORS[seatIndex];
@@ -21,12 +20,16 @@ export function seatColor(seatIndex: number): PlayerColor {
   return color;
 }
 
-async function listGameEvents(ctx: ReadCtx, gameId: GameId): Promise<GameEventView[]> {
+export async function listLatestEvents(
+  ctx: ReadCtx,
+  gameId: GameId,
+  limit: number,
+): Promise<GameEventView[]> {
   const events = await ctx.db
     .query("gameActions")
     .withIndex("by_game_and_after_revision", (index) => index.eq("gameId", gameId))
     .order("desc")
-    .take(EVENT_LIMIT);
+    .take(limit);
   return events.reverse().map((event) => {
     const targetPlayerId =
       event.eventKind === "confirm_trade" && event.commandJson
@@ -44,10 +47,8 @@ async function listGameEvents(ctx: ReadCtx, gameId: GameId): Promise<GameEventVi
 }
 
 function pausedClockMs(game: GameDoc, state: GameState): number | undefined {
-  const { nextActionMs, turnDeadlineMs } = resumedRemainingMs(game, state);
-  return requiredAutomatedActor(state)?.isBot
-    ? (turnDeadlineMs ?? nextActionMs)
-    : (nextActionMs ?? turnDeadlineMs);
+  const { discardRemainingMs, turnDeadlineMs } = resumedRemainingMs(game, state);
+  return discardRemainingMs ?? turnDeadlineMs;
 }
 
 export async function toRoomView(
@@ -65,15 +66,18 @@ export async function toRoomView(
     events: [],
     isHost,
     isPaused: false,
+    lobbyRevision: room.lobbyRevision ?? 0,
     members: seats.map((member) => ({
       controller: member.kind === "bot" ? "bot" : "player",
       displayName: member.displayName,
       id: member._id,
+      isAway: member.isAway ?? false,
       isViewer: member._id === viewerSeat._id,
       playerColor: seatColor(member.seatIndex),
       role: member._id === room.hostSeatId ? "host" : "player",
       seatIndex: member.seatIndex,
     })),
+    sessionId: roomSessionId(room, viewerSeat),
     settings: room.settings,
     status: room.status,
   };
@@ -81,21 +85,25 @@ export async function toRoomView(
 
   const [game, events] = await Promise.all([
     ctx.db.get("games", room.gameId),
-    listGameEvents(ctx, room.gameId),
+    listLatestEvents(ctx, room.gameId, RECENT_EVENT_LIMIT),
   ]);
   if (!game) fail("CORRUPT_GAME_STATE", "Room points to a missing game.");
   const state = parseGameState(game.stateJson);
   const isPaused = game.status === "paused";
+  const actor = requiredAutomatedActor(state);
+  const humanDeadlineAt = humanActionDeadlineAt(state, game, actor);
   return {
     ...base,
     botThinking:
       game.status === "active" &&
-      requiredAutomatedActor(state)?.isBot === true &&
+      humanDeadlineAt === undefined &&
+      actor?.isBot === true &&
       game.nextActionAt !== undefined,
     events,
     gameJson: JSON.stringify(toPlayerView(state, viewerSeat._id)),
     isPaused,
-    nextActionAt: game.nextActionAt,
+    pauseNumber: game.pauseNumber ?? 0,
+    nextActionAt: humanDeadlineAt ?? game.nextActionAt,
     pausedRemainingMs: isPaused ? pausedClockMs(game, state) : undefined,
   };
 }

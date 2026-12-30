@@ -15,7 +15,7 @@ import { flushSync } from "react-dom";
 import { useOptionalAppSession } from "@/components/app/app-session-context";
 import { PlayerSettingsDialog } from "@/components/app/player-settings-dialog";
 import { GameAudio } from "@/components/audio/game-audio";
-import type { RoomChat } from "@/components/room/chat-panel";
+import { useUnreadChatCount, type RoomChat } from "@/components/room/chat-panel";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toActionableError } from "@/lib/app/action-errors";
@@ -54,6 +54,7 @@ import { ActiveTradeOffer } from "./trade-center";
 import { TurnCard } from "./turn-card";
 import { TurnClock } from "./turn-control";
 import { useAttentionTitle, type AttentionRequest } from "./use-attention-title";
+import { useGameShortcuts } from "./use-game-shortcuts";
 import { RAIL_LAYOUT_QUERY, useMediaQuery } from "./use-media-query";
 import { useRollOutcome } from "./use-roll-outcome";
 import { WinOverlay } from "./win-overlay";
@@ -73,6 +74,7 @@ export function GameScreen({
   events,
   game,
   hostSeatIndex,
+  humanCount = game.players.filter((player) => !player.isBot).length,
   isConnected = true,
   isHost,
   isPaused,
@@ -90,9 +92,10 @@ export function GameScreen({
   botDifficulty: BotDifficulty;
   botThinking: boolean;
   chat: RoomChat;
-  events: RoomEventView[];
+  events: readonly RoomEventView[];
   game: PlayerGameView;
   hostSeatIndex: number | null;
+  humanCount?: number;
   isConnected?: boolean;
   isHost: boolean;
   isPaused: boolean;
@@ -118,9 +121,18 @@ export function GameScreen({
   const [pauseChangePending, setPauseChangePending] = useState(false);
   const [confirmation, setConfirmation] = useState<GameConfirmation | null>(null);
   const [confirmationError, setConfirmationError] = useState("");
-  const [developmentCardChoice, setDevelopmentCardChoice] = useState<DevelopmentCardChoice | null>(
-    null,
-  );
+  const [developmentSelection, setDevelopmentSelection] = useState<{
+    card: DevelopmentCardChoice;
+    turnNumber: number;
+  } | null>(null);
+  const developmentCardChoice =
+    developmentSelection?.turnNumber === game.turnNumber &&
+    game.legalActions.playableDevelopmentCards.includes(developmentSelection.card)
+      ? developmentSelection.card
+      : null;
+  if (developmentSelection && !developmentCardChoice) {
+    setDevelopmentSelection(null);
+  }
   const [confirming, setConfirming] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -149,23 +161,18 @@ export function GameScreen({
   const pending = pendingCommand !== null;
   const isGameOver = game.phase.kind === "finished";
   const showResults = isGameOver && !resultsHidden;
+  const canActAsHost = isHost || (hostSeatIndex !== null && offlineSeatIndexes.has(hostSeatIndex));
+  const isLastHuman = humanCount === 1;
+  const leaveDescription = isLastHuman
+    ? "You’re the last one here, so the game closes."
+    : isGameOver
+      ? "A bot takes your seat for the next game."
+      : "A bot takes your seat, and you can't come back to it.";
   const drawerIsDocked = drawerOpen && !hasRail;
-  const openCardChoice =
-    developmentCardChoice !== null &&
-    game.legalActions.playableDevelopmentCards.includes(developmentCardChoice)
-      ? developmentCardChoice
-      : null;
   const isInTradeOffer =
     game.legalActions.canRespondToTrade || game.tradeOffer?.proposerPlayerId === me.id;
-  const chatVisible = feedTab === "chat" && (hasRail || drawerOpen);
-  const latestChatAt = chat.messages.at(-1)?.sentAt ?? 0;
-  const [chatSeenAt, setChatSeenAt] = useState(latestChatAt);
-  if (chatVisible && chatSeenAt < latestChatAt) {
-    setChatSeenAt(latestChatAt);
-  }
-  const unreadChatCount = chatVisible
-    ? 0
-    : chat.messages.filter((message) => !message.isMine && message.sentAt > chatSeenAt).length;
+  const chatVisible = !showResults && feedTab === "chat" && (hasRail || drawerOpen);
+  const unreadChatCount = useUnreadChatCount(chat, chatVisible);
 
   const showPausedNotice = useCallback(() => {
     setError("");
@@ -180,6 +187,7 @@ export function GameScreen({
   }, []);
 
   const restorePlacementFocus = useCallback((mode: BoardTargetMode) => {
+    if (document.activeElement?.closest(".game-dock-sheet")) return;
     const buildAction = document.querySelector<HTMLButtonElement>(
       `[data-game-footer] [data-action-kind="${mode}"]`,
     );
@@ -214,7 +222,7 @@ export function GameScreen({
     drawerToggleRef.current?.focus();
   }, []);
 
-  const closeCardChoice = useCallback(() => setDevelopmentCardChoice(null), []);
+  const closeCardChoice = useCallback(() => setDevelopmentSelection(null), []);
 
   const sendCommand: SendCommand = async (command, successMessage) => {
     if (isPaused) {
@@ -260,7 +268,7 @@ export function GameScreen({
         return;
       case "monopoly":
       case "year-of-plenty":
-        setDevelopmentCardChoice(card);
+        setDevelopmentSelection({ card, turnNumber: game.turnNumber });
         return;
     }
   };
@@ -312,7 +320,8 @@ export function GameScreen({
   };
 
   const isViewerTurn = activePlayer.id === me.id;
-  useAttentionTitle(getAttentionRequest(game, isViewerTurn));
+  useGameShortcuts();
+  useAttentionTitle(isPaused || !isConnected ? null : getAttentionRequest(game, isViewerTurn));
   const phaseCopy = getDockPhaseCopy(game, getPhaseCopy(game), rollOutcome);
   const latestEvent = events.at(-1)?.text;
   const latestMove = rollOutcome ? null : summarizeLatestMove(events.at(-1), game.players);
@@ -329,6 +338,12 @@ export function GameScreen({
     buildMode !== null && boardTargetMode === buildMode && !PHASE_PLACEMENTS.has(game.phase.kind)
       ? getPlacementLabel(buildMode)
       : null;
+  const canBuildFromMap =
+    isViewerTurn &&
+    isConnected &&
+    !isPaused &&
+    game.phase.kind === "build_and_trade" &&
+    game.tradeOffer === null;
   const changeBuildMode = (mode: BoardBuildMode) => {
     if (isPaused) {
       showPausedNotice();
@@ -368,6 +383,9 @@ export function GameScreen({
         actionNumber={game.actionNumber}
         activePlayerId={game.activePlayerId}
         events={events}
+        isConnected={isConnected}
+        isPaused={isPaused}
+        isRequiredActor={game.legalActions.isRequiredActor}
         phaseKind={game.phase.kind}
         soundEffectsVolume={settingsAudio.soundEffectsVolume}
         tradeOffer={game.tradeOffer}
@@ -381,6 +399,7 @@ export function GameScreen({
             game.legalActions.discardCount === null && !isGameOver ? (
               <TurnClock
                 botThinking={botThinking}
+                clockKind="turn"
                 durationMs={game.settings.turnTimerSeconds * 1_000}
                 isPaused={isPaused}
                 nextActionAt={nextActionAt}
@@ -391,11 +410,11 @@ export function GameScreen({
           sheetRoot={hasRail ? railSheetRoot : stackSheetRoot}
         >
           <GameHeader
+            canPause={canActAsHost && !isGameOver}
             drawerOpen={drawerOpen}
             drawerToggleRef={drawerToggleRef}
             game={game}
             isHelpOpen={isHelpOpen}
-            isHost={isHost}
             isPaused={isPaused}
             onLeave={() => requestConfirmation({ kind: "leave" })}
             onOpenHelp={() => setIsHelpOpen(true)}
@@ -407,7 +426,7 @@ export function GameScreen({
           />
 
           <PlayerStrip
-            activePlayerId={game.activePlayerId}
+            activePlayerId={isGameOver ? null : game.activePlayerId}
             botDifficulty={botDifficulty}
             largestArmyPlayerId={game.largestArmyPlayerId}
             longestRoadPlayerId={game.longestRoadPlayerId}
@@ -416,11 +435,11 @@ export function GameScreen({
             turnOrder={game.turnOrder}
             victoryTarget={game.settings.victoryPoints}
             viewerProfileImageUrl={viewerProfileImageUrl}
-            winnerPlayerId={game.winnerPlayerId}
           />
 
           <GameBoard
             buildMode={buildMode}
+            canBuildFromMap={canBuildFromMap}
             game={game}
             longestRoadByPlayerId={longestRoadByPlayerId}
             notesRoot={notesRoot}
@@ -437,8 +456,8 @@ export function GameScreen({
             {pausedNoticeVisible && isPaused ? (
               <p className="game-toast" role="status">
                 <Icon aria-hidden="true" className="size-5 shrink-0" icon={pauseIcon} />
-                {isHost
-                  ? "The game is paused. Resume it from the game menu."
+                {canActAsHost
+                  ? "The game is paused. Choose Resume game to continue."
                   : "The game is paused. The host can resume it."}
               </p>
             ) : null}
@@ -461,8 +480,8 @@ export function GameScreen({
           <footer className="game-footer" data-game-footer>
             <TurnCard
               botThinking={botThinking}
+              canResume={canActAsHost}
               game={game}
-              isHost={isHost}
               isPaused={isPaused}
               latestMove={latestMove}
               me={me}
@@ -494,7 +513,7 @@ export function GameScreen({
               onTradeOpen={closeCardChoice}
               pausedRemainingMs={pausedRemainingMs}
               pending={pending}
-              tradeSuspended={openCardChoice !== null}
+              tradeSuspended={developmentCardChoice !== null}
             />
           </footer>
           {game.tradeOffer && (!drawerIsDocked || isInTradeOffer) ? (
@@ -513,22 +532,23 @@ export function GameScreen({
               count={game.legalActions.discardCount}
               hasTurnTimer={game.settings.turnTimerSeconds > 0}
               isPaused={isPaused}
+              key={game.turnNumber}
               me={me}
               onCommand={sendCommand}
               pausedRemainingMs={pausedRemainingMs}
               pending={pending}
             />
           )}
-          {openCardChoice ? (
+          {developmentCardChoice ? (
             <DevelopmentCardSheet
               bank={game.bank}
-              card={openCardChoice}
-              key={openCardChoice}
+              card={developmentCardChoice}
+              key={developmentCardChoice}
               onClose={closeCardChoice}
               onPlay={async (command, message) => {
                 const rejection = await sendCommand(command, message);
                 if (!rejection) {
-                  setDevelopmentCardChoice(null);
+                  closeCardChoice();
                 }
                 return rejection;
               }}
@@ -581,7 +601,7 @@ export function GameScreen({
           confirmLabel={confirmation.kind === "leave" ? "Leave game" : "Hand to a bot"}
           description={
             confirmation.kind === "leave"
-              ? "A bot takes your seat, and you can't come back to it. If no players are left, the game closes."
+              ? leaveDescription
               : `${confirmation.displayName} loses this seat right away, and a bot finishes the game for them.`
           }
           error={confirmationError}
@@ -605,8 +625,10 @@ export function GameScreen({
       {showResults ? (
         <WinOverlay
           botDifficulty={botDifficulty}
+          canRematch={canActAsHost}
           game={game}
           hostSeatIndex={hostSeatIndex}
+          leaveDescription={leaveDescription}
           longestRoadByPlayerId={longestRoadByPlayerId}
           offlineSeatIndexes={offlineSeatIndexes}
           onLeave={onLeave}
@@ -665,7 +687,7 @@ function getAttentionRequest(game: PlayerGameView, isViewerTurn: boolean): Atten
   if (legal.discardCount !== null) {
     return { key: `discard:${game.turnNumber}`, title: "Discard cards" };
   }
-  if (isViewerTurn) {
+  if (isViewerTurn && legal.isRequiredActor) {
     return { key: `turn:${game.turnNumber}:${game.activePlayerId}`, title: "Your turn" };
   }
   return null;

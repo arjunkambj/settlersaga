@@ -36,11 +36,11 @@ interface HeaderTool {
 }
 
 export function GameHeader({
+  canPause,
   drawerOpen,
   drawerToggleRef,
   game,
   isHelpOpen,
-  isHost,
   isPaused,
   onLeave,
   onDrawerChange,
@@ -50,11 +50,11 @@ export function GameHeader({
   pauseChangePending,
   unreadChatCount,
 }: {
+  canPause: boolean;
   drawerOpen: boolean;
   drawerToggleRef: Ref<HTMLButtonElement>;
   game: PlayerGameView;
   isHelpOpen: boolean;
-  isHost: boolean;
   isPaused: boolean;
   onLeave(): void;
   onDrawerChange(open: boolean): void;
@@ -64,7 +64,6 @@ export function GameHeader({
   pauseChangePending: boolean;
   unreadChatCount: number;
 }) {
-  const canPause = isHost && game.phase.kind !== "finished";
   const isSetup = game.phase.kind === "setup_settlement" || game.phase.kind === "setup_road";
   const pauseLabel = isPaused ? "Resume game" : "Pause game";
   const goalLabel = `${GAME_MAP_NAMES[game.settings.map]}, ${isSetup ? "opening round" : `turn ${game.turnNumber}`}. First to ${game.settings.victoryPoints} victory points wins.`;

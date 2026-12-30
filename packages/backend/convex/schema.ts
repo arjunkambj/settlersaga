@@ -17,6 +17,8 @@ export default defineSchema({
     gameId: v.optional(v.id("games")),
     hostSeatId: v.optional(v.id("seats")),
     kickedAuthUserIds: v.array(v.string()),
+    lobbyNumber: v.optional(v.number()),
+    lobbyRevision: v.optional(v.number()),
     settings: baseGameSettingsValidator,
     status: roomStatusValidator,
     updatedAt: v.number(),
@@ -27,6 +29,7 @@ export default defineSchema({
   seats: defineTable({
     authUserId: v.optional(v.string()),
     displayName: v.string(),
+    isAway: v.optional(v.boolean()),
     kind: seatKindValidator,
     roomId: v.id("rooms"),
     seatIndex: v.number(),
@@ -36,8 +39,13 @@ export default defineSchema({
     .index("by_auth_user_id", ["authUserId"]),
 
   games: defineTable({
+    automationJobId: v.optional(v.id("_scheduled_functions")),
     automationToken: v.number(),
+    discardDeadlineAt: v.optional(v.number()),
+    lastHumanActionAt: v.optional(v.number()),
     nextActionAt: v.optional(v.number()),
+    pauseNumber: v.optional(v.number()),
+    pausedDiscardRemainingMs: v.optional(v.number()),
     pausedNextActionRemainingMs: v.optional(v.number()),
     pausedTurnDeadlineRemainingMs: v.optional(v.number()),
     revision: v.number(),
@@ -70,6 +78,14 @@ export default defineSchema({
     // oxlint-disable-next-line @convex-dev/no-duplicate-indexes
     .index("by_room_id", ["roomId"])
     .index("by_room_and_auth_user_id", ["roomId", "authUserId"]),
+
+  playerRecords: defineTable({
+    authUserId: v.string(),
+    bestWinStreak: v.number(),
+    gamesPlayed: v.number(),
+    gamesWon: v.number(),
+    winStreak: v.number(),
+  }).index("by_auth_user_id", ["authUserId"]),
 
   presence: defineTable({
     authUserId: v.string(),

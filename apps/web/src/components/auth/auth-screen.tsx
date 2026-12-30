@@ -1,33 +1,43 @@
 "use client";
 
-import { type CurrentUser, useHexclaveApp } from "@hexclave/next";
+import type { CurrentUser } from "@hexclave/js";
 import { DEFAULT_BASE_GAME_SETTINGS } from "@settersaga/game";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { MenuScreen, MenuScreenText } from "@/components/app/menu-screen";
 import { HomeLanding } from "@/components/home/home-landing";
 import { Button } from "@/components/ui/button";
 import { LiveMessage } from "@/components/ui/live-message";
 import { Spinner } from "@/components/ui/spinner";
+import { getHexclaveClientApp } from "@/hexclave/client";
 
 type PendingAuth = "google" | "guest" | null;
 
 export function AuthScreen({ onPlayAsGuest }: { onPlayAsGuest(): Promise<void> }) {
-  const hexclave = useHexclaveApp();
   const introduce = usePathname() === "/";
   const [pending, setPending] = useState<PendingAuth>(null);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const resetGoogleSignIn = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending((current) => (current === "google" ? null : current));
+    };
+    window.addEventListener("pageshow", resetGoogleSignIn);
+    return () => window.removeEventListener("pageshow", resetGoogleSignIn);
+  }, []);
+
   const signInWithGoogle = async () => {
     if (pending) return;
     setError("");
     setPending("google");
     try {
-      await hexclave.signInWithOAuth("google", { returnTo: window.location.href });
+      await getHexclaveClientApp().signInWithOAuth("google", { returnTo: window.location.href });
     } catch (error) {
       console.error("Failed to start Google sign-in", error);
       setError("Google sign-in didn't open. Check your connection and try again.");
+    } finally {
       setPending(null);
     }
   };
@@ -75,7 +85,7 @@ export function AuthScreenView({
       <MenuScreenText>
         {introduce
           ? `Settle an island, trade with friends or bots, and race to ${DEFAULT_BASE_GAME_SETTINGS.victoryPoints} points. It runs in your browser, with nothing to download.`
-          : "Sign in to keep your name and games on every device, or jump straight in as a guest."}
+          : "Sign in to rejoin with the same game code on another device, or play as a guest."}
       </MenuScreenText>
 
       <div className="flex w-full flex-col gap-3">

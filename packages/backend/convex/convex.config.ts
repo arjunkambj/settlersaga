@@ -1,4 +1,4 @@
-import hexclaveComponent from "@hexclave/next/convex.config";
+import hexclaveComponent from "@hexclave/js/convex.config";
 import { defineApp, type ComponentDefinition } from "convex/server";
 
 const app = defineApp();

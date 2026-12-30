@@ -22,7 +22,7 @@ import {
   requireHumanSeatFromList,
   requireRoom,
 } from "./model/roomQueries";
-import { resumeAutomatedActionSchedule } from "./model/scheduling";
+import { humanActionDeadlineAt, resumeAutomatedActionSchedule } from "./model/scheduling";
 import { parseGameState } from "./model/storage";
 import type { GameDoc, ReadCtx } from "./model/types";
 import {
@@ -36,23 +36,42 @@ const CONCURRENT_ANSWER_COMMANDS: ReadonlyMap<GameCommand["kind"], ReadonlySet<s
   ["discard", new Set(["discard"])],
   ["respond_trade", TRADE_ANSWERS],
   ["counter_trade", TRADE_ANSWERS],
+  ["confirm_trade", TRADE_ANSWERS],
+  ["cancel_trade", TRADE_ANSWERS],
 ]);
 
 async function missedOnlyConcurrentAnswers(
   ctx: ReadCtx,
   game: GameDoc,
-  kind: GameCommand["kind"],
+  command: GameCommand,
   expectedActionNumber: number,
 ): Promise<boolean> {
-  const answersBeside = CONCURRENT_ANSWER_COMMANDS.get(kind);
-  if (!answersBeside || expectedActionNumber > game.revision) return false;
+  const answersBeside = CONCURRENT_ANSWER_COMMANDS.get(command.kind);
+  const gap = game.revision - expectedActionNumber;
+  if (
+    !answersBeside ||
+    !Number.isSafeInteger(expectedActionNumber) ||
+    expectedActionNumber < 0 ||
+    gap < 1 ||
+    gap >= MAX_SEATS
+  ) {
+    return false;
+  }
   const missed = await ctx.db
     .query("gameActions")
     .withIndex("by_game_and_after_revision", (index) =>
       index.eq("gameId", game._id).gt("afterRevision", expectedActionNumber),
     )
-    .take(MAX_SEATS);
-  return missed.length < MAX_SEATS && missed.every((action) => answersBeside.has(action.eventKind));
+    .take(gap + 1);
+  return (
+    missed.length === gap &&
+    missed.every(
+      (action, index) =>
+        action.afterRevision === expectedActionNumber + index + 1 &&
+        answersBeside.has(action.eventKind) &&
+        (command.kind !== "confirm_trade" || action.actorSeatId !== command.partnerPlayerId),
+    )
+  );
 }
 
 export const createQuickGame = mutation({
@@ -84,23 +103,35 @@ export const createQuickGame = mutation({
   },
 });
 
+const pauseControlArgs = {
+  code: v.string(),
+  expectedPauseNumber: v.optional(v.number()),
+  sessionId: v.string(),
+};
+
+function requireCurrentPause(game: GameDoc, expectedPauseNumber?: number): void {
+  if (expectedPauseNumber !== undefined && expectedPauseNumber !== (game.pauseNumber ?? 0)) {
+    fail("STALE_ACTION_NUMBER", "The game has been paused again since this request was sent.");
+  }
+}
+
 export const pauseGame = mutation({
-  args: {
-    code: v.string(),
-  },
+  args: pauseControlArgs,
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireCurrentHexclaveUser(ctx);
     const room = await requireRoom(ctx, args.code);
     const seats = await listSeats(ctx, room._id);
     const seat = requireHumanSeatFromList(seats, user.id);
-    const game = await requireRoomGame(ctx, room);
+    const game = await requireRoomGame(ctx, room, args.sessionId);
     if (game.status === "paused") return null;
     if (game.status === "finished") fail("GAME_ALREADY_FINISHED", "Game has already finished.");
+    requireCurrentPause(game, args.expectedPauseNumber);
     await requireActingHost(ctx, room, seats, seat, "Only the room host can pause the game.");
 
     await pauseGameRecord(ctx, game, {
       actorSeatId: seat._id,
+      byHuman: true,
       text: `${seat.displayName} paused the game.`,
     });
     return null;
@@ -108,25 +139,27 @@ export const pauseGame = mutation({
 });
 
 export const resumeGame = mutation({
-  args: {
-    code: v.string(),
-  },
+  args: pauseControlArgs,
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireCurrentHexclaveUser(ctx);
     const room = await requireRoom(ctx, args.code);
     const seats = await listSeats(ctx, room._id);
     const seat = requireHumanSeatFromList(seats, user.id);
-    const game = await requireRoomGame(ctx, room);
+    const game = await requireRoomGame(ctx, room, args.sessionId);
     if (game.status === "active") return null;
     if (game.status === "finished") fail("GAME_ALREADY_FINISHED", "Game has already finished.");
+    requireCurrentPause(game, args.expectedPauseNumber);
     await requireActingHost(ctx, room, seats, seat, "Only the room host can resume the game.");
 
     const state = parseGameState(game.stateJson);
-    const schedule = await resumeAutomatedActionSchedule(ctx, game, state, Date.now());
+    const now = Date.now();
+    const schedule = await resumeAutomatedActionSchedule(ctx, game, state, now);
     await Promise.all([
       ctx.db.patch("games", game._id, {
         ...schedule,
+        lastHumanActionAt: now,
+        pausedDiscardRemainingMs: undefined,
         pausedNextActionRemainingMs: undefined,
         pausedTurnDeadlineRemainingMs: undefined,
         status: "active",
@@ -147,13 +180,14 @@ export const applyCommand = mutation({
     code: v.string(),
     command: commandValidator,
     expectedActionNumber: v.number(),
+    sessionId: v.string(),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireCurrentHexclaveUser(ctx);
     const room = await requireRoom(ctx, args.code);
     const seat = await requireHumanSeat(ctx, room._id, user.id);
-    const game = await requireRoomGame(ctx, room);
+    const game = await requireRoomGame(ctx, room, args.sessionId);
     validateClientActionId(args.clientActionId);
     const command: GameCommand = args.command;
 
@@ -177,7 +211,7 @@ export const applyCommand = mutation({
     if (game.status === "finished") fail("GAME_ALREADY_FINISHED", "Game has already finished.");
     if (
       args.expectedActionNumber !== game.revision &&
-      !(await missedOnlyConcurrentAnswers(ctx, game, command.kind, args.expectedActionNumber))
+      !(await missedOnlyConcurrentAnswers(ctx, game, command, args.expectedActionNumber))
     ) {
       fail(
         "STALE_ACTION_NUMBER",
@@ -186,6 +220,10 @@ export const applyCommand = mutation({
     }
 
     const state = parseGameState(game.stateJson);
+    const deadlineAt = humanActionDeadlineAt(state, game);
+    if (deadlineAt !== undefined && Date.now() >= deadlineAt) {
+      fail("STALE_ACTION_NUMBER", "Time ran out for this move.");
+    }
     let nextState: GameState;
     try {
       nextState = applyGameCommand(state, seat._id, command);

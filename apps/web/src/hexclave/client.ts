@@ -1,11 +1,16 @@
-import { HexclaveClientApp } from "@hexclave/next";
+import { HexclaveClientApp } from "@hexclave/js";
 
-export const hexclaveClientApp = new HexclaveClientApp({
-  tokenStore: "nextjs-cookie",
-  urls: {
-    default: {
-      type: "hosted",
+let clientApp: HexclaveClientApp<true> | undefined;
+
+export function getHexclaveClientApp() {
+  clientApp ??= new HexclaveClientApp({
+    tokenStore: "cookie",
+    urls: {
+      default: {
+        type: "hosted",
+      },
     },
-  },
-  analytics: process.env.NODE_ENV === "development" ? { enabled: false } : undefined,
-});
+    analytics: process.env.NODE_ENV === "development" ? { enabled: false } : undefined,
+  });
+  return clientApp;
+}

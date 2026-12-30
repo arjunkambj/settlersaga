@@ -4,9 +4,9 @@ import logoutIcon from "@iconify-icons/solar/logout-2-bold";
 import settingsIcon from "@iconify-icons/solar/settings-bold";
 import { Icon } from "@iconify/react/offline";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { useAppSession } from "@/components/app/app-session-context";
+import { useAppSession, type PlayerRecord } from "@/components/app/app-session-context";
 import { PlayerSettingsDialog } from "@/components/app/player-settings-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -77,6 +77,7 @@ export function AccountToolbar({ roomy = false }: { roomy?: boolean }) {
             className={cn("size-8 shrink-0 rounded-full object-cover", roomy && "lg:size-10")}
             height={40}
             src={profileImageUrl ?? getPlayerPortraitPath("red")}
+            unoptimized={Boolean(profileImageUrl)}
             width={40}
           />
           <span
@@ -92,6 +93,7 @@ export function AccountToolbar({ roomy = false }: { roomy?: boolean }) {
           <div className="flex max-w-64 flex-col gap-0.5 px-2.5 py-2">
             <p className="truncate text-base font-extrabold">{displayName}</p>
             <p className="truncate text-sm font-semibold text-muted-foreground">{accountLabel}</p>
+            <PlayerRecordSummary />
           </div>
           <DropdownMenuItem
             onClick={() => (isGuest ? setShowSignOutDialog(true) : handleSignOut())}
@@ -132,5 +134,38 @@ export function AccountToolbar({ roomy = false }: { roomy?: boolean }) {
         />
       ) : null}
     </div>
+  );
+}
+
+function PlayerRecordSummary() {
+  const { loadPlayerRecord } = useAppSession();
+  const [record, setRecord] = useState<PlayerRecord | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadPlayerRecord()
+      .then((loaded) => {
+        if (!cancelled) setRecord(loaded);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [loadPlayerRecord]);
+
+  const stats = [
+    { label: "Played", value: record?.gamesPlayed },
+    { label: "Won", value: record?.gamesWon },
+    { label: "Best streak", value: record?.bestWinStreak },
+  ];
+  return (
+    <dl className="mt-2 mb-0 grid grid-cols-3 gap-2 text-center">
+      {stats.map(({ label, value }) => (
+        <div className="flex flex-col-reverse" key={label}>
+          <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+          <dd className="m-0 font-display text-lg tabular-nums">{value ?? "–"}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

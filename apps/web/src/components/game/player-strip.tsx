@@ -32,9 +32,8 @@ export function PlayerStrip({
   turnOrder,
   victoryTarget,
   viewerProfileImageUrl,
-  winnerPlayerId,
 }: {
-  activePlayerId: string;
+  activePlayerId: string | null;
   botDifficulty: BotDifficulty;
   largestArmyPlayerId?: string | null;
   longestRoadPlayerId?: string | null;
@@ -43,7 +42,6 @@ export function PlayerStrip({
   turnOrder: readonly string[];
   victoryTarget: number;
   viewerProfileImageUrl: string | null;
-  winnerPlayerId: string | null;
 }) {
   const orderedPlayers = getPlayerHudOrder(players, turnOrder);
   const pointsLead = getPointsLead(
@@ -53,7 +51,7 @@ export function PlayerStrip({
     <ol aria-label="Crew" className="game-player-strip">
       {orderedPlayers.map((player) => {
         const theme = getPlayerColor(player);
-        const isActive = winnerPlayerId === null && player.id === activePlayerId;
+        const isActive = player.id === activePlayerId;
         const isAway = offlineSeatIndexes.has(player.seatIndex);
         const points = getDisplayedVictoryPoints(player);
         const developmentCardCount = player.isViewer

@@ -6,7 +6,7 @@ import { DEFAULT_BOT_DIFFICULTY } from "./constants";
 import { fail } from "./errors";
 import { insertSystemEvent } from "./gameRecords";
 import { normalizeDisplayName } from "./normalize";
-import { allocateRoomCode } from "./roomQueries";
+import { allocateRoomCode, nextOpenSeatIndex } from "./roomQueries";
 import { scheduleNextAutomatedAction } from "./scheduling";
 import { serializeGameState } from "./storage";
 import type { RoomDoc, RoomId, RoomRecord, SeatRecord, WriteCtx } from "./types";
@@ -77,20 +77,25 @@ export async function reconcileWaitingSeats(
     .sort((left, right) => left.seatIndex - right.seatIndex);
   await Promise.all(bots.slice(botCount).map((seat) => ctx.db.delete("seats", seat._id)));
 
-  const keptSeats = [...humans, ...bots.slice(0, botCount)].sort((left, right) => {
-    if (left._id === room.hostSeatId) return -1;
-    if (right._id === room.hostSeatId) return 1;
-    if (left.kind !== right.kind) return left.kind === "human" ? -1 : 1;
-    return left.seatIndex - right.seatIndex;
-  });
-  await Promise.all(
-    keptSeats.flatMap((seat, seatIndex) =>
-      seat.seatIndex === seatIndex ? [] : [ctx.db.patch("seats", seat._id, { seatIndex })],
-    ),
-  );
+  let reconciled = [...humans, ...bots.slice(0, botCount)];
+  if (settings.maxPlayers !== room.settings.maxPlayers) {
+    reconciled.sort((left, right) => {
+      if (left._id === room.hostSeatId) return -1;
+      if (right._id === room.hostSeatId) return 1;
+      if (left.kind !== right.kind) return left.kind === "human" ? -1 : 1;
+      return left.seatIndex - right.seatIndex;
+    });
+    reconciled = await Promise.all(
+      reconciled.map(async (seat, seatIndex) => {
+        if (seat.seatIndex === seatIndex) return seat;
+        await ctx.db.patch("seats", seat._id, { seatIndex });
+        return { ...seat, seatIndex };
+      }),
+    );
+  }
 
-  const reconciled = keptSeats.map((seat, seatIndex) => ({ ...seat, seatIndex }));
-  for (let seatIndex = reconciled.length; seatIndex < humans.length + botCount; seatIndex += 1) {
+  while (reconciled.length < humans.length + botCount) {
+    const seatIndex = nextOpenSeatIndex(reconciled, settings.maxPlayers);
     const bot = {
       displayName: createBotDisplayName(room._id, seatIndex, reconciled),
       kind: "bot" as const,
@@ -99,7 +104,7 @@ export async function reconcileWaitingSeats(
     };
     reconciled.push({ ...bot, _id: await ctx.db.insert("seats", bot) });
   }
-  return reconciled;
+  return reconciled.sort((left, right) => left.seatIndex - right.seatIndex);
 }
 
 export async function startRoomGame(
@@ -128,6 +133,7 @@ export async function startRoomGame(
   const now = Date.now();
   const game = {
     automationToken: 0,
+    lastHumanActionAt: now,
     revision: state.actionNumber,
     roomId: room._id,
     stateJson: serializeGameState(state),
@@ -139,7 +145,13 @@ export async function startRoomGame(
   const botCount = seats.length - humanCount;
   await Promise.all([
     ctx.db.patch("games", gameId, schedule),
-    ctx.db.patch("rooms", room._id, { gameId, status: "active", updatedAt: now }),
+    ctx.db.patch("rooms", room._id, {
+      botDifficulty: room.botDifficulty,
+      gameId,
+      settings,
+      status: "active",
+      updatedAt: now,
+    }),
     insertSystemEvent(
       ctx,
       { ...game, _id: gameId },

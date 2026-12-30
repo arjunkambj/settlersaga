@@ -413,6 +413,15 @@ export function useBoardCamera(): BoardCamera {
     const activePointers = activePointersRef.current;
     const pointerCaptureTargets = pointerCaptureTargetsRef.current;
 
+    const cancelInterruptedPointer = (event: PointerEvent) => {
+      finishPointer(event.pointerId, false);
+    };
+    const cancelAllPointers = () => {
+      for (const pointerId of activePointers.keys()) {
+        finishPointer(pointerId, false);
+      }
+    };
+
     const updateStageBounds = () => {
       const rect = stage.getBoundingClientRect();
       stageBoundsRef.current = {
@@ -434,11 +443,15 @@ export function useBoardCamera(): BoardCamera {
     const resizeObserver = new ResizeObserver(updateStageBounds);
     resizeObserver.observe(shell);
     resizeObserver.observe(stage);
+    document.addEventListener("lostpointercapture", cancelInterruptedPointer);
+    window.addEventListener("blur", cancelAllPointers);
     window.addEventListener("resize", updateStageBounds, { passive: true });
     shell.addEventListener("wheel", handleNativeWheel, { passive: false });
 
     return () => {
       shell.removeEventListener("wheel", handleNativeWheel);
+      document.removeEventListener("lostpointercapture", cancelInterruptedPointer);
+      window.removeEventListener("blur", cancelAllPointers);
       window.removeEventListener("resize", updateStageBounds);
       resizeObserver.disconnect();
       refreshStageBoundsRef.current = () => undefined;
@@ -466,6 +479,7 @@ export function useBoardCamera(): BoardCamera {
     };
   }, [
     commitViewport,
+    finishPointer,
     handleNativeWheel,
     rebasePointerGesture,
     scheduleSceneWrite,

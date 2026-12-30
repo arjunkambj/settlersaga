@@ -1,5 +1,5 @@
 import { getGameMapDefinition, mapSupportsPlayerCount } from "./maps";
-import { TURN_TIMER_OPTIONS, type BaseGameSettings } from "./types";
+import { GAME_MAP_IDS, TURN_TIMER_OPTIONS, type BaseGameSettings } from "./types";
 
 export const GAME_SETTINGS_LIMITS = {
   discardLimit: { max: 20, min: 5 },
@@ -39,6 +39,9 @@ export function getGameSettingsProblem(settings: BaseGameSettings): string | nul
     typeof settings.hideBankCards !== "boolean"
   ) {
     return "Game options must be on or off.";
+  }
+  if (!GAME_MAP_IDS.includes(settings.map)) {
+    return "Choose a supported game map.";
   }
   if (!mapSupportsPlayerCount(settings.map, settings.maxPlayers)) {
     const { label } = getGameMapDefinition(settings.map);

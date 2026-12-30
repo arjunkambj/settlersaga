@@ -14,6 +14,7 @@ import type { RollOutcome } from "@/lib/game/dock-actions";
 const ROLL_OUTCOME_MS = 6_000;
 
 interface Snapshot {
+  actionNumber: number;
   phaseKind: PlayerGameView["phase"]["kind"];
   resources: ResourceInventory;
   turnNumber: number;
@@ -26,6 +27,7 @@ export function useRollOutcome(game: PlayerGameView, me: PrivatePlayerState): Ro
   useEffect(() => {
     const previous = previousRef.current;
     previousRef.current = {
+      actionNumber: game.actionNumber,
       phaseKind: game.phase.kind,
       resources: { ...me.resources },
       turnNumber: game.turnNumber,
@@ -34,6 +36,8 @@ export function useRollOutcome(game: PlayerGameView, me: PrivatePlayerState): Ro
     if (
       !previous ||
       !roll ||
+      roll.sum === 7 ||
+      previous.actionNumber + 1 !== game.actionNumber ||
       previous.phaseKind !== "roll" ||
       previous.turnNumber !== game.turnNumber ||
       game.phase.kind !== "build_and_trade"

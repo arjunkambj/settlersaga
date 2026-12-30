@@ -224,6 +224,7 @@ export interface GameState {
   developmentCardPlayedThisTurn: boolean;
   developmentCardsBoughtThisTurn: number;
   developmentDeck: DevelopmentCardType[];
+  diceRollCounts: number[];
   lastDiceRoll: DiceRoll | null;
   largestArmyPlayerId: PlayerId | null;
   longestRoadPlayerId: PlayerId | null;
