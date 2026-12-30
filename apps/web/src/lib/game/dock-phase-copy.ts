@@ -77,6 +77,9 @@ export function getPhaseCopy(game: PlayerGameView): PhaseCopy {
         title,
       };
     case "finished":
+      if (game.winnerPlayerId === null) {
+        return { detail: "No one can score more points", title: { name: null, rest: "Draw" } };
+      }
       return game.winnerPlayerId === game.viewerPlayerId
         ? { detail: "The island is yours", title: { name: null, rest: "You win!" } }
         : {

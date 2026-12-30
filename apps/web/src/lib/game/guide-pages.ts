@@ -72,7 +72,7 @@ export function getGuidePages(settings: GuideSettings): readonly GuidePage[] {
           width: 1536,
         },
       ],
-      lead: `The first player to reach ${settings.victoryPoints} victory points on their turn wins.`,
+      lead: `The first player to reach ${settings.victoryPoints} victory points on their turn wins. If the deck is empty and no one can build or play a knight, the game can end in a draw.`,
       title: "First to the target wins",
       tips: [
         {
@@ -112,7 +112,7 @@ export function getGuidePages(settings: GuideSettings): readonly GuidePage[] {
           title: "Give settlements space",
         },
         {
-          copy: "Your second settlement immediately collects one resource from every tile around it.",
+          copy: "Your second settlement collects one resource from each neighboring tile except the desert.",
           title: "The second one pays",
         },
       ],
@@ -206,7 +206,7 @@ export function getGuidePages(settings: GuideSettings): readonly GuidePage[] {
         {
           copy: settings.hideBankCards
             ? `The bank takes ${BANK_TRADE_RATIO} of one resource for 1 of another. Its stock is hidden this game, so a trade can come up empty.`
-            : `The bank always takes ${BANK_TRADE_RATIO} of one resource and gives you 1 of another.`,
+            : `Trade ${BANK_TRADE_RATIO} of one resource for 1 of another if the bank has it in stock.`,
           title: `Bank is ${BANK_TRADE_RATIO} for 1`,
         },
         {
@@ -239,7 +239,7 @@ export function getGuidePages(settings: GuideSettings): readonly GuidePage[] {
         },
         {
           copy: settings.friendlyRobber
-            ? `If an opponent has a building there, take one random card from their hand. The friendly robber leaves players with ${FRIENDLY_ROBBER_MAX_VICTORY_POINTS} or fewer points alone.`
+            ? `Steal one random card from a neighbor with more than ${FRIENDLY_ROBBER_MAX_VICTORY_POINTS} points. Avoid blocking anyone with fewer points unless every tile would block someone protected.`
             : "If an opponent has a building there, take one random card from their hand.",
           title: "Steal a card",
         },

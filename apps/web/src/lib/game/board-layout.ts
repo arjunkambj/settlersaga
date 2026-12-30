@@ -17,6 +17,9 @@ const BOARD_FIT = {
 } as const;
 
 const BOARD_FRAME_PIECE_MARGIN = 48;
+const ROBBER_OFFSET_Y = -0.4;
+const ROBBER_OFFSET_Y_NO_NUMBER = 0.05;
+export const ROBBER_SIZE = 0.9;
 
 export interface BoardFrame {
   height: number;
@@ -80,6 +83,15 @@ export function createBoardLayout(coordinates: readonly AxialCoordinate[]): Boar
 
 export function getTilePoint(layout: BoardLayout, coordinate: AxialCoordinate): PixelCoordinate {
   return toCanvasPoint(layout, axialToPixel(coordinate, layout.tileRadius));
+}
+
+export function getRobberPoint(
+  layout: BoardLayout,
+  tile: AxialCoordinate & { numberToken: number | null },
+): PixelCoordinate {
+  const point = getTilePoint(layout, tile);
+  const offset = tile.numberToken === null ? ROBBER_OFFSET_Y_NO_NUMBER : ROBBER_OFFSET_Y;
+  return { x: point.x, y: point.y + layout.tileRadius * offset };
 }
 
 export function getVertexPoint(layout: BoardLayout, vertexKey: string): PixelCoordinate | null {

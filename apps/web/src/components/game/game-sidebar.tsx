@@ -124,7 +124,7 @@ export function GameSidebar({
       </div>
 
       <PlayerPanel
-        activePlayerId={game.activePlayerId}
+        activePlayerId={game.phase.kind === "finished" ? null : game.activePlayerId}
         botDifficulty={botDifficulty}
         hostSeatIndex={hostSeatIndex}
         isHost={isHost}

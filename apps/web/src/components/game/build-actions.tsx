@@ -8,7 +8,7 @@ import {
 import checkIcon from "@iconify-icons/solar/check-circle-bold";
 import { Icon } from "@iconify/react/offline";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ACTION_ICON_ASSET_PATHS } from "@/constants/game/card-assets";
 import type { BoardBuildMode } from "@/lib/game/board-canvas-model";
@@ -149,6 +149,15 @@ export function BuildActions({
   const panelRef = useRef<HTMLElement>(null);
   const dockRow = useMediaQuery(DOCK_ROW_QUERY);
   const [trayActionNumber, setTrayActionNumber] = useState<number | null>(null);
+  const [tradeTurn, setTradeTurn] = useState<number | null>(null);
+  const closeTrade = useCallback(() => setTradeTurn(null), []);
+  const tradeLock = lockReason ?? (me.resourceCount === 0 ? "You need cards to trade" : undefined);
+  if (
+    tradeTurn !== null &&
+    (tradeTurn !== game.turnNumber || game.tradeOffer !== null || tradeLock !== undefined)
+  ) {
+    setTradeTurn(null);
+  }
   const [callout, setCallout] = useState<{ id: number; reason: string } | null>(null);
   const piecesOpen = trayActionNumber === game.actionNumber;
   const closeTray = () => setTrayActionNumber(null);
@@ -185,24 +194,43 @@ export function BuildActions({
     getDevelopmentCardTileStatus(game, me),
     "Ready to buy",
   );
+  const placementLock =
+    lockReason ??
+    (game.tradeOffer
+      ? "Finish or cancel your trade before building"
+      : pending
+        ? "Wait for your move to finish"
+        : undefined);
   const pieceViews = BUILD_PIECE_RULES.map((rule) => ({
     rule,
-    view: getTileView(lockReason, isPaused, getBuildTileStatus(rule, game, me), "Ready to build"),
+    view: getTileView(
+      placementLock,
+      isPaused,
+      getBuildTileStatus(rule, game, me),
+      "Ready to build",
+    ),
   }));
   const readyRules = pieceViews
     .filter(({ view }) => view.state.kind === "ready")
     .map(({ rule }) => rule);
-  const trayNote = piecesOpen && callout ? callout.reason : lockReason;
+  const trayNote = piecesOpen && callout ? callout.reason : placementLock;
 
   const tradeTile = (
     <TradeCenter
       game={game}
+      isOpen={tradeTurn !== null}
       isPaused={isPaused}
       key="trade"
-      lockReason={lockReason}
+      lockReason={tradeLock}
       me={me}
+      onCloseComposer={closeTrade}
       onCommand={onCommand}
       onLockedPress={explain}
+      onOpenComposer={() => {
+        closeTray();
+        onBuildMode(null);
+        setTradeTurn(game.turnNumber);
+      }}
       onPausedAction={onPausedAction}
       pending={pending}
     />
@@ -238,8 +266,8 @@ export function BuildActions({
         ariaLabel={`Build a road, settlement or city${
           readyRules.length > 0
             ? `. Ready to build: ${readyRules.map((rule) => rule.label.toLowerCase()).join(", ")}`
-            : lockReason
-              ? `. ${lockReason}`
+            : placementLock
+              ? `. ${placementLock}`
               : ""
         }`}
         art={<TileArt src={ACTION_ICON_ASSET_PATHS.build} />}
@@ -282,7 +310,12 @@ export function BuildActions({
                 explain(view.lockReason);
                 return;
               }
+              if (isPaused) {
+                onPausedAction();
+                return;
+              }
               closeTray();
+              closeTrade();
               onBuildMode(active ? null : rule.piece);
             }}
             pressed={active}

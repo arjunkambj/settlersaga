@@ -14,8 +14,8 @@ import { DockPortrait } from "./dock-portrait";
 
 export function TurnCard({
   botThinking,
+  canResume,
   game,
-  isHost,
   isPaused,
   latestMove = null,
   me,
@@ -25,8 +25,8 @@ export function TurnCard({
   placementLabel = null,
 }: {
   botThinking: boolean;
+  canResume: boolean;
   game: PlayerGameView;
-  isHost: boolean;
   isPaused: boolean;
   latestMove?: string | null;
   me: PrivatePlayerState;
@@ -50,7 +50,7 @@ export function TurnCard({
   const paused = isPaused && !isFinished;
   const botPlaying = botThinking && !paused && !isFinished && spotlightPlayer.isBot;
   const detail = paused
-    ? isHost
+    ? canResume
       ? "Game paused. Resume it any time"
       : "Game paused. The host can resume it"
     : (placementLabel ?? phaseCopy.detail);

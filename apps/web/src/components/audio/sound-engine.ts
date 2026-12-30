@@ -40,6 +40,7 @@ const engine: EngineState = {
   muted: false,
   unlockInstalled: false,
 };
+const activeSources = new Set<AudioBufferSourceNode>();
 const gate = createCueGate();
 const duckListeners = new Set<(holdMs: number) => void>();
 
@@ -155,6 +156,11 @@ export function preloadSoundEffects(sounds: readonly SoundEffect[] = SOUND_EFFEC
 export function setSoundEffectsMuted(muted: boolean): void {
   if (engine.muted === muted) return;
   engine.muted = muted;
+  if (muted) {
+    for (const audio of engine.fallbacks.values()) audio.pause();
+    for (const source of activeSources) source.stop();
+    activeSources.clear();
+  }
   const context = engine.context;
   if (!context || context.state === "closed") return;
   if (muted) {
@@ -184,7 +190,7 @@ function playFallback(sound: SoundEffect, level: number) {
 }
 
 export function playSoundEffect(sound: SoundEffect, volume: number): void {
-  if (typeof window === "undefined" || volume <= 0) return;
+  if (typeof window === "undefined" || engine.muted || volume <= 0) return;
   if (!gate.tryStart(sound, performance.now())) return;
 
   const { gain, playbackRate } = getCueVariation(sound);
@@ -199,8 +205,16 @@ export function playSoundEffect(sound: SoundEffect, volume: number): void {
     const voice = context.createGain();
     voice.gain.value = level;
     source.connect(voice).connect(bus);
-    source.addEventListener("ended", () => voice.disconnect(), { once: true });
+    source.addEventListener(
+      "ended",
+      () => {
+        activeSources.delete(source);
+        voice.disconnect();
+      },
+      { once: true },
+    );
     source.start();
+    activeSources.add(source);
   } else {
     if (context) void decode(sound);
     playFallback(sound, level);

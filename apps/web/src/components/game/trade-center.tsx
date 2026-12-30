@@ -45,41 +45,53 @@ const TRADE_OFFER_ID = "trade-offer-surface";
 
 export function TradeCenter({
   game,
+  isOpen,
   isPaused,
   lockReason,
   me,
+  onCloseComposer,
   onCommand,
   onLockedPress,
+  onOpenComposer,
   onPausedAction,
   pending,
 }: {
   game: PlayerGameView;
+  isOpen: boolean;
   isPaused: boolean;
   lockReason: string | undefined;
   me: PrivatePlayerState;
+  onCloseComposer(): void;
   onCommand: SendCommand;
   onLockedPress(reason: string): void;
+  onOpenComposer(): void;
   onPausedAction(): void;
   pending: boolean;
 }) {
   const tileRef = useRef<HTMLDivElement>(null);
-  const [openTurn, setOpenTurn] = useState<number | null>(null);
   const tradeOfferOpen = game.tradeOffer !== null;
-  const isOpen = openTurn === game.turnNumber && !tradeOfferOpen && lockReason === undefined;
 
   const closeComposer = useCallback(() => {
-    setOpenTurn(null);
+    if (pending) return;
+    onCloseComposer();
     globalThis.requestAnimationFrame(() => {
       tileRef.current?.querySelector<HTMLButtonElement>('[data-action-kind="trade"]')?.focus();
     });
-  }, []);
+  }, [onCloseComposer, pending]);
 
   useEffect(() => {
     if (!isOpen) {
       return;
     }
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest('[role="dialog"], [role="alertdialog"]')
+        )
+      ) {
         closeComposer();
       }
     };
@@ -96,24 +108,28 @@ export function TradeCenter({
           tradeOfferOpen
             ? "Trade: go to the open trade offer"
             : isOpen
-              ? "Trade: close trading"
+              ? pending
+                ? "Trade: waiting for your move"
+                : "Trade: close trading"
               : `Trade with the bank or the crew${lockReason ? `. ${lockReason}` : ""}`
         }
         art={<TileArt src={ACTION_ICON_ASSET_PATHS.trade} />}
         caption="Bank or crew"
         kind="trade"
-        lockReason={tradeOfferOpen ? null : lockReason}
+        lockReason={
+          tradeOfferOpen ? null : isOpen && pending ? "Wait for your move to finish" : lockReason
+        }
         onClick={() => {
           if (tradeOfferOpen) {
             document.getElementById(TRADE_OFFER_ID)?.focus();
           } else if (lockReason) {
             onLockedPress(lockReason);
-          } else if (isPaused) {
-            onPausedAction();
           } else if (isOpen) {
             closeComposer();
+          } else if (isPaused) {
+            onPausedAction();
           } else {
-            setOpenTurn(game.turnNumber);
+            onOpenComposer();
           }
         }}
         pressed={isOpen || tradeOfferOpen}
@@ -127,7 +143,7 @@ export function TradeCenter({
           me={me}
           onClose={closeComposer}
           onCommand={onCommand}
-          onSent={() => setOpenTurn(null)}
+          onSent={onCloseComposer}
           pending={pending}
         />
       ) : null}
@@ -137,6 +153,24 @@ export function TradeCenter({
 
 function focusOnAttach(node: HTMLElement | null) {
   node?.focus();
+}
+
+function useRequestedCards(
+  game: PlayerGameView,
+  me: PrivatePlayerState,
+  initial: ResourceInventory | (() => ResourceInventory),
+) {
+  const supply = getGameMapDefinition(game.settings.map).bankResourceCount;
+  const [cards, setCards] = useState(initial);
+  const limit = (resource: ResourceType) => Math.max(0, supply - me.resources[resource]);
+  if (RESOURCE_ORDER.some((resource) => cards[resource] > limit(resource))) {
+    const available = { ...cards };
+    for (const resource of RESOURCE_ORDER) {
+      available[resource] = Math.min(cards[resource], limit(resource));
+    }
+    setCards(available);
+  }
+  return [cards, setCards, (resource: ResourceType) => cards[resource] < limit(resource)] as const;
 }
 
 function TradeComposer({
@@ -160,13 +194,12 @@ function TradeComposer({
     (player) => player.id !== me.id,
   );
   const [give, setGive] = useState<ResourceInventory>(emptyInventory);
-  const [want, setWant] = useState<ResourceInventory>(emptyInventory);
+  const [want, setWant, canRequest] = useRequestedCards(game, me, emptyInventory);
   const [recipientPlayerIds, setRecipientPlayerIds] = useState(() =>
     opponents.map((player) => player.id),
   );
   const [sending, setSending] = useState<"bank" | "offer" | null>(null);
   const [bankRejection, setBankRejection] = useState<string | null>(null);
-  const bankResourceCount = getGameMapDefinition(game.settings.map).bankResourceCount;
   const missing = getMissingInventory(give, me.resources);
   const canAfford = totalResources(missing) === 0;
   const hasGive = totalResources(give) > 0;
@@ -325,7 +358,7 @@ function TradeComposer({
         </>
       }
       id={TRADE_COMPOSER_ID}
-      onClose={onClose}
+      onClose={busy ? undefined : onClose}
       sheetRef={focusOnAttach}
       title="Trade"
       titleId="trade-composer-title"
@@ -357,7 +390,7 @@ function TradeComposer({
             onRemove={(resource) => change(setWant, resource, -1)}
           />
           <ResourcePalette
-            canAdd={(resource) => give[resource] === 0 && want[resource] < bankResourceCount}
+            canAdd={(resource) => give[resource] === 0 && canRequest(resource)}
             disabled={busy}
             label="Add a card you get"
             onAdd={(resource) => change(setWant, resource, 1)}
@@ -682,7 +715,7 @@ export function ActiveTradeOffer({
       {role === "proposer" ? null : (
         <p className="game-trade-lead">
           {proposer ? <DockPortrait player={proposer} /> : null}
-          <span>{getOfferLead({ compact, offer, proposerName, role })}</span>
+          <span>{getOfferLead({ compact, offer, proposerName, role, viewerId: me.id })}</span>
         </p>
       )}
       {compact ? null : (
@@ -884,8 +917,7 @@ function CounterComposer({
     }
     return affordable;
   });
-  const [youGet, setYouGet] = useState<ResourceInventory>(() => ({ ...offer.give }));
-  const bankResourceCount = getGameMapDefinition(game.settings.map).bankResourceCount;
+  const [youGet, setYouGet, canRequest] = useRequestedCards(game, me, offer.give);
   const missing = getMissingInventory(youGive, me.resources);
   const unchanged = RESOURCE_ORDER.every(
     (resource) =>
@@ -969,7 +1001,7 @@ function CounterComposer({
             onRemove={(resource) => change(setYouGet, resource, -1)}
           />
           <ResourcePalette
-            canAdd={(resource) => youGive[resource] === 0 && youGet[resource] < bankResourceCount}
+            canAdd={(resource) => youGive[resource] === 0 && canRequest(resource)}
             disabled={disabled}
             label="Add a card you get"
             onAdd={(resource) => change(setYouGet, resource, 1)}
@@ -1061,14 +1093,20 @@ function getOfferLead({
   offer,
   proposerName,
   role,
+  viewerId,
 }: {
   compact: boolean;
   offer: TradeOffer;
   proposerName: string;
   role: TradeRole;
+  viewerId: string;
 }): string {
   if (!compact) {
     return `${proposerName} wants to trade`;
+  }
+  const counter = offer.counterOffers.find((candidate) => candidate.playerId === viewerId);
+  if (counter) {
+    return `You offered ${formatInventory(counter.want)} for ${formatInventory(counter.give)}`;
   }
   const deal = `${formatInventory(offer.give)} for ${role === "recipient" ? "your " : ""}${formatInventory(offer.want)}`;
   return `${proposerName} offers ${deal}`;
