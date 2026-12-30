@@ -143,57 +143,46 @@ export function AppSessionProvider({
   useEffect(() => {
     if (!playerId) return;
     let cancelled = false;
-    let retryTimer: number | undefined;
-    let failures = 0;
-    let identityChanged = false;
     const fetchToken = hexclave.getConvexClientAuth({});
-    const authenticate = () => {
-      window.clearTimeout(retryTimer);
-      window.removeEventListener("online", authenticate);
-      convex.setAuth(
-        async (options) => {
-          try {
-            const accessToken = await fetchToken(options);
-            if (!accessToken || cancelled) return null;
-            const user = await hexclave.getPartialUser({
-              from: "token",
-              or: "anonymous-if-exists",
-              tokenStore: { accessToken, refreshToken: "" },
-            });
-            if (!user || cancelled) return null;
-            if (user.id !== playerId || !canPlay(user)) {
-              identityChanged = true;
-              setAccountChanged(true);
-              return null;
-            }
-            return accessToken;
-          } catch {
+    convex.setAuth(
+      async (options) => {
+        try {
+          const accessToken = await fetchToken(options);
+          if (!accessToken || cancelled) return null;
+          const user = await hexclave.getPartialUser({
+            from: "token",
+            or: "anonymous-if-exists",
+            tokenStore: { accessToken, refreshToken: "" },
+          });
+          if (!user || cancelled) return null;
+          if (user.id !== playerId || !canPlay(user)) {
+            setAccountChanged(true);
             return null;
           }
-        },
-        (authenticated) => {
-          if (cancelled || identityChanged) return;
-          setAuthenticatedId(authenticated ? playerId : null);
-          if (authenticated) {
-            failures = 0;
-            return;
-          }
-          window.addEventListener("online", authenticate);
-          if (failures < 3 && navigator.onLine) {
-            retryTimer = window.setTimeout(authenticate, 2 ** failures * 1000);
-            failures += 1;
-          }
-        },
-      );
-    };
-    authenticate();
+          return accessToken;
+        } catch {
+          return null;
+        }
+      },
+      (authenticated) => {
+        if (!cancelled) setAuthenticatedId(authenticated ? playerId : null);
+      },
+    );
     return () => {
       cancelled = true;
-      window.clearTimeout(retryTimer);
-      window.removeEventListener("online", authenticate);
       convex.clearAuth();
     };
   }, [convex, hexclave, playerId]);
+
+  const connectionFailed =
+    (userLoadFailed && claims === undefined) || (playerId !== null && authenticatedId === null);
+
+  useEffect(() => {
+    if (!connectionFailed || accountChanged) return;
+    const reconnect = () => window.location.reload();
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [accountChanged, connectionFailed]);
 
   useEffect(() => {
     if (!claims || !canPlay(claims)) {
@@ -291,7 +280,7 @@ export function AppSessionProvider({
     );
   }
 
-  if ((userLoadFailed && claims === undefined) || (playerId && authenticatedId === null)) {
+  if (connectionFailed) {
     return (
       <NoticeScreen
         actionLabel="Try again"
