@@ -97,19 +97,31 @@ export function requireHost(room: RoomDoc, seat: SeatRecord, message: string): v
   if (seat._id !== room.hostSeatId) fail("NOT_HOST", message);
 }
 
+export function roomSessionId(room: RoomDoc, seat: SeatRecord): string {
+  return room.gameId ?? `${room._id}:${room.lobbyNumber ?? 0}:${seat._id}`;
+}
+
+export function requireCurrentSession(room: RoomDoc, sessionId: string, seat?: SeatRecord): void {
+  const currentSessionId = seat ? roomSessionId(room, seat) : room.gameId;
+  if (currentSessionId !== sessionId) {
+    fail("STALE_ROOM_SESSION", "The room has moved on to another lobby or game.");
+  }
+}
+
 export async function requireWaitingHost(
   ctx: ReadCtx,
   rawCode: string,
   authUserId: string,
   message: string,
-): Promise<{ room: RoomDoc; seats: SeatDoc[] }> {
+): Promise<{ room: RoomDoc; seat: SeatDoc; seats: SeatDoc[] }> {
   const room = await requireRoom(ctx, rawCode);
   const seats = await listSeats(ctx, room._id);
-  requireHost(room, requireHumanSeatFromList(seats, authUserId), message);
+  const seat = requireHumanSeatFromList(seats, authUserId);
+  requireHost(room, seat, message);
   if (room.status !== "waiting") {
     fail("ROOM_STARTED", "The lobby can only be changed before the game starts.");
   }
-  return { room, seats };
+  return { room, seat, seats };
 }
 
 export function canHostRemoveRoom(

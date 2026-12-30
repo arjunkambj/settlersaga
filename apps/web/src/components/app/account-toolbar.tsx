@@ -77,6 +77,7 @@ export function AccountToolbar({ roomy = false }: { roomy?: boolean }) {
             className={cn("size-8 shrink-0 rounded-full object-cover", roomy && "lg:size-10")}
             height={40}
             src={profileImageUrl ?? getPlayerPortraitPath("red")}
+            unoptimized={Boolean(profileImageUrl)}
             width={40}
           />
           <span

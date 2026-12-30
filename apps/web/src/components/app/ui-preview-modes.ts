@@ -18,6 +18,7 @@ export const UI_PREVIEW_MODES = [
   "home",
   "home-fresh",
   "lobby",
+  "lobby-away",
   "lobby-full",
   "lobby-guest",
 ] as const;

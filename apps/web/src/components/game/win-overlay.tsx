@@ -51,8 +51,10 @@ interface Standing {
 
 export function WinOverlay({
   botDifficulty,
+  canRematch,
   game,
   hostSeatIndex,
+  leaveDescription,
   longestRoadByPlayerId,
   offlineSeatIndexes,
   onLeave,
@@ -61,8 +63,10 @@ export function WinOverlay({
   viewerProfileImageUrl,
 }: {
   botDifficulty: BotDifficulty;
+  canRematch: boolean;
   game: PlayerGameView;
   hostSeatIndex: number | null;
+  leaveDescription: string;
   longestRoadByPlayerId: ReadonlyMap<string, number>;
   offlineSeatIndexes: ReadonlySet<number>;
   onLeave(): Promise<void>;
@@ -85,12 +89,7 @@ export function WinOverlay({
     winner,
   });
 
-  const viewer = game.players.find((player) => player.isViewer);
   const host = game.players.find((player) => player.seatIndex === hostSeatIndex);
-  const canRematch =
-    hostSeatIndex !== null &&
-    (viewer?.seatIndex === hostSeatIndex || offlineSeatIndexes.has(hostSeatIndex));
-  const isLastHuman = game.players.every((player) => player.isViewer || player.isBot);
   const primaryActionRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -330,11 +329,7 @@ export function WinOverlay({
         <ConfirmationDialog
           busy={pendingAction === "leave"}
           confirmLabel="Leave"
-          description={
-            isLastHuman
-              ? "You’re the last one here, so the game closes."
-              : "A bot takes your seat for the next game."
-          }
+          description={leaveDescription}
           error={actionError}
           onCancel={() => {
             setConfirmingLeave(false);
@@ -375,9 +370,9 @@ function getResultCopy({
 }): { detail: string; headline: string; ribbon: string } {
   if (!winner) {
     return {
-      detail: `No one reached ${victoryTarget} points.`,
+      detail: `No one can reach ${victoryTarget} points. There are no scoring moves left.`,
       headline: "No winner this time",
-      ribbon: "Game over",
+      ribbon: "Draw",
     };
   }
 

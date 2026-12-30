@@ -2,11 +2,10 @@
 
 import { type CurrentUser, useHexclaveApp } from "@hexclave/next";
 import { api } from "@settersaga/backend/convex/_generated/api";
-import { useMutation } from "convex/react";
+import { useConvex, useMutation } from "convex/react";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { useReauthenticateConvex } from "@/components/Providers";
 import { AuthScreen, RestrictedAccountScreen } from "@/components/auth/auth-screen";
 import { MusicHost } from "@/components/audio/background-music";
 import { FullPageStatus } from "@/components/ui/full-page-status";
@@ -20,12 +19,18 @@ import {
   writeAudioSettings,
   type AudioSettings,
 } from "@/lib/audio-settings";
-import { type PlayerSession, readPlayerSession, writePlayerSession } from "@/lib/session";
+import {
+  browserStorage,
+  type PlayerSession,
+  readPlayerSession,
+  writePlayerSession,
+} from "@/lib/session";
 
 type AuthClaims = Pick<
   CurrentUser,
   "displayName" | "id" | "isAnonymous" | "isRestricted" | "primaryEmail" | "restrictedReason"
->;
+> &
+  Partial<Pick<CurrentUser, "profileImageUrl">>;
 
 export interface AppSessionContextValue {
   accountLabel: string;
@@ -33,7 +38,7 @@ export interface AppSessionContextValue {
   displayName: string;
   enterRoom: (code: string) => void;
   error: string;
-  exitRoomLocally: () => void;
+  exitRoomLocally: (code: string) => void;
   isGuest: boolean;
   onAudioSettingsChange: (settings: AudioSettings) => void;
   onDisplayNameChange: (value: string) => Promise<void>;
@@ -54,22 +59,6 @@ const AppSessionContext = createContext<AppSessionContextValue | null>(null);
 
 export const PreviewAppSessionProvider = AppSessionContext.Provider;
 
-const toClaims = ({
-  displayName,
-  id,
-  isAnonymous,
-  isRestricted,
-  primaryEmail,
-  restrictedReason,
-}: AuthClaims): AuthClaims => ({
-  displayName,
-  id,
-  isAnonymous,
-  isRestricted,
-  primaryEmail,
-  restrictedReason,
-});
-
 const canPlay = (claims: AuthClaims) => claims.isAnonymous || !claims.isRestricted;
 
 const getDefaultDisplayName = (claims: AuthClaims) =>
@@ -85,13 +74,17 @@ export function AppSessionProvider({
   initiallySignedOut: boolean;
 }) {
   const hexclave = useHexclaveApp();
-  const reauthenticateConvex = useReauthenticateConvex();
+  const convex = useConvex();
   const pathname = usePathname();
   const router = useRouter();
-  const [claims, setClaims] = useState<AuthClaims | null | undefined>(
+  const [loadedUser, setLoadedUser] = useState<AuthClaims | null | undefined>(
     initiallySignedOut ? null : undefined,
   );
-  const [profileImageUrl, setProfileImageUrl] = useState<string | null>(null);
+  const [guest, setGuest] = useState<CurrentUser | null>(null);
+  const claims = guest ?? loadedUser;
+  const playerId = claims && canPlay(claims) ? claims.id : null;
+  const [authenticatedId, setAuthenticatedId] = useState<string | null>();
+  const [accountChanged, setAccountChanged] = useState(false);
   const [userLoadFailed, setUserLoadFailed] = useState(false);
   const [audioSettings, setAudioSettings] = useState(DEFAULT_AUDIO_SETTINGS);
   const [session, setSession] = useState<PlayerSession | null>(null);
@@ -107,31 +100,31 @@ export function AppSessionProvider({
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
-    setAudioSettings(readAudioSettings(window.localStorage));
+    setAudioSettings(readAudioSettings(browserStorage));
   }, []);
+
+  const getCurrentUser = useCallback(async () => {
+    const user = await hexclave.getUser({ includeRestricted: true });
+    if (user) return user;
+    const partial = await hexclave.getPartialUser({ from: "token", or: "anonymous-if-exists" });
+    return partial?.isAnonymous ? await hexclave.getUser({ or: "anonymous" }) : null;
+  }, [hexclave]);
 
   useEffect(() => {
     let cancelled = false;
-
-    const loadExistingGuest = async () => {
-      const partial = await hexclave.getPartialUser({ from: "token", or: "anonymous-if-exists" });
-      return partial?.isAnonymous ? await hexclave.getUser({ or: "anonymous" }) : null;
-    };
 
     const loadUser = async () => {
       try {
         const partial = await hexclave.getPartialUser({ from: "token", or: "anonymous-if-exists" });
         if (!cancelled && partial) {
-          setClaims(toClaims(partial));
+          setLoadedUser(partial);
         }
       } catch {}
 
       try {
-        const currentUser =
-          (await hexclave.getUser({ includeRestricted: true })) ?? (await loadExistingGuest());
+        const currentUser = await getCurrentUser();
         if (!cancelled) {
-          setProfileImageUrl(currentUser?.profileImageUrl ?? null);
-          setClaims(currentUser ? toClaims(currentUser) : null);
+          setLoadedUser(currentUser);
         }
       } catch {
         if (!cancelled) {
@@ -145,25 +138,70 @@ export function AppSessionProvider({
     return () => {
       cancelled = true;
     };
-  }, [hexclave]);
+  }, [getCurrentUser, hexclave]);
+
+  useEffect(() => {
+    if (!playerId) return;
+    let cancelled = false;
+    const fetchToken = hexclave.getConvexClientAuth({});
+    convex.setAuth(
+      async (options) => {
+        try {
+          const accessToken = await fetchToken(options);
+          if (!accessToken || cancelled) return null;
+          const user = await hexclave.getPartialUser({
+            from: "token",
+            or: "anonymous-if-exists",
+            tokenStore: { accessToken, refreshToken: "" },
+          });
+          if (!user || cancelled) return null;
+          if (user.id !== playerId || !canPlay(user)) {
+            setAccountChanged(true);
+            return null;
+          }
+          return accessToken;
+        } catch {
+          return null;
+        }
+      },
+      (authenticated) => {
+        if (!cancelled) setAuthenticatedId(authenticated ? playerId : null);
+      },
+    );
+    return () => {
+      cancelled = true;
+      convex.clearAuth();
+    };
+  }, [convex, hexclave, playerId]);
+
+  const connectionFailed =
+    (userLoadFailed && claims === undefined) || (playerId !== null && authenticatedId === null);
+
+  useEffect(() => {
+    if (!connectionFailed || accountChanged) return;
+    const reconnect = () => window.location.reload();
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [accountChanged, connectionFailed]);
 
   useEffect(() => {
     if (!claims || !canPlay(claims)) {
       return;
     }
+    if (session?.userId === claims.id) return;
     // oxlint-disable-next-line react/set-state-in-effect
-    setSession(readPlayerSession(window.localStorage, claims.id, getDefaultDisplayName(claims)));
-  }, [claims]);
+    setSession(readPlayerSession(browserStorage, claims.id, getDefaultDisplayName(claims)));
+  }, [claims, session?.userId]);
 
   useEffect(() => {
     if (session) {
-      writePlayerSession(window.localStorage, session);
+      writePlayerSession(browserStorage, session);
     }
   }, [session]);
 
   const updateAudioSettings = useCallback((settings: AudioSettings) => {
     setAudioSettings(settings);
-    writeAudioSettings(window.localStorage, settings);
+    writeAudioSettings(browserStorage, settings);
   }, []);
 
   const updateSession = useCallback((update: (current: PlayerSession) => PlayerSession) => {
@@ -173,10 +211,10 @@ export function AppSessionProvider({
   const updateDisplayName = useCallback(
     async (value: string) => {
       const displayName = cleanDisplayName(value);
-      await renameSeats({ displayName });
+      await renameSeats({ code: session?.activeCode, displayName });
       updateSession((current) => ({ ...current, displayName }));
     },
-    [renameSeats, updateSession],
+    [renameSeats, session?.activeCode, updateSession],
   );
 
   const enterRoom = useCallback(
@@ -187,10 +225,17 @@ export function AppSessionProvider({
     [router, updateSession],
   );
 
-  const exitRoomLocally = useCallback(() => {
-    updateSession(({ activeCode: _activeCode, ...current }) => current);
-    router.push("/");
-  }, [router, updateSession]);
+  const exitRoomLocally = useCallback(
+    (code: string) => {
+      updateSession((current) => {
+        if (current.activeCode !== code) return current;
+        const { activeCode: _activeCode, ...rest } = current;
+        return rest;
+      });
+      if (window.location.pathname === pathname) router.replace("/");
+    },
+    [pathname, router, updateSession],
+  );
 
   const runAction = useCallback(
     async <Result,>(
@@ -212,17 +257,30 @@ export function AppSessionProvider({
   );
 
   const playAsGuest = async () => {
-    const guest = await hexclave.getUser({ or: "anonymous" });
-    reauthenticateConvex();
-    setProfileImageUrl(guest.profileImageUrl);
-    setClaims(toClaims(guest));
+    setGuest(await hexclave.getUser({ or: "anonymous" }));
   };
 
   const signOut = useCallback(async () => {
-    await hexclave.signOut({ redirectUrl: "/" });
-  }, [hexclave]);
+    const user = await getCurrentUser();
+    if (!user || user.id !== claims?.id) {
+      window.location.replace("/");
+      return;
+    }
+    await user.signOut({ redirectUrl: "/" });
+  }, [claims?.id, getCurrentUser]);
 
-  if (userLoadFailed && claims === undefined) {
+  if (accountChanged) {
+    return (
+      <NoticeScreen
+        actionLabel="Go home"
+        message="Your account changed in this browser. Go home to continue with the current account."
+        onAction={() => window.location.replace("/")}
+        title="Account changed"
+      />
+    );
+  }
+
+  if (connectionFailed) {
     return (
       <NoticeScreen
         actionLabel="Try again"
@@ -245,14 +303,16 @@ export function AppSessionProvider({
     return <RestrictedAccountScreen onSignOut={signOut} reason={claims.restrictedReason} />;
   }
 
-  const displayName = session?.displayName ?? getDefaultDisplayName(claims);
+  if (authenticatedId !== claims.id || session?.userId !== claims.id) {
+    return <FullPageStatus label="Connecting to the game…" />;
+  }
 
   const value: AppSessionContextValue = {
     accountLabel: claims.isAnonymous
       ? "Guest account"
       : (claims.primaryEmail ?? claims.displayName ?? "Signed-in player"),
     audioSettings,
-    displayName,
+    displayName: session.displayName,
     enterRoom,
     error,
     exitRoomLocally,
@@ -260,7 +320,7 @@ export function AppSessionProvider({
     onAudioSettingsChange: updateAudioSettings,
     onDisplayNameChange: updateDisplayName,
     pendingAction,
-    profileImageUrl,
+    profileImageUrl: claims.profileImageUrl ?? null,
     runAction,
     session,
     setError,

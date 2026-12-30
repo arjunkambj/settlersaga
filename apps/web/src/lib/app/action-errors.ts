@@ -14,6 +14,7 @@ const MESSAGES_BY_CODE: Partial<Record<string, string>> = {
   GAME_ALREADY_FINISHED: "This game is already over.",
   GAME_NOT_FINISHED: "A rematch can start once the game ends.",
   GAME_PAUSED: "The game is paused. It picks up when the host resumes it.",
+  HOST_PRESENT: "The host is back. Only they can do that now.",
   INVALID_BOT_COUNT: "There aren't enough open seats for that many bots.",
   INVALID_DISPLAY_NAME: `Names can be 1 to ${DISPLAY_NAME_MAX_LENGTH} characters.`,
   INVALID_MESSAGE: `Messages can be 1 to ${CHAT_MESSAGE_MAX_LENGTH} characters.`,
@@ -30,6 +31,8 @@ const MESSAGES_BY_CODE: Partial<Record<string, string>> = {
   ROOM_NOT_FOUND: "No game has that code. Check it and try again.",
   ROOM_NOT_READY: "Fill every seat before starting.",
   ROOM_STARTED: "That game has already started.",
+  STALE_ROOM_SESSION:
+    "The room changed before that went through. Check the current game and try again.",
   TARGET_NOT_HUMAN: "A bot already plays that seat.",
   TARGET_SEAT_NOT_FOUND: "That player has already left.",
   TOO_MANY_PLAYERS: "There are more players here than seats. Remove a player first.",

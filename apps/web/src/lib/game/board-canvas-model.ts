@@ -8,7 +8,7 @@ import {
 
 import { TERRAIN_LABELS } from "@/constants/game/labels";
 
-import { getEdgePlacement, getTilePoint, getVertexPoint, type BoardLayout } from "./board-layout";
+import { getEdgePlacement, getRobberPoint, getVertexPoint, type BoardLayout } from "./board-layout";
 
 export type BoardBuildMode = "city" | "road" | "settlement" | null;
 export type BoardTargetMode = Exclude<BoardBuildMode, null> | "robber";
@@ -196,7 +196,7 @@ function createRobberTargets(
     command: { kind: "move_robber", tileId: tile.id },
     id: `robber:${tile.id}`,
     label: getTargetLabel("robber", getTerrainContext(tile), index, tiles.length),
-    point: getTilePoint(layout, tile),
+    point: getRobberPoint(layout, tile),
     successMessage: "Robber moved.",
     theme,
   }));

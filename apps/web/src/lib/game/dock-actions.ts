@@ -281,8 +281,20 @@ export function getDockPhaseCopy(
   if (!isViewerTurn || !me?.isViewer || !game.legalActions.isRequiredActor) {
     return base;
   }
-  if (game.tradeOffer) {
-    return { ...base, detail: "Waiting for replies to your offer" };
+  const offer = game.tradeOffer;
+  if (offer) {
+    if (game.legalActions.tradePartnerPlayerIds.length > 0) {
+      return { ...base, detail: "Pick a trade partner or cancel your offer" };
+    }
+    const replies =
+      offer.acceptedPlayerIds.length + offer.rejectedPlayerIds.length + offer.counterOffers.length;
+    return {
+      ...base,
+      detail:
+        replies < offer.recipientPlayerIds.length
+          ? "Waiting for replies to your offer"
+          : "You can't afford a counter-offer. Cancel your offer",
+    };
   }
   return { ...base, detail: getBuildOptionsLine(game, me) };
 }
@@ -294,6 +306,11 @@ const BUILD_NAMES: Readonly<Record<BuildPieceRule["piece"], string>> = {
 };
 
 function getBuildOptionsLine(game: PlayerGameView, me: PrivatePlayerState): string {
+  if (me.resourceCount === 0) {
+    return game.legalActions.playableDevelopmentCards.length > 0
+      ? "Play a dev card or end your turn"
+      : "No cards to trade. End your turn";
+  }
   const pieces = BUILD_PIECE_RULES.filter(
     (rule) => getBuildTileStatus(rule, game, me).kind === "ready",
   ).map((rule) => BUILD_NAMES[rule.piece]);

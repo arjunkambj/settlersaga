@@ -62,7 +62,7 @@ export function PlayerPanel({
   victoryTarget,
   winnerPlayerId = null,
 }: {
-  activePlayerId: string;
+  activePlayerId: string | null;
   botDifficulty: BotDifficulty;
   hostSeatIndex?: number | null;
   isHost: boolean;
@@ -80,13 +80,14 @@ export function PlayerPanel({
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const orderedPlayers = useMemo(() => getPlayerHudOrder(players, turnOrder), [players, turnOrder]);
-  const isFinished = winnerPlayerId !== null;
+  const isFinished = activePlayerId === null;
   const featuredPlayerId = winnerPlayerId ?? activePlayerId;
   const pointsLead = getPointsLead(
     orderedPlayers.map((player) => getDisplayedVictoryPoints(player)),
   );
 
   useEffect(() => {
+    if (!featuredPlayerId) return;
     const frameId = requestAnimationFrame(() => {
       const list = listRef.current;
       const featuredPlayer = list?.querySelector<HTMLElement>(

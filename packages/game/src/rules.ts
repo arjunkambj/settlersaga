@@ -10,6 +10,7 @@ import {
 } from "./constants";
 import { reconcileLargestArmyAward } from "./largest-army";
 import { reconcileLongestRoadAward } from "./longest-road";
+import { getGameMapDefinition } from "./maps";
 import { createBalancedDiceBag, deterministicInteger } from "./random";
 import {
   addResources,
@@ -253,13 +254,14 @@ function grantSecondSettlementResources(
   };
 }
 
-function finishIfWinner(state: GameState, playerId: PlayerId): GameState {
-  const player = requirePlayer(state, playerId);
-  const hiddenVictoryPoints = player.developmentCards.filter(
-    (card) => card === "victory-point",
-  ).length;
+export function totalVictoryPoints(player: PlayerState): number {
+  return (
+    player.victoryPoints + player.developmentCards.filter((card) => card === "victory-point").length
+  );
+}
 
-  if (player.victoryPoints + hiddenVictoryPoints < state.settings.victoryPoints) {
+function finishIfWinner(state: GameState, playerId: PlayerId): GameState {
+  if (totalVictoryPoints(requirePlayer(state, playerId)) < state.settings.victoryPoints) {
     return state;
   }
 
@@ -476,7 +478,7 @@ function consumeDevelopmentCard(
   card: PlayableDevelopmentCardType,
 ): GameState {
   const player = requirePlayer(state, playerId);
-  if (!playableDevelopmentCards(state, player, false).includes(card)) {
+  if (!playableDevelopmentCards(state, player, state.settings.hideBankCards).includes(card)) {
     fail("DEVELOPMENT_CARD_NOT_PLAYABLE", "This development card cannot be played right now");
   }
 
@@ -560,11 +562,11 @@ function playYearOfPlenty(
   if (!isValidInventory(resources) || totalResources(resources) !== YEAR_OF_PLENTY_CARDS) {
     fail("INVALID_COMMAND", "Year of Plenty must select exactly two resource cards");
   }
-  if (!hasResources(state.bank, resources)) {
+  const consumed = consumeDevelopmentCard(state, playerId, "year-of-plenty");
+  if (!hasResources(consumed.bank, resources)) {
     fail("BANK_OUT_OF_RESOURCE", "The bank does not have the selected resource cards");
   }
 
-  const consumed = consumeDevelopmentCard(state, playerId, "year-of-plenty");
   return {
     ...updateResources(consumed, playerId, (current) => addResources(current, resources)),
     bank: subtractResources(consumed.bank, resources),
@@ -886,7 +888,12 @@ function tradeWithBank(
   };
 }
 
-function requireTradeTerms(give: ResourceInventory, want: ResourceInventory): void {
+function requireTradeTerms(
+  state: GameState,
+  holdings: ResourceInventory,
+  give: ResourceInventory,
+  want: ResourceInventory,
+): void {
   if (
     !isValidInventory(give) ||
     !isValidInventory(want) ||
@@ -897,6 +904,16 @@ function requireTradeTerms(give: ResourceInventory, want: ResourceInventory): vo
   }
   if (RESOURCE_TYPES.some((resource) => give[resource] > 0 && want[resource] > 0)) {
     fail("INVALID_TRADE", "A trade cannot give and request the same resource");
+  }
+  const { bankResourceCount } = getGameMapDefinition(state.settings.map);
+  if (
+    RESOURCE_TYPES.some(
+      (resource) =>
+        give[resource] > bankResourceCount ||
+        want[resource] > bankResourceCount - holdings[resource],
+    )
+  ) {
+    fail("INVALID_TRADE", "A trade cannot exceed the supply of a resource");
   }
 }
 
@@ -913,8 +930,9 @@ function proposeTrade(
   if (state.tradeOffer) {
     fail("INVALID_TRADE", "Cancel the current trade offer before proposing another");
   }
-  requireTradeTerms(give, want);
-  if (!hasResources(requirePlayer(state, playerId).resources, give)) {
+  const { resources } = requirePlayer(state, playerId);
+  requireTradeTerms(state, resources, give, want);
+  if (!hasResources(resources, give)) {
     fail("INSUFFICIENT_RESOURCES", "Player cannot afford the proposed trade");
   }
 
@@ -1005,7 +1023,8 @@ function counterTrade(
   if (!offer.recipientPlayerIds.includes(playerId) || hasResponded(offer, playerId)) {
     fail("INVALID_TRADE", "Player cannot respond to this trade offer");
   }
-  requireTradeTerms(give, want);
+  const { resources } = requirePlayer(state, playerId);
+  requireTradeTerms(state, resources, want, give);
   if (
     RESOURCE_TYPES.every(
       (resource) =>
@@ -1014,7 +1033,7 @@ function counterTrade(
   ) {
     fail("INVALID_TRADE", "A counter-offer must change the trade");
   }
-  if (!hasResources(requirePlayer(state, playerId).resources, want)) {
+  if (!hasResources(resources, want)) {
     fail("INSUFFICIENT_RESOURCES", "Player cannot afford this counter-offer");
   }
 
@@ -1072,9 +1091,26 @@ function cancelTrade(state: GameState, offerActionNumber: number): GameState {
   return { ...state, tradeOffer: null };
 }
 
+export function isStalemate(state: GameState): boolean {
+  if (state.developmentDeck.length > 0) return false;
+  return !state.players.some((player) => {
+    const { cities, settlements, roads } = player.piecesRemaining;
+    return (
+      totalVictoryPoints(player) >= state.settings.victoryPoints ||
+      player.developmentCards.includes("knight") ||
+      (cities > 0 && getCityVertexKeys(state, player.id).length > 0) ||
+      (settlements > 0 && getSettlementVertexKeys(state, player.id, true).length > 0) ||
+      (roads > 0 && getRoadEdgeKeys(state, player.id).length > 0)
+    );
+  });
+}
+
 function endTurn(state: GameState): GameState {
   if (state.phase.kind !== "build_and_trade") {
     fail("INVALID_PHASE", "Turn cannot end before rolling and resolving actions");
+  }
+  if (isStalemate(state)) {
+    return { ...state, phase: { kind: "finished" }, tradeOffer: null };
   }
 
   const activeIndex = state.turnOrder.indexOf(state.activePlayerId);
@@ -1190,7 +1226,7 @@ export function getLegalActions(
     case "build_and_trade":
       if (actorPlayerId !== state.activePlayerId) {
         actions.canRespondToTrade = true;
-        actions.canCounterTrade = true;
+        actions.canCounterTrade = totalResources(player.resources) > 0;
         return actions;
       }
 
@@ -1199,7 +1235,7 @@ export function getLegalActions(
       actions.canBuyDevelopmentCard =
         state.developmentDeck.length > 0 && hasResources(player.resources, DEVELOPMENT_CARD_COST);
       actions.canCancelTrade = state.tradeOffer !== null;
-      actions.canProposeTrade = state.tradeOffer === null;
+      actions.canProposeTrade = state.tradeOffer === null && totalResources(player.resources) > 0;
       actions.tradePartnerPlayerIds = [
         ...(state.tradeOffer?.acceptedPlayerIds ?? []),
         ...(state.tradeOffer?.counterOffers ?? [])
