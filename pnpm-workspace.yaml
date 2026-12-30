@@ -16,3 +16,7 @@ minimumReleaseAgeExclude:
   - "@hexclave/sc@1.0.80"
   - "@hexclave/shared@1.0.80"
   - "@hexclave/ui@1.0.80"
+overrides:
+  "@hexclave/next@1.0.80>lucide-react": "0.508.0"
+patchedDependencies:
+  electrobun@1.18.1: patches/electrobun@1.18.1.patch

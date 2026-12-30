@@ -46,7 +46,7 @@ packages/
 
 ## Getting started
 
-Requires [Bun](https://bun.sh) (for the art script), pnpm 11, and Node 22+.
+Requires [Bun](https://bun.sh) for the art script and Apple silicon desktop builds, pnpm 11, and Node 22+.
 
 ```bash
 pnpm install
